@@ -10,10 +10,14 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "media:upload": "bash scripts/upload-r2.sh"
   },
   "dependencies": {
-    "astro": "^7.0.7",
-    "@grizzshutsdown/simpleplayer": "^0.1.20"
+    "@grizzshutsdown/simpleplayer": "^0.1.20",
+    "astro": "^7.0.7"
+  },
+  "devDependencies": {
+    "wrangler": "^4.110.0"
   }
 }
