@@ -22,7 +22,18 @@ upload_tree() {
     local rel="${file#"$dir"/}"
     local key="${prefix}/${rel}"
     echo "→ $key"
-    npx wrangler r2 object put "${BUCKET}/${key}" --file "$file" --remote
+    local ct=""
+    case "${file##*.}" in
+      mp4) ct="video/mp4" ;;
+      webm) ct="video/webm" ;;
+      jpg|jpeg) ct="image/jpeg" ;;
+      png) ct="image/png" ;;
+      webp) ct="image/webp" ;;
+      gif) ct="image/gif" ;;
+    esac
+    local args=(r2 object put "${BUCKET}/${key}" --file "$file" --remote --cache-control "public, max-age=31536000, immutable")
+    [[ -n "$ct" ]] && args+=(--content-type "$ct")
+    npx wrangler "${args[@]}"
   done
 }
 

@@ -33,7 +33,8 @@ export const PROJECTS = [
     links: [],
     coverImage: {
       type: 'video',
-      src: 'videos/showreel-2025/showreel-2025.mp4',
+      src: 'videos/showreel-2025/showreel-2025-home.mp4',
+      poster: 'images/home-posters/showreel-2025.jpg',
       alt: 'Showreel 2025 video',
       aspect: '169',
       label: 'Showreel 2025 - Video',
@@ -72,7 +73,8 @@ export const PROJECTS = [
     links: [{ label: 'rightbrainedhumans.com', url: 'https://rightbrainedhumans.com' }],
     coverImage: {
       type: 'video',
-      src: 'videos/animated-reels/01-burnout.mp4',
+      src: 'videos/animated-reels/01-burnout-home.mp4',
+      poster: 'images/home-posters/animated-reels.jpg',
       alt: 'Burnout animated reel',
       aspect: '9 / 16',
       label: 'Animated Reels - Burnout Reel',
@@ -275,7 +277,8 @@ export const PROJECTS = [
     links: [],
     coverImage: {
       type: 'video',
-      src: 'videos/cred/cred-animation-reel.mp4',
+      src: 'videos/cred/cred-animation-reel-home.mp4',
+      poster: 'images/home-posters/cred.jpg',
       alt: 'Cred animation reel',
       aspect: '9 / 16',
       label: 'Cred - Animation Reel',
@@ -328,7 +331,8 @@ export const PROJECTS = [
     links: [],
     coverImage: {
       type: 'video',
-      src: 'videos/space/space-video.mp4',
+      src: 'videos/space/space-video-home.mp4',
+      poster: 'images/home-posters/space.jpg',
       alt: 'Into Space promotional animation',
       aspect: '169',
       label: 'Space - Video',
@@ -363,6 +367,7 @@ export const PROJECTS = [
     coverImage: {
       type: 'video',
       src: 'videos/logo-animations/clickup-logo-animation.mp4',
+      poster: 'images/home-posters/logo-animations.jpg',
       alt: 'ClickUp logo animation',
       aspect: '169',
       label: 'Logo Animations - ClickUp',

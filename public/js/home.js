@@ -45,28 +45,32 @@
   }
 
   function observeLazyVideo(video) {
+    function activate(el) {
+      var src = el.getAttribute('data-src')
+      if (src && !el.getAttribute('src')) {
+        el.src = src
+        el.preload = 'metadata'
+      }
+      el.play().catch(function () {})
+    }
+
     if (!('IntersectionObserver' in window)) {
-      video.src = video.getAttribute('data-src')
-      video.preload = 'metadata'
-      video.play().catch(function () {})
+      activate(video)
       return
     }
 
     var observer = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return
           var el = entry.target
-          var src = el.getAttribute('data-src')
-          if (src && !el.getAttribute('src')) {
-            el.src = src
-            el.preload = 'metadata'
-            el.play().catch(function () {})
+          if (entry.isIntersecting) {
+            activate(el)
+          } else if (el.getAttribute('src')) {
+            el.pause()
           }
-          observer.unobserve(el)
         })
       },
-      { rootMargin: '200px 0px', threshold: 0.01 }
+      { rootMargin: '120px 0px', threshold: 0.01 }
     )
 
     observer.observe(video)
@@ -104,6 +108,7 @@
       video.autoplay = true
       video.preload = 'none'
       video.setAttribute('data-src', mediaSrc(item.src))
+      if (item.poster) video.poster = mediaSrc(item.poster)
       video.setAttribute('aria-label', item.alt || project.title)
       video.style.aspectRatio = aspectValue(item.aspect)
       link.appendChild(video)
