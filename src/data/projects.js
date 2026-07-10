@@ -152,7 +152,7 @@ export const PROJECTS = [
         'Ayush Sharma is my go to motion designer and I highly recommend to contact him for any type of motion graphic work!',
       author: 'Apeksha Gupta',
     },
-    links: [{ label: 'rightbrainedhumans.com', url: 'https://rightbrainedhumans.com' }],
+    links: [{ label: 'rightbrainedhumans.com', url: 'https://www.instagram.com/rightbrainedhuman/?hl=en' }],
     coverImage: {
       type: 'video',
       src: 'videos/animated-reels/01-burnout-home-hq.mp4',
