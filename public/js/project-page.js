@@ -89,22 +89,33 @@
 
   function smoothPlayerCorners(player) {
     var tries = 0
-    // Kill the vendor #1E1E1E host fill — it fringes as a dark arc on light pages
-    // at border-radius AA. Keep fullscreen dark so letterboxing still works there.
+    // Chrome paints a dark AA fringe on rounded <video> layers. Transparent
+    // host + clip-path alone is not enough — scale the media so the fringe
+    // sits outside the clipped edge.
     var cornerCss =
       ':host{background:transparent!important;overflow:hidden!important;' +
       'border-radius:var(--media-radius,14px);' +
       '-webkit-clip-path:inset(0 round var(--media-radius,14px));' +
       'clip-path:inset(0 round var(--media-radius,14px))}' +
-      '.sp-player,.sp-video,.sp-asset,.sp-poster{background:transparent!important;' +
-      'border-radius:inherit;overflow:hidden}' +
+      '.sp-player{background:transparent!important;overflow:hidden;' +
+      'border-radius:inherit}' +
+      '.sp-video,.sp-asset,.sp-poster{background:transparent!important;' +
+      'transform:scale(1.03);transform-origin:center center;' +
+      'backface-visibility:hidden}' +
+      '.sp-player:fullscreen .sp-video,.sp-player:fullscreen .sp-asset,' +
+      '.sp-player:-webkit-full-screen .sp-video,.sp-player:-webkit-full-screen .sp-asset{' +
+      'transform:none}' +
       '.sp-player:fullscreen,.sp-player:-webkit-full-screen{background:#1e1e1e!important;' +
       'clip-path:none;-webkit-clip-path:none;border-radius:0}'
 
     function apply() {
       var root = player.shadowRoot
       if (!root) return false
-      if (root.querySelector('[data-smooth-corner-style]')) return true
+      var existing = root.querySelector('[data-smooth-corner-style]')
+      if (existing) {
+        existing.textContent = cornerCss
+        return true
+      }
       var style = document.createElement('style')
       style.setAttribute('data-smooth-corner-style', '')
       style.textContent = cornerCss
