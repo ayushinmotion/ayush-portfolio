@@ -129,7 +129,7 @@ const C = `
     isolation: isolate;
     overflow: hidden;
     contain: paint;
-    background: #1E1E1E;
+    background: transparent;
   }
 
   *,

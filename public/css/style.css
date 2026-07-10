@@ -472,8 +472,8 @@ html.dark .media-card {
   border-radius: var(--media-radius);
   background: transparent;
   transform: translateZ(0);
-  -webkit-mask-image: -webkit-radial-gradient(white, black);
-  mask-image: radial-gradient(white, black);
+  -webkit-clip-path: inset(0 round var(--media-radius));
+  clip-path: inset(0 round var(--media-radius));
 }
 
 .project-tile-link.media-card,
@@ -513,6 +513,9 @@ html.dark .media-card {
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: var(--media-radius);
+  background: transparent;
+  -webkit-clip-path: inset(0 round var(--media-radius));
+  clip-path: inset(0 round var(--media-radius));
 }
 .media-image.r34 {
   aspect-ratio: 3 / 4;
@@ -556,8 +559,8 @@ simple-player {
   border-radius: var(--media-radius);
   background: transparent;
   transform: translateZ(0);
-  -webkit-mask-image: -webkit-radial-gradient(white, black);
-  mask-image: radial-gradient(white, black);
+  -webkit-clip-path: inset(0 round var(--media-radius));
+  clip-path: inset(0 round var(--media-radius));
 }
 
 .media-preview-video {
@@ -863,6 +866,8 @@ simple-player {
   border-radius: var(--media-radius);
   overflow: hidden;
   background: transparent;
+  -webkit-clip-path: inset(0 round var(--media-radius));
+  clip-path: inset(0 round var(--media-radius));
 }
 
 .project-section-title {

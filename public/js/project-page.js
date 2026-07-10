@@ -89,10 +89,17 @@
 
   function smoothPlayerCorners(player) {
     var tries = 0
+    // Kill the vendor #1E1E1E host fill — it fringes as a dark arc on light pages
+    // at border-radius AA. Keep fullscreen dark so letterboxing still works there.
     var cornerCss =
-      ':host{background:transparent!important;border-radius:inherit;overflow:hidden!important}' +
-      '.sp-player,.sp-video,.sp-asset{border-radius:inherit;overflow:hidden}' +
-      '.sp-player{background:#1e1e1e}'
+      ':host{background:transparent!important;overflow:hidden!important;' +
+      'border-radius:var(--media-radius,14px);' +
+      '-webkit-clip-path:inset(0 round var(--media-radius,14px));' +
+      'clip-path:inset(0 round var(--media-radius,14px))}' +
+      '.sp-player,.sp-video,.sp-asset,.sp-poster{background:transparent!important;' +
+      'border-radius:inherit;overflow:hidden}' +
+      '.sp-player:fullscreen,.sp-player:-webkit-full-screen{background:#1e1e1e!important;' +
+      'clip-path:none;-webkit-clip-path:none;border-radius:0}'
 
     function apply() {
       var root = player.shadowRoot
