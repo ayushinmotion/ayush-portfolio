@@ -28,5 +28,5 @@ const { project } = Astro.props
   <script is:inline define:vars={{ projects: PROJECTS }}>
     window.PROJECTS = projects
   </script>
-  <script src="/js/project-page.js" is:inline></script>
+  <script src="/js/project-page.js" defer is:inline></script>
 </BaseLayout>

@@ -5,6 +5,7 @@ interface Props {
   bodyClass?: string
   projectSlug?: string
   ogImage?: string
+  lcpImage?: string
 }
 
 const {
@@ -14,12 +15,22 @@ const {
   bodyClass = '',
   projectSlug,
   ogImage,
+  lcpImage,
 } = Astro.props
 
 const mediaBase = (import.meta.env.PUBLIC_MEDIA_URL || '').replace(/\/$/, '')
 const siteOrigin = Astro.site?.origin || 'https://www.mographman.com'
 const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).href
 const ogImageUrl = new URL(ogImage || '/og-image.png', siteOrigin).href
+const isHome = bodyClass.includes('home-page')
+const isProject = Boolean(projectSlug)
+const lcpImageUrl = lcpImage
+  ? lcpImage.startsWith('http') || lcpImage.startsWith('/')
+    ? lcpImage.startsWith('http')
+      ? lcpImage
+      : new URL(lcpImage, siteOrigin).href
+    : `${mediaBase}/${lcpImage}`
+  : ''
 ---
 
 <!DOCTYPE html>
@@ -75,12 +86,31 @@ const ogImageUrl = new URL(ogImage || '/og-image.png', siteOrigin).href
       })()
     </script>
 
+    {mediaBase && <link rel="preconnect" href={mediaBase} crossorigin />}
+    {lcpImageUrl && (
+      <link rel="preload" as="image" href={lcpImageUrl} fetchpriority="high" />
+    )}
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600&display=swap"
     />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600&display=swap"
+      />
+    </noscript>
+
     <link rel="stylesheet" href="/css/style.css" />
     <script is:inline define:vars={{ mediaBase }}>
       window.MEDIA_BASE = mediaBase || ''
@@ -93,7 +123,10 @@ const ogImageUrl = new URL(ogImage || '/og-image.png', siteOrigin).href
   >
     <slot />
 
-    <script src="/js/vendor/simple-player.js" is:inline></script>
-    <script src="/js/site.js" is:inline></script>
+    {isProject && (
+      <script src="/js/vendor/simple-player.js" defer is:inline></script>
+    )}
+    <script src="/js/site.js" defer is:inline></script>
+    {isHome && <script src="/js/home.js" defer is:inline></script>}
   </body>
 </html>

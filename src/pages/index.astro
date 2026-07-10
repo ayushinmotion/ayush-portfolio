@@ -1,9 +1,22 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
 import { HOME_STRIP, PROJECTS } from '../data/projects.js'
+
+const mediaBase = (import.meta.env.PUBLIC_MEDIA_URL || '').replace(/\/$/, '')
+
+function mediaSrc(src: string) {
+  if (!src) return ''
+  if (/^(https?:)?\/\//.test(src) || src.startsWith('/')) return src
+  if (mediaBase) return `${mediaBase}/${src}`
+  return `/${src}`
+}
+
+function projectBySlug(slug: string) {
+  return PROJECTS.find((project) => project.slug === slug)
+}
 ---
 
-<BaseLayout bodyClass="home-page">
+<BaseLayout bodyClass="home-page" lcpImage={HOME_STRIP[0]?.poster}>
   <aside class="left-col home-intro" aria-label="Introduction">
     <div class="intro-lead-row">
       <p class="intro-lead">Hi, I'm Ayush</p>
@@ -85,7 +98,58 @@ import { HOME_STRIP, PROJECTS } from '../data/projects.js'
     <ul class="project-list js-home-project-list"></ul>
   </aside>
 
-  <main class="strip-col js-home-projects" aria-label="Selected work"></main>
+  <main class="strip-col js-home-projects" aria-label="Selected work">
+    {
+      HOME_STRIP.map((tile, index) => {
+        const project = projectBySlug(tile.slug) || { title: tile.slug, slug: tile.slug }
+        const layout = tile.layout === 'half' ? 'half' : 'wide'
+        const sectionId =
+          index === 0 || !HOME_STRIP.slice(0, index).some((t) => t.slug === tile.slug)
+            ? tile.slug
+            : `${tile.slug}-${index}`
+        const posterUrl = tile.poster ? mediaSrc(tile.poster) : ''
+        const isLcp = index === 0
+
+        return (
+          <section
+            class={`project project-tile project-tile--${layout}`}
+            id={sectionId}
+            data-name={project.title}
+            data-layout={layout}
+          >
+            <a
+              class="media-link project-tile-link"
+              href={`/projects/${tile.slug}/`}
+              data-cursor-label={tile.label || project.title}
+              aria-label={`Open ${project.title}`}
+            >
+              {isLcp && posterUrl && (
+                <img
+                  class="media-poster-lcp"
+                  src={posterUrl}
+                  alt=""
+                  width="720"
+                  height="405"
+                  fetchpriority="high"
+                  decoding="async"
+                />
+              )}
+              <video
+                class="media-video media-preview-video"
+                muted
+                loop
+                playsinline
+                preload={isLcp ? 'metadata' : 'none'}
+                data-src={mediaSrc(tile.src)}
+                poster={posterUrl || undefined}
+                aria-label={tile.alt || project.title}
+              />
+            </a>
+          </section>
+        )
+      })
+    }
+  </main>
 
   <div class="chrome-bottom">
     <span class="clock js-live-clock">&nbsp;</span>
@@ -96,5 +160,4 @@ import { HOME_STRIP, PROJECTS } from '../data/projects.js'
     window.PROJECTS = projects
     window.HOME_STRIP = homeStrip
   </script>
-  <script src="/js/home.js" is:inline></script>
 </BaseLayout>

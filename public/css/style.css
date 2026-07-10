@@ -476,6 +476,22 @@ html.dark .media-card {
   clip-path: inset(0 round var(--media-radius));
 }
 
+.media-poster-lcp {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+.project-tile-link.is-playing .media-poster-lcp {
+  opacity: 0;
+}
+
 .project-tile-link.media-card,
 .project-tile-link[class*="aspect-"] {
   aspect-ratio: auto;
