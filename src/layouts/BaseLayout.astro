@@ -52,6 +52,16 @@ const ogImageUrl = new URL(ogImage || '/og-image.png', siteOrigin).href
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
 
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-P09NXT1CVT" is:inline></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-P09NXT1CVT');
+    </script>
+
     <script is:inline>
       ;(function () {
         try {
