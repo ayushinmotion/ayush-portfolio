@@ -99,6 +99,27 @@ export const HOME_STRIP = [
     alt: 'Into Space promotional animation',
     label: 'Space - Video',
   },
+  // 2-col — exploration
+  {
+    slug: 'exploration',
+    layout: 'half',
+    type: 'video',
+    src: 'videos/exploration/arya-home-hq.mp4',
+    poster: 'images/home-posters/exploration-arya-hq.jpg',
+    aspect: '11',
+    alt: 'Arya type exploration',
+    label: 'Exploration - Arya',
+  },
+  {
+    slug: 'exploration',
+    layout: 'half',
+    type: 'video',
+    src: 'videos/exploration/the-last-pour-home-hq.mp4',
+    poster: 'images/home-posters/exploration-last-pour-hq.jpg',
+    aspect: '11',
+    alt: 'The Last Pour',
+    label: 'Exploration - The Last Pour',
+  },
 ]
 
 export const PROJECTS = [
@@ -134,7 +155,7 @@ export const PROJECTS = [
       },
     ],
     cursorLabel: 'Showreel 2025 - Detail',
-    previousProject: 'logo-animations',
+    previousProject: 'exploration',
     nextProject: 'animated-reels',
   },
   {
@@ -504,6 +525,51 @@ export const PROJECTS = [
     ],
     cursorLabel: 'Logo Animations - Detail',
     previousProject: 'space',
+    nextProject: 'exploration',
+  },
+  {
+    title: 'Exploration',
+    slug: 'exploration',
+    shortDescription: 'Personal motion studies across type, loops, and visual experiments.',
+    role: 'Motion Design',
+    year: '2023-2025',
+    type: 'Personal',
+    tools: 'After Effects, Cinema 4D, Illustrator',
+    overview:
+      'A set of personal explorations spanning type experiments, logo loops, and short visual studies. These pieces were made to try ideas freely — rhythm, texture, and form — outside of client briefs.',
+    links: [],
+    coverImage: {
+      type: 'video',
+      src: 'videos/exploration/arya-home-hq.mp4',
+      poster: 'images/home-posters/exploration-arya-hq.jpg',
+      alt: 'Arya type exploration',
+      aspect: '11',
+      label: 'Exploration - Arya',
+    },
+    images: [
+      // Squares paired in two columns
+      { type: 'video', src: 'videos/exploration/arya-type-exploration.mp4', alt: 'Arya type exploration', layout: 'half', aspect: '11', label: 'Exploration - Arya', controls: true, showTime: true, pauseOnOverlayClick: true },
+      { type: 'video', src: 'videos/exploration/the-last-pour.mp4', alt: 'The Last Pour', layout: 'half', aspect: '11', label: 'Exploration - The Last Pour', controls: true, showTime: true, pauseOnOverlayClick: true },
+      { type: 'video', src: 'videos/exploration/all-comp.mp4', alt: 'All Comp', layout: 'half', aspect: '11', label: 'Exploration - All Comp', controls: true, showTime: true, pauseOnOverlayClick: true },
+      { type: 'video', src: 'videos/exploration/disc1-loop-music.mp4', alt: 'Disc1 loop music', layout: 'half', aspect: '11', label: 'Exploration - Disc1', controls: true, showTime: true, pauseOnOverlayClick: true },
+      { type: 'video', src: 'videos/exploration/heart-brain.mp4', alt: 'Heart and brain', layout: 'half', aspect: '11', label: 'Exploration - Heart & Brain', controls: true, showTime: true, pauseOnOverlayClick: true },
+      { type: 'video', src: 'videos/exploration/heat-waves.mp4', alt: 'Heat waves', layout: 'half', aspect: '11', label: 'Exploration - Heat Waves', controls: true, showTime: true, pauseOnOverlayClick: true },
+      { type: 'video', src: 'videos/exploration/hotwheels.mp4', alt: 'Hotwheels', layout: 'half', aspect: '11', label: 'Exploration - Hotwheels', controls: true, showTime: true, pauseOnOverlayClick: true },
+      { type: 'video', src: 'videos/exploration/road-to-heaven.mp4', alt: 'Road to heaven', layout: 'half', aspect: '11', label: 'Exploration - Road to Heaven', controls: true, showTime: true, pauseOnOverlayClick: true },
+      { type: 'video', src: 'videos/exploration/stalking.mp4', alt: 'Stalking', layout: 'half', aspect: '11', label: 'Exploration - Stalking', controls: true, showTime: true, pauseOnOverlayClick: true },
+      { type: 'video', src: 'videos/exploration/directionless-wondering.mp4', alt: 'Directionless wondering', layout: 'half', aspect: '11', label: 'Exploration - Directionless Wondering', controls: true, showTime: true, pauseOnOverlayClick: true },
+      { type: 'video', src: 'videos/exploration/mtv-logo-post.mp4', alt: 'MTV logo post', layout: 'half', aspect: '11', label: 'Exploration - MTV', controls: true, showTime: true, pauseOnOverlayClick: true },
+      { type: 'video', src: 'videos/exploration/tga-logo-animation.mp4', alt: 'TGA logo animation', layout: 'half', aspect: '11', label: 'Exploration - TGA', controls: true, showTime: true, pauseOnOverlayClick: true },
+      // 4:5 portraits paired
+      { type: 'video', src: 'videos/exploration/endless-road.mp4', alt: 'Endless road', layout: 'half', aspect: '45', label: 'Exploration - Endless Road', controls: true, showTime: true, pauseOnOverlayClick: true },
+      { type: 'video', src: 'videos/exploration/corrupted-mind.mp4', alt: 'Corrupted mind', layout: 'half', aspect: '45', label: 'Exploration - Corrupted Mind', controls: true, showTime: true, pauseOnOverlayClick: true },
+      { type: 'video', src: 'videos/exploration/prateek-100k.mp4', alt: 'Prateek 100k animation', layout: 'half', aspect: '45', label: 'Exploration - Prateek 100k', controls: true, showTime: true, pauseOnOverlayClick: true },
+      { type: 'video', src: 'videos/exploration/transformer.mp4', alt: 'Transformer', layout: 'half', aspect: '45', label: 'Exploration - Transformer', controls: true, showTime: true, pauseOnOverlayClick: true },
+      // 9:16 reel
+      { type: 'video', src: 'videos/exploration/invest-reel-1.mp4', alt: 'Invest reel', layout: 'half', aspect: '916', label: 'Exploration - Invest Reel', controls: true, showTime: true, pauseOnOverlayClick: true },
+    ],
+    cursorLabel: 'Exploration - Detail',
+    previousProject: 'logo-animations',
     nextProject: 'showreel-2025',
   },
 ]

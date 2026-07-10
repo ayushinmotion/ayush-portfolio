@@ -535,6 +535,9 @@ html.dark .media-card {
 .aspect-916 {
   aspect-ratio: 9 / 16;
 }
+.aspect-45 {
+  aspect-ratio: 4 / 5;
+}
 .media-image img {
   display: block;
   width: 100%;
