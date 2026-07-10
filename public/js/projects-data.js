@@ -376,8 +376,6 @@ var PROJECTS = [
       { type: 'video', src: 'videos/logo-animations/smoothbot-logomark-animation-black-bg.mp4', alt: 'Smoothbot logomark animation', layout: 'half', aspect: '11', label: 'Logo Animations - Smoothbot' },
       { type: 'video', src: 'videos/logo-animations/twitter-logo-animation-5.mp4', alt: 'Twitter logo animation', layout: 'half', aspect: '11', label: 'Logo Animations - Twitter' },
       { type: 'video', src: 'videos/logo-animations/all-zupit.mp4', alt: 'All Zupit logo animation', layout: 'full', aspect: '169', label: 'Logo Animations - All Zupit' },
-      { type: 'video', src: 'videos/logo-animations/luc-san-logo-animation.mp4', alt: 'Luc San logo animation', layout: 'half', aspect: '11', label: 'Logo Animations - Luc San' },
-      { type: 'video', src: 'videos/logo-animations/arctype-transition-3d-mesh.mp4', alt: 'Arctype 3D mesh transition', layout: 'half', aspect: '169', label: 'Logo Animations - Arctype' },
       { type: 'video', src: 'videos/logo-animations/clickup-logo-animation.mp4', alt: 'ClickUp logo animation', layout: 'full', aspect: '169', label: 'Logo Animations - ClickUp' },
       { type: 'video', src: 'videos/logo-animations/silks-logo-animation-mp4.mp4', alt: 'Silks logo animation', layout: 'full', aspect: '169', label: 'Logo Animations - Silks' },
       { type: 'video', src: 'videos/logo-animations/gaming-akhada-logo-animation.mp4', alt: 'Gaming Akhada logo animation', layout: 'full', aspect: '169', label: 'Logo Animations - Gaming Akhada' },
