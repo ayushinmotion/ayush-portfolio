@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
-import { PROJECTS } from '../data/projects.js'
+import { HOME_STRIP, PROJECTS } from '../data/projects.js'
 ---
 
 <BaseLayout bodyClass="home-page">
@@ -90,8 +90,9 @@ import { PROJECTS } from '../data/projects.js'
     <button class="chrome-link js-back-to-top" type="button">back to top</button>
   </div>
 
-  <script is:inline define:vars={{ projects: PROJECTS }}>
+  <script is:inline define:vars={{ projects: PROJECTS, homeStrip: HOME_STRIP }}>
     window.PROJECTS = projects
+    window.HOME_STRIP = homeStrip
   </script>
   <script src="/js/home.js" is:inline></script>
 </BaseLayout>

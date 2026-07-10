@@ -17,7 +17,89 @@
    { card: 'wordmark'|'display', text, aspect, label }
 
    aspect: '43' (default) | '34' | '11' | '169' | '21' | '31'
+
+   HOME_STRIP controls the homepage media grid rhythm:
+   wide = full-width 16:9 row, half = one cell in a two-column row.
+   Pattern: 1-col → 2-col → 1-col → 2-col → 1-col
 */
+
+export const HOME_STRIP = [
+  // 1-col — 16:9 showreel
+  {
+    slug: 'showreel-2025',
+    layout: 'wide',
+    type: 'video',
+    src: 'videos/showreel-2025/showreel-2025-home.mp4',
+    poster: 'images/home-posters/showreel-2025.jpg',
+    aspect: '169',
+    alt: 'Showreel 2025 video',
+    label: 'Showreel 2025 - Video',
+  },
+  // 2-col — portrait reels
+  {
+    slug: 'animated-reels',
+    layout: 'half',
+    type: 'video',
+    src: 'videos/animated-reels/01-burnout-home.mp4',
+    poster: 'images/home-posters/animated-reels.jpg',
+    aspect: '11',
+    alt: 'Burnout animated reel',
+    label: 'Animated Reels - Burnout Reel',
+  },
+  {
+    slug: 'cred',
+    layout: 'half',
+    type: 'video',
+    src: 'videos/cred/cred-animation-reel-home.mp4',
+    poster: 'images/home-posters/cred.jpg',
+    aspect: '11',
+    alt: 'Cred animation reel',
+    label: 'Cred - Animation Reel',
+  },
+  // 1-col — 16:9
+  {
+    slug: 'dropbox',
+    layout: 'wide',
+    type: 'video',
+    src: 'videos/dropbox/dropbox-reel-home.mp4',
+    poster: 'images/home-posters/dropbox.jpg',
+    aspect: '169',
+    alt: 'Dropbox keynote motion reel',
+    label: 'Dropbox - Reel',
+  },
+  // 2-col — square logos
+  {
+    slug: 'logo-animations',
+    layout: 'half',
+    type: 'video',
+    src: 'videos/logo-animations/aim-home.mp4',
+    poster: 'images/home-posters/logo-aim.jpg',
+    aspect: '11',
+    alt: 'AIM logo animation',
+    label: 'Logo Animations - AIM',
+  },
+  {
+    slug: 'logo-animations',
+    layout: 'half',
+    type: 'video',
+    src: 'videos/logo-animations/alpinestar-home.mp4',
+    poster: 'images/home-posters/logo-alpinestar.jpg',
+    aspect: '11',
+    alt: 'Alpinestar logo animation',
+    label: 'Logo Animations - Alpinestar',
+  },
+  // 1-col — 16:9
+  {
+    slug: 'space',
+    layout: 'wide',
+    type: 'video',
+    src: 'videos/space/space-video-home.mp4',
+    poster: 'images/home-posters/space.jpg',
+    aspect: '169',
+    alt: 'Into Space promotional animation',
+    label: 'Space - Video',
+  },
+]
 
 export const PROJECTS = [
   {
