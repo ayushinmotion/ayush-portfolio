@@ -287,10 +287,13 @@ export const PROJECTS = [
     tools: 'After Effects, Premiere Pro',
     overview:
       "I created motion graphics for a live Dropbox keynote event. The talk followed Alastair Simpson, Dropbox's VP of Design, as he shared how his team shifted its culture toward stronger design craft and higher product quality. It was my first keynote event project, and it gave me space to explore new tools, plugins, and a different rhythm of motion work.",
+    overviewLinks: [
+      { text: 'Alastair Simpson', url: 'https://www.linkedin.com/in/alastairsimpson/' },
+    ],
     scope:
       "Create visually engaging and informative motion graphics to support a live keynote presentation and help carry the speaker's message.",
     credits: [
-      { role: 'Creative Direction', name: 'Charmie Shah' },
+      { role: 'Creative Direction', name: 'Charmie Shah', url: 'https://www.charmieshah.com/' },
       { role: 'Motion Design', name: 'Ayush Sharma' },
       { role: 'Music', name: 'Aminé - CANTU ft. MadeinTYO (Instrumental)' },
     ],

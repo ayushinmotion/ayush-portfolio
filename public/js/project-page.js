@@ -29,6 +29,58 @@
     return pathPrefix + src
   }
 
+  function appendLinkedText(el, text, links) {
+    var remaining = text || ''
+    var entries = Array.isArray(links)
+      ? links
+          .filter(function (link) {
+            return link && link.text && link.url
+          })
+          .slice()
+          .sort(function (a, b) {
+            return b.text.length - a.text.length
+          })
+      : []
+
+    if (!entries.length) {
+      el.textContent = remaining
+      return
+    }
+
+    while (remaining.length) {
+      var nextIndex = -1
+      var nextLink = null
+
+      entries.forEach(function (link) {
+        var index = remaining.indexOf(link.text)
+        if (index === -1) return
+        if (nextIndex === -1 || index < nextIndex) {
+          nextIndex = index
+          nextLink = link
+        }
+      })
+
+      if (!nextLink || nextIndex === -1) {
+        el.appendChild(document.createTextNode(remaining))
+        break
+      }
+
+      if (nextIndex > 0) {
+        el.appendChild(document.createTextNode(remaining.slice(0, nextIndex)))
+      }
+
+      var anchor = document.createElement('a')
+      anchor.className = 'text-link'
+      anchor.href = nextLink.url
+      anchor.target = '_blank'
+      anchor.rel = 'noopener noreferrer'
+      anchor.textContent = nextLink.text
+      el.appendChild(anchor)
+
+      remaining = remaining.slice(nextIndex + nextLink.text.length)
+    }
+  }
+
   function hidePlayerChrome(player) {
     var tries = 0
     var chromeCss =
@@ -436,7 +488,7 @@
       appendCopyGroup('overview', function (group) {
         var copy = document.createElement('p')
         copy.className = 'project-overview'
-        copy.textContent = project.overview
+        appendLinkedText(copy, project.overview, project.overviewLinks)
         group.appendChild(copy)
       })
     }
@@ -454,12 +506,24 @@
       appendCopyGroup('credits', function (group) {
         project.credits.forEach(function (credit) {
           var line = document.createElement('p')
-          var name = document.createElement('span')
+          var name
 
           line.className = 'project-credit'
-          line.appendChild(document.createTextNode(credit.role + ' '))
-          name.className = 'muted'
-          name.textContent = '— ' + credit.name
+          line.appendChild(document.createTextNode(credit.role + ' — '))
+
+          if (credit.url) {
+            name = document.createElement('a')
+            name.className = 'text-link'
+            name.href = credit.url
+            name.target = '_blank'
+            name.rel = 'noopener noreferrer'
+            name.textContent = credit.name
+          } else {
+            name = document.createElement('span')
+            name.className = 'muted'
+            name.textContent = credit.name
+          }
+
           line.appendChild(name)
           group.appendChild(line)
         })
