@@ -430,7 +430,7 @@ body {
 
 .home-page .strip-col:hover .project-tile,
 .home-page .strip-col:focus-within .project-tile {
-  opacity: 0.38;
+  opacity: 0.55;
 }
 
 .home-page .strip-col .project-tile:hover,

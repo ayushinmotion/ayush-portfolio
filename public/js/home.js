@@ -184,9 +184,36 @@
     return []
   }
 
+  function orderedProjects() {
+    // Pair portrait covers in the two-column row; keep landscape covers full-width.
+    var homeOrder = [
+      'showreel-2025',
+      'animated-reels',
+      'cred',
+      'dropbox',
+      'space',
+      'logo-animations',
+    ]
+    var bySlug = {}
+    PROJECTS.forEach(function (project) {
+      bySlug[project.slug] = project
+    })
+    var ordered = homeOrder
+      .map(function (slug) {
+        return bySlug[slug]
+      })
+      .filter(Boolean)
+    PROJECTS.forEach(function (project) {
+      if (homeOrder.indexOf(project.slug) === -1) ordered.push(project)
+    })
+    return ordered
+  }
+
+  var projects = orderedProjects()
+
   if (list) {
     list.innerHTML = ''
-    PROJECTS.forEach(function (project) {
+    projects.forEach(function (project) {
       var li = document.createElement('li')
       var link = document.createElement('a')
       var year = document.createElement('span')
@@ -206,7 +233,7 @@
 
   if (strip) {
     strip.innerHTML = ''
-    PROJECTS.forEach(function (project) {
+    projects.forEach(function (project) {
       previewItems(project).forEach(function (item, itemIndex) {
         var layout = layoutForAspect(item.aspect || (isVideo(item) ? '169' : '11'))
         var section = document.createElement('section')
