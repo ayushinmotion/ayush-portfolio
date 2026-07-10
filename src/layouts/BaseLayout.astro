@@ -1,0 +1,61 @@
+---
+interface Props {
+  title?: string
+  description?: string
+  bodyClass?: string
+  projectSlug?: string
+}
+
+const {
+  title = 'Ayush',
+  description = 'Ayush — designer working across branding, visuals, interfaces, and experimental tools.',
+  bodyClass = '',
+  projectSlug,
+} = Astro.props
+
+const mediaBase = (import.meta.env.PUBLIC_MEDIA_URL || '').replace(/\/$/, '')
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="data:," />
+
+    <script is:inline>
+      ;(function () {
+        try {
+          var s = localStorage.getItem('theme')
+          var d =
+            s === 'dark' ||
+            (!s && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.classList.toggle('dark', d)
+        } catch (e) {}
+      })()
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body
+    class={bodyClass}
+    data-project-slug={projectSlug}
+    data-path-prefix="/"
+  >
+    <slot />
+
+    <script is:inline define:vars={{ mediaBase }}>
+      window.MEDIA_BASE = mediaBase || ''
+    </script>
+    <script src="/js/vendor/simple-player.js" is:inline></script>
+    <script src="/js/site.js" is:inline></script>
+  </body>
+</html>

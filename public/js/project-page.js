@@ -1,0 +1,554 @@
+/* Renders a project detail page from PROJECTS. */
+(function () {
+  'use strict'
+
+  if (!window.PROJECTS || !Array.isArray(window.PROJECTS)) return
+
+  var body = document.body
+  var slug = body.getAttribute('data-project-slug')
+  var pathPrefix = body.getAttribute('data-path-prefix') || ''
+  var info = document.querySelector('.js-project-info')
+  var visuals = document.querySelector('.js-project-visuals')
+  var project = findProject(slug)
+
+  function findProject(projectSlug) {
+    return PROJECTS.find(function (item) {
+      return item.slug === projectSlug
+    })
+  }
+
+  function projectHref(projectSlug) {
+    return '/projects/' + projectSlug + '/'
+  }
+
+  function resolveAsset(src) {
+    if (!src) return ''
+    if (/^(https?:)?\/\//.test(src) || src.charAt(0) === '/') return src
+    var mediaBase = (window.MEDIA_BASE || '').replace(/\/$/, '')
+    if (mediaBase) return mediaBase + '/' + src
+    return pathPrefix + src
+  }
+
+  function hidePlayerChrome(player) {
+    var tries = 0
+    var chromeCss =
+      '.sp-progress-cluster,.sp-overlay,.sp-button,.sp-control-tray,.sp-time,.sp-tray-time{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;height:0!important;width:0!important;overflow:hidden!important}'
+
+    function apply() {
+      var root = player.shadowRoot
+      if (!root) return false
+
+      var existing = root.querySelector('[data-no-chrome-style]')
+      if (!existing) {
+        var style = document.createElement('style')
+        style.setAttribute('data-no-chrome-style', '')
+        style.textContent = chromeCss
+        root.appendChild(style)
+      }
+
+      var cluster = root.querySelector('.sp-progress-cluster')
+      if (cluster) {
+        cluster.style.display = 'none'
+        cluster.setAttribute('hidden', '')
+      }
+      return !!cluster || tries > 10
+    }
+
+    function tick() {
+      apply()
+      if (tries > 90) return
+      tries += 1
+      requestAnimationFrame(tick)
+    }
+
+    if (window.customElements && customElements.whenDefined) {
+      customElements.whenDefined('simple-player').then(tick)
+    } else {
+      tick()
+    }
+  }
+
+  function aspectClass(aspect) {
+    return aspect && /^[a-z0-9-]+$/i.test(aspect) ? ' aspect-' + aspect : ''
+  }
+
+  function isVideo(item) {
+    return (
+      item &&
+      (item.type === 'video' ||
+        item.video === true ||
+        /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(item.src || ''))
+    )
+  }
+
+  function aspectValue(aspect) {
+    var ratios = {
+      '21': '2 / 1',
+      '169': '16 / 9',
+      '43': '4 / 3',
+      '34': '3 / 4',
+      '11': '1 / 1',
+      '31': '3 / 1',
+    }
+    return ratios[aspect] || aspect || '16 / 9'
+  }
+
+  function validLinks(links) {
+    if (!Array.isArray(links)) return []
+    return links.filter(function (link) {
+      return link && link.label && link.url && link.url !== '#'
+    })
+  }
+
+  function appendText(parent, className, text) {
+    if (!text) return
+    var el = document.createElement('p')
+    el.className = className
+    el.textContent = text
+    parent.appendChild(el)
+  }
+
+  function createMeta(label, value, inline) {
+    if (!value) return
+    var group = document.createElement('div')
+    var labelEl = document.createElement('p')
+    var valueEl = document.createElement('p')
+
+    group.className = 'project-meta' + (inline ? ' project-meta--inline' : '')
+    labelEl.className = 'project-meta-label'
+    labelEl.textContent = label
+    valueEl.className = 'project-meta-value'
+    valueEl.textContent = value
+
+    group.appendChild(labelEl)
+    group.appendChild(valueEl)
+    return group
+  }
+
+  function appendMeta(parent, label, value, inline) {
+    var group = createMeta(label, value, inline)
+    if (group) parent.appendChild(group)
+  }
+
+  function appendProjectFacts(parent) {
+    var row = document.createElement('div')
+    var role = createMeta('Role', project.role, true)
+    var year = createMeta('Year', project.year, true)
+
+    row.className = 'project-facts'
+    if (role) row.appendChild(role)
+    if (year) row.appendChild(year)
+    if (row.children.length) parent.appendChild(row)
+  }
+
+  function slugify(text) {
+    return String(text || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+  }
+
+  function visualTitle(item, index) {
+    if (!item) return 'section ' + (index + 1)
+    if (item.text) return item.text
+    if (item.card && item.text) return item.text
+    if (item.label) {
+      return item.label.replace(project.title + ' - ', '').replace(' Reel', '').replace(' Video', '')
+    }
+    return isVideo(item) ? 'video' : 'image'
+  }
+
+  function projectSections() {
+    var items = project && project.images && project.images.length ? project.images : [project && project.coverImage]
+    var sections = [{ id: 'overview', title: 'overview' }]
+
+    if (!project) return sections
+
+    for (var index = 0; index < items.length; index += 1) {
+      var item = items[index]
+      var nextItem = items[index + 1]
+      var title = visualTitle(item, index)
+
+      if (!item) continue
+
+      if (item.text && nextItem && isVideo(nextItem)) {
+        sections.push({ id: 'section-' + slugify(title || index), title: title })
+        index += 1
+        continue
+      }
+
+      sections.push({ id: 'section-' + slugify(title + '-' + index), title: title })
+    }
+
+    return sections
+  }
+
+  function renderInfo() {
+    if (!info) return
+    info.innerHTML = ''
+
+    if (!project) {
+      appendText(info, 'project-title', 'Project not found')
+      appendText(info, 'project-overview', 'The project you are looking for is not in the project data file.')
+      return
+    }
+
+  }
+
+  function createVisual(item) {
+    if (item.placeholder) {
+      var placeholder = document.createElement('div')
+
+      placeholder.className = 'project-placeholder project-visual'
+      placeholder.textContent = item.placeholder
+      placeholder.style.aspectRatio = aspectValue(item.aspect || '169')
+      placeholder.setAttribute('data-layout', item.layout || 'full')
+      placeholder.setAttribute(
+        'data-cursor-label',
+        item.label || project.cursorLabel || project.title + ' - Placeholder'
+      )
+
+      return placeholder
+    }
+
+    if (item.card) {
+      var card = document.createElement('div')
+      var span = document.createElement('span')
+
+      card.className =
+        'media-card project-visual' +
+        (item.card === 'display' ? ' media-card--display' : '') +
+        aspectClass(item.aspect)
+      card.setAttribute(
+        'data-cursor-label',
+        item.label || project.cursorLabel || project.title + ' - Detail'
+      )
+      if (item.layout) card.setAttribute('data-layout', item.layout)
+
+      span.className = item.card === 'display' ? 'display-type' : 'wordmark'
+      span.textContent = item.text || project.title
+      card.appendChild(span)
+      return card
+    }
+
+    if (item.text) {
+      var textBlock = document.createElement('p')
+
+      textBlock.className = 'project-visual project-text-visual'
+      textBlock.setAttribute(
+        'data-cursor-label',
+        item.label || project.cursorLabel || project.title + ' - Text'
+      )
+      if (item.layout) textBlock.setAttribute('data-layout', item.layout)
+      textBlock.textContent = item.text
+      return textBlock
+    }
+
+    if (isVideo(item)) {
+      var player = document.createElement('simple-player')
+
+      player.className = 'media-video project-visual' + aspectClass(item.aspect || '169')
+      player.setAttribute(
+        'data-cursor-label',
+        item.label || project.cursorLabel || project.title + ' - Video'
+      )
+      player.setAttribute('src', resolveAsset(item.src))
+      player.setAttribute('aspect-ratio', aspectValue(item.aspect))
+      player.setAttribute('aria-label', item.alt || project.title)
+      player.style.aspectRatio = aspectValue(item.aspect)
+
+      if (item.poster) player.setAttribute('poster', resolveAsset(item.poster))
+      if (item.controls) player.setAttribute('controls', '')
+      if (item.showTime) player.setAttribute('show-time', '')
+      if (item.disableAutoplay) player.setAttribute('disable-autoplay', '')
+      if (item.pauseOnOverlayClick) player.setAttribute('pause-on-overlay-click', '')
+      if (item.layout) player.setAttribute('data-layout', item.layout)
+      if (!item.controls) {
+        player.setAttribute('data-no-chrome', '')
+        hidePlayerChrome(player)
+      }
+
+      return player
+    }
+
+    var figure = document.createElement('figure')
+    var img = document.createElement('img')
+
+    figure.className = 'media-image project-visual' + aspectClass(item.aspect || '43')
+    figure.style.aspectRatio = aspectValue(item.aspect || '43')
+    figure.setAttribute(
+      'data-cursor-label',
+      item.label || project.cursorLabel || project.title + ' - Image'
+    )
+    if (item.layout) figure.setAttribute('data-layout', item.layout)
+
+    img.src = resolveAsset(item.src)
+    img.alt = item.alt || project.title
+    img.loading = 'lazy'
+
+    figure.appendChild(img)
+    return figure
+  }
+
+  function createReelBlock(titleItem, videoItem) {
+    var block = document.createElement('section')
+    var title = document.createElement('p')
+    var video = createVisual(videoItem)
+
+    block.className = 'project-reel-block project-visual'
+    block.setAttribute(
+      'data-cursor-label',
+      videoItem.label || titleItem.label || project.cursorLabel || project.title + ' - Reel'
+    )
+
+    title.className = 'project-reel-title'
+    title.textContent = titleItem.text
+
+    video.classList.add('project-reel-video')
+
+    block.appendChild(title)
+    block.appendChild(video)
+    return block
+  }
+
+  function createPageNav() {
+    var nav = document.createElement('nav')
+    var back = document.createElement('button')
+    var home = document.createElement('a')
+
+    nav.className = 'project-page-nav'
+    nav.setAttribute('aria-label', 'Page navigation')
+
+    back.className = 'chrome-link project-nav-back'
+    back.type = 'button'
+    back.textContent = 'back'
+    back.addEventListener('click', function () {
+      if (window.history.length > 1) {
+        window.history.back()
+        return
+      }
+      window.location.href = pathPrefix + 'index.html'
+    })
+
+    home.className = 'chrome-link project-nav-home'
+    home.href = pathPrefix + 'index.html'
+    home.textContent = 'home'
+
+    nav.appendChild(back)
+    nav.appendChild(home)
+    return nav
+  }
+
+  function createChromeNav() {
+    var nav = document.createElement('nav')
+    var toggle = document.createElement('button')
+
+    nav.className = 'chrome-row-nav'
+
+    toggle.className = 'chrome-link theme-toggle js-theme-toggle'
+    toggle.type = 'button'
+    toggle.setAttribute('aria-label', 'Switch to dark mode')
+    toggle.innerHTML =
+      '<svg class="theme-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="nonzero" d="M12,22 C17.5228475,22 22,17.5228475 22,12 C22,6.4771525 17.5228475,2 12,2 C6.4771525,2 2,6.4771525 2,12 C2,17.5228475 6.4771525,22 12,22 Z M12,20.5 L12,3.5 C16.6944204,3.5 20.5,7.30557963 20.5,12 C20.5,16.6944204 16.6944204,20.5 12,20.5 Z"/></svg>'
+
+    nav.appendChild(toggle)
+    return nav
+  }
+
+  function createProjectHeader() {
+    var fragment = document.createDocumentFragment()
+    var header = document.createElement('header')
+    var titleRow = document.createElement('div')
+    var title = document.createElement('h1')
+    var meta = document.createElement('p')
+    var divider = document.createElement('div')
+    var overview = document.createElement('section')
+    var links = validLinks(project.links)
+
+    header.className = 'project-article-header'
+    header.id = 'overview'
+    titleRow.className = 'project-chrome-row'
+    title.className = 'project-title'
+    title.textContent = project.title
+    meta.className = 'project-article-meta'
+    meta.textContent =
+      (project.year ? project.year : '') +
+      (project.role ? (project.year ? ' / ' : '') + project.role : '')
+
+    titleRow.appendChild(title)
+    titleRow.appendChild(createChromeNav())
+    header.appendChild(titleRow)
+    if (project.shortDescription) appendText(header, 'project-short', project.shortDescription)
+    header.appendChild(meta)
+    fragment.appendChild(header)
+
+    divider.className = 'project-article-rule'
+    fragment.appendChild(divider)
+
+    overview.className = 'project-copy-section'
+
+    function appendCopyGroup(labelText, fill) {
+      var group = document.createElement('div')
+      var groupLabel = document.createElement('p')
+
+      group.className = 'project-overview-group'
+      groupLabel.className = 'project-meta-label'
+      groupLabel.textContent = labelText
+      group.appendChild(groupLabel)
+      fill(group)
+      overview.appendChild(group)
+    }
+
+    if (project.overview) {
+      appendCopyGroup('overview', function (group) {
+        var copy = document.createElement('p')
+        copy.className = 'project-overview'
+        copy.textContent = project.overview
+        group.appendChild(copy)
+      })
+    }
+
+    if (project.scope) {
+      appendCopyGroup('project scope', function (group) {
+        var copy = document.createElement('p')
+        copy.className = 'project-overview'
+        copy.textContent = project.scope
+        group.appendChild(copy)
+      })
+    }
+
+    if (Array.isArray(project.credits) && project.credits.length) {
+      appendCopyGroup('credits', function (group) {
+        project.credits.forEach(function (credit) {
+          var line = document.createElement('p')
+          var name = document.createElement('span')
+
+          line.className = 'project-credit'
+          line.appendChild(document.createTextNode(credit.role + ' '))
+          name.className = 'muted'
+          name.textContent = '— ' + credit.name
+          line.appendChild(name)
+          group.appendChild(line)
+        })
+      })
+    }
+
+    if (links.length) {
+      var linksList = document.createElement('p')
+      linksList.className = 'project-link-list'
+      links.forEach(function (link, index) {
+        var anchor = document.createElement('a')
+        anchor.className = 'text-link'
+        anchor.href = link.url
+        anchor.textContent = link.label
+        linksList.appendChild(anchor)
+        if (index < links.length - 1) linksList.appendChild(document.createTextNode(', '))
+      })
+      overview.appendChild(linksList)
+    }
+
+    fragment.appendChild(overview)
+    return fragment
+  }
+
+  function createProjectTestimonial() {
+    var section = document.createElement('section')
+    var group = document.createElement('div')
+    var quote = document.createElement('blockquote')
+    var author = document.createElement('p')
+
+    section.className = 'project-copy-section project-testimonial-section'
+    group.className = 'project-overview-group'
+
+    quote.className = 'project-testimonial'
+    quote.textContent = project.testimonial.quote
+    group.appendChild(quote)
+
+    if (project.testimonial.author) {
+      author.className = 'project-testimonial-author'
+      author.textContent = '- ' + project.testimonial.author
+      group.appendChild(author)
+    }
+
+    if (project.testimonial.note) {
+      var note = document.createElement('p')
+      note.className = 'project-testimonial-note'
+      note.textContent = project.testimonial.note
+      group.appendChild(note)
+    }
+
+    section.appendChild(group)
+    return section
+  }
+
+  function wrapSection(id, title, child) {
+    var section = document.createElement('section')
+    var layout = child && child.getAttribute ? child.getAttribute('data-layout') : ''
+
+    section.className =
+      'project-media-section' +
+      (layout ? ' project-media-section--' + layout : '')
+    section.id = id
+
+    section.appendChild(child)
+    return section
+  }
+
+  function renderVisuals() {
+    if (!visuals) return
+    visuals.innerHTML = ''
+    if (!project) return
+
+    var items = project.images && project.images.length ? project.images : [project.coverImage]
+    var hasReelBlocks = false
+    var hasGridBlocks = false
+    var sections = projectSections().slice(1)
+
+    var existingNav = document.querySelector('.project-page-nav')
+    if (existingNav) existingNav.parentNode.removeChild(existingNav)
+    visuals.parentNode.insertBefore(createPageNav(), visuals)
+
+    visuals.appendChild(createProjectHeader())
+
+    for (var index = 0; index < items.length; index += 1) {
+      var item = items[index]
+      var nextItem = items[index + 1]
+      var section = sections.shift()
+
+      if (!item) continue
+
+      if (item.placeholder || item.layout) hasGridBlocks = true
+
+      if (item.text && nextItem && isVideo(nextItem)) {
+        visuals.appendChild(wrapSection(section.id, section.title, createReelBlock(item, nextItem)))
+        hasReelBlocks = true
+        index += 1
+        continue
+      }
+
+      visuals.appendChild(wrapSection(section.id, section.title, createVisual(item)))
+    }
+
+    if (project.testimonial) {
+      visuals.appendChild(createProjectTestimonial())
+    }
+
+    visuals.classList.toggle('project-visuals--reels', hasReelBlocks)
+    visuals.classList.toggle('project-visuals--grid', hasGridBlocks)
+  }
+
+  function renderProjectNav() {
+  }
+
+  if (project) {
+    document.title = project.title + ' - Ayush'
+    var description = document.querySelector('meta[name="description"]')
+    if (description && project.shortDescription) {
+      description.setAttribute('content', project.shortDescription)
+    }
+  }
+
+  renderInfo()
+  renderVisuals()
+  renderProjectNav()
+})()

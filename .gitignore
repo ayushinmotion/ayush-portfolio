@@ -1,0 +1,43 @@
+# build
+dist/
+.astro/
+
+# deps
+node_modules/
+
+# env
+.env
+.env.*
+!.env.example
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+._*
+
+# Media stays on Cloudflare R2 in production.
+# Keep local copies for development, but do not push them.
+videos/
+images/
+videos-original-backup/
+images-original-backup/
+images-compressed/
+public/videos
+public/images
+
+# Legacy static site copies (Astro uses src/ + public/)
+# Keep during transition; ignore large backups only above.
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Legacy pre-Astro static copies (kept locally only)
+/index.html
+/css/
+/js/
+/projects/
+astro.gitignore

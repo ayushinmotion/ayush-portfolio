@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { PROJECTS } from '../../data/projects.js'
+
+export function getStaticPaths() {
+  return PROJECTS.map((project) => ({
+    params: { slug: project.slug },
+    props: { project },
+  }))
+}
+
+const { project } = Astro.props
+---
+
+<BaseLayout
+  title={`${project.title} - Ayush`}
+  description={project.shortDescription || 'Project detail page.'}
+  bodyClass="project-detail-page"
+  projectSlug={project.slug}
+>
+  <main class="project-visuals js-project-visuals" aria-label="Project visuals"></main>
+
+  <div class="chrome-bottom project-bottom">
+    <span class="clock js-live-clock">&nbsp;</span>
+    <button class="chrome-link js-back-to-top" type="button">back to top</button>
+  </div>
+
+  <script is:inline define:vars={{ projects: PROJECTS }}>
+    window.PROJECTS = projects
+  </script>
+  <script src="/js/project-page.js" is:inline></script>
+</BaseLayout>
