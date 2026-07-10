@@ -87,6 +87,37 @@
     }
   }
 
+  function smoothPlayerCorners(player) {
+    var tries = 0
+    var cornerCss =
+      ':host{background:transparent!important;border-radius:inherit;overflow:hidden!important}' +
+      '.sp-player,.sp-video,.sp-asset{border-radius:inherit;overflow:hidden}' +
+      '.sp-player{background:#1e1e1e}'
+
+    function apply() {
+      var root = player.shadowRoot
+      if (!root) return false
+      if (root.querySelector('[data-smooth-corner-style]')) return true
+      var style = document.createElement('style')
+      style.setAttribute('data-smooth-corner-style', '')
+      style.textContent = cornerCss
+      root.appendChild(style)
+      return true
+    }
+
+    function tick() {
+      if (apply() || tries > 90) return
+      tries += 1
+      requestAnimationFrame(tick)
+    }
+
+    if (window.customElements && customElements.whenDefined) {
+      customElements.whenDefined('simple-player').then(tick)
+    } else {
+      tick()
+    }
+  }
+
   function hidePlayerChrome(player) {
     var tries = 0
     var chromeCss =
@@ -391,6 +422,7 @@
       if (item.showTime) player.setAttribute('show-time', '')
       if (item.pauseOnOverlayClick) player.setAttribute('pause-on-overlay-click', '')
       if (item.layout) player.setAttribute('data-layout', item.layout)
+      smoothPlayerCorners(player)
       if (!item.controls) {
         player.setAttribute('data-no-chrome', '')
         hidePlayerChrome(player)

@@ -470,7 +470,10 @@ html.dark .media-card {
   height: 100%;
   overflow: hidden;
   border-radius: var(--media-radius);
-  background: color-mix(in srgb, var(--fg) 8%, var(--bg));
+  background: transparent;
+  transform: translateZ(0);
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  mask-image: radial-gradient(white, black);
 }
 
 .project-tile-link.media-card,
@@ -551,6 +554,10 @@ simple-player {
   width: 100%;
   overflow: hidden;
   border-radius: var(--media-radius);
+  background: transparent;
+  transform: translateZ(0);
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  mask-image: radial-gradient(white, black);
 }
 
 .media-preview-video {
@@ -559,6 +566,8 @@ simple-player {
   object-fit: cover;
   object-position: center;
   pointer-events: none;
+  border-radius: inherit;
+  background: transparent;
 }
 
 .media-video {
@@ -843,6 +852,17 @@ simple-player {
   gap: var(--space-1);
   width: 100%;
   scroll-margin-top: 64px;
+  overflow: hidden;
+  border-radius: var(--media-radius);
+  background: transparent;
+}
+
+.project-media-section > simple-player,
+.project-media-section > .media-video,
+.project-media-section > .media-image {
+  border-radius: var(--media-radius);
+  overflow: hidden;
+  background: transparent;
 }
 
 .project-section-title {
