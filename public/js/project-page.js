@@ -50,13 +50,15 @@
     while (remaining.length) {
       var nextIndex = -1
       var nextLink = null
+      var nextEntryIndex = -1
 
-      entries.forEach(function (link) {
+      entries.forEach(function (link, entryIndex) {
         var index = remaining.indexOf(link.text)
         if (index === -1) return
         if (nextIndex === -1 || index < nextIndex) {
           nextIndex = index
           nextLink = link
+          nextEntryIndex = entryIndex
         }
       })
 
@@ -78,6 +80,10 @@
       el.appendChild(anchor)
 
       remaining = remaining.slice(nextIndex + nextLink.text.length)
+
+      if (nextLink.once && nextEntryIndex !== -1) {
+        entries.splice(nextEntryIndex, 1)
+      }
     }
   }
 
@@ -497,7 +503,7 @@
       appendCopyGroup('project scope', function (group) {
         var copy = document.createElement('p')
         copy.className = 'project-overview'
-        appendLinkedText(copy, project.scope, project.scopeLinks || project.overviewLinks)
+        appendLinkedText(copy, project.scope, project.scopeLinks)
         group.appendChild(copy)
       })
     }

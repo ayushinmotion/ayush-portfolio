@@ -409,8 +409,7 @@ export const PROJECTS = [
     overview:
       'Space is a Web3 marketplace built on the Solana blockchain that allows users to trade and profit from the outcome of real-world events, like crypto trends, sports, and global news. It stands out by offering professional trading tools and up to 10x leverage, which helps users maximize their potential profits while maintaining a secure position in the market. By combining high-speed technology with a simple, community-focused design, Into Space makes it easy for anyone to turn their market predictions into a successful trading strategy.',
     overviewLinks: [
-      { text: 'Into Space', url: 'https://into.space/' },
-      { text: 'Space', url: 'https://into.space/' },
+      { text: 'Space', url: 'https://into.space/', once: true },
     ],
     scope:
       'I created a promotional animation for Into Space to show how their Web3 marketplace works. My goal was to turn complex ideas like "bidding" and "leverage" into a simple, visual story for Twitter. I managed the whole project from start to finish including the storyboard, asset design, and final animation to help the brand stand out and show users how to trade for maximum profit.',
