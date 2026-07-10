@@ -44,6 +44,9 @@ const mediaBase = (import.meta.env.PUBLIC_MEDIA_URL || '').replace(/\/$/, '')
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/css/style.css" />
+    <script is:inline define:vars={{ mediaBase }}>
+      window.MEDIA_BASE = mediaBase || ''
+    </script>
   </head>
   <body
     class={bodyClass}
@@ -52,9 +55,6 @@ const mediaBase = (import.meta.env.PUBLIC_MEDIA_URL || '').replace(/\/$/, '')
   >
     <slot />
 
-    <script is:inline define:vars={{ mediaBase }}>
-      window.MEDIA_BASE = mediaBase || ''
-    </script>
     <script src="/js/vendor/simple-player.js" is:inline></script>
     <script src="/js/site.js" is:inline></script>
   </body>
