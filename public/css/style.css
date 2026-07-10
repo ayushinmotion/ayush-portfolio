@@ -104,15 +104,10 @@ html.theme-wipe-active *::after {
 html {
   scroll-behavior: smooth;
   background: var(--bg);
-  height: 100%;
 }
 
 body {
   margin: 0;
-  min-height: 100%;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
   padding: 48px 24px 40px;
   font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
     "Helvetica Neue", Arial, sans-serif;
@@ -575,16 +570,14 @@ simple-player {
   filter: grayscale(1);
 }
 
-/* ── Bottom bar: clock left, back-to-top right; pinned to page bottom ── */
+/* ── Bottom bar: identical on every page — clock left, back-to-top right ── */
 .chrome-bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   width: min(var(--home-intro-width), calc(100vw - 48px));
-  margin: auto auto 0;
-  padding-top: 24px;
-  flex-shrink: 0;
+  margin: 24px auto 0;
   color: var(--muted);
 }
 
@@ -597,6 +590,11 @@ simple-player {
   order: 2;
   margin-left: auto;
   text-align: right;
+}
+
+/* Project pages: same content → footer gap as long pages (Dropbox, etc.) */
+.project-detail-page .chrome-bottom.project-bottom {
+  margin-top: 24px;
 }
 
 .pager {
