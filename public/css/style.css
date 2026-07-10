@@ -104,10 +104,15 @@ html.theme-wipe-active *::after {
 html {
   scroll-behavior: smooth;
   background: var(--bg);
+  height: 100%;
 }
 
 body {
   margin: 0;
+  min-height: 100%;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   padding: 48px 24px 40px;
   font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
     "Helvetica Neue", Arial, sans-serif;
@@ -570,14 +575,16 @@ simple-player {
   filter: grayscale(1);
 }
 
-/* ── Bottom bar: identical on every page — clock left, back-to-top right ── */
+/* ── Bottom bar: clock left, back-to-top right; pinned to page bottom ── */
 .chrome-bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   width: min(var(--home-intro-width), calc(100vw - 48px));
-  margin: 48px auto 0;
+  margin: auto auto 0;
+  padding-top: 24px;
+  flex-shrink: 0;
   color: var(--muted);
 }
 
@@ -956,7 +963,7 @@ simple-player {
     width: min(var(--home-grid-width), calc(100vw - 48px));
     max-width: none;
     margin: 0 auto;
-    padding: 0 0 48px;
+    padding: 0 0 24px;
   }
 
   .home-page .project {
@@ -1001,7 +1008,7 @@ simple-player {
   .project-visuals {
     width: min(var(--home-grid-width), 100%);
     margin: 0 auto;
-    padding: 0 0 48px; /* clear gap above the shared bottom bar */
+    padding: 0;
   }
 
   .project-detail-page[data-project-slug="animated-reels"] .project-visuals--reels,
