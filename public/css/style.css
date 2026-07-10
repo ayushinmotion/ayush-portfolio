@@ -1009,6 +1009,28 @@ simple-player {
     padding: 0;
   }
 
+  /* Showreel + Space: single 16:9 media spans back ↔ home alignment (950px). */
+  .project-detail-page[data-project-slug="showreel-2025"] .project-visuals,
+  .project-detail-page[data-project-slug="space"] .project-visuals {
+    width: min(950px, calc(100vw - 48px));
+  }
+
+  .project-detail-page[data-project-slug="showreel-2025"] .project-article-header,
+  .project-detail-page[data-project-slug="showreel-2025"] .project-article-rule,
+  .project-detail-page[data-project-slug="showreel-2025"] .project-copy-section,
+  .project-detail-page[data-project-slug="space"] .project-article-header,
+  .project-detail-page[data-project-slug="space"] .project-article-rule,
+  .project-detail-page[data-project-slug="space"] .project-copy-section {
+    width: min(var(--home-intro-width), 100%);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .project-detail-page[data-project-slug="showreel-2025"] .project-media-section,
+  .project-detail-page[data-project-slug="space"] .project-media-section {
+    width: 100%;
+  }
+
   .project-detail-page[data-project-slug="animated-reels"] .project-visuals--reels,
   .project-detail-page[data-project-slug="cred"] .project-visuals--reels {
     display: grid;
