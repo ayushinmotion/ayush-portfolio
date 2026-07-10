@@ -52,7 +52,7 @@ function localMediaPlugin() {
 }
 
 export default defineConfig({
-  site: 'https://mographman.com',
+  site: 'https://www.mographman.com',
   output: 'static',
   trailingSlash: 'always',
   integrations: [sitemap()],

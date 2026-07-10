@@ -17,7 +17,7 @@ const {
 } = Astro.props
 
 const mediaBase = (import.meta.env.PUBLIC_MEDIA_URL || '').replace(/\/$/, '')
-const siteOrigin = Astro.site?.origin || 'https://mographman.com'
+const siteOrigin = Astro.site?.origin || 'https://www.mographman.com'
 const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).href
 const ogImageUrl = new URL(ogImage || '/og-image.png', siteOrigin).href
 ---
