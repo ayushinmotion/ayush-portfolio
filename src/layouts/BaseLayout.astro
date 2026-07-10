@@ -4,6 +4,7 @@ interface Props {
   description?: string
   bodyClass?: string
   projectSlug?: string
+  ogImage?: string
 }
 
 const {
@@ -11,9 +12,13 @@ const {
   description = 'Ayush — designer working across branding, visuals, interfaces, and experimental tools.',
   bodyClass = '',
   projectSlug,
+  ogImage,
 } = Astro.props
 
 const mediaBase = (import.meta.env.PUBLIC_MEDIA_URL || '').replace(/\/$/, '')
+const siteOrigin = Astro.site?.origin || 'https://mographman.com'
+const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).href
+const ogImageUrl = new URL(ogImage || '/og-image.png', siteOrigin).href
 ---
 
 <!DOCTYPE html>
@@ -23,7 +28,28 @@ const mediaBase = (import.meta.env.PUBLIC_MEDIA_URL || '').replace(/\/$/, '')
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="icon" href="data:," />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ayush" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="mographman.com" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
 
     <script is:inline>
       ;(function () {
