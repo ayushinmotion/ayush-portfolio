@@ -19,28 +19,14 @@
   }
 
   function observeLazyVideo(video) {
-    var link = video.closest('.project-tile-link')
-
-    function hideLcpPoster() {
-      if (!link) return
-      link.classList.add('is-playing')
-    }
-
     function activate(el) {
       var src = el.getAttribute('data-src')
       if (src && !el.getAttribute('src')) {
         el.src = src
         el.preload = 'metadata'
       }
-      var playPromise = el.play()
-      if (playPromise && typeof playPromise.then === 'function') {
-        playPromise.then(hideLcpPoster).catch(function () {})
-      } else {
-        hideLcpPoster()
-      }
+      el.play().catch(function () {})
     }
-
-    video.addEventListener('playing', hideLcpPoster)
 
     if (!('IntersectionObserver' in window)) {
       activate(video)
