@@ -565,8 +565,6 @@ export const PROJECTS = [
       { type: 'video', src: 'videos/exploration/corrupted-mind.mp4', alt: 'Corrupted mind', layout: 'half', aspect: '45', label: 'Exploration - Corrupted Mind', controls: true, showTime: true, pauseOnOverlayClick: true },
       { type: 'video', src: 'videos/exploration/prateek-100k.mp4', alt: 'Prateek 100k animation', layout: 'half', aspect: '45', label: 'Exploration - Prateek 100k', controls: true, showTime: true, pauseOnOverlayClick: true },
       { type: 'video', src: 'videos/exploration/transformer.mp4', alt: 'Transformer', layout: 'half', aspect: '45', label: 'Exploration - Transformer', controls: true, showTime: true, pauseOnOverlayClick: true },
-      // 9:16 reel
-      { type: 'video', src: 'videos/exploration/invest-reel-1.mp4', alt: 'Invest reel', layout: 'half', aspect: '916', label: 'Exploration - Invest Reel', controls: true, showTime: true, pauseOnOverlayClick: true },
     ],
     cursorLabel: 'Exploration - Detail',
     previousProject: 'logo-animations',

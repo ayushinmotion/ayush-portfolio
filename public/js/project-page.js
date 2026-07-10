@@ -126,6 +126,41 @@
     }
   }
 
+  // Timeline + controls stay hidden until hover (desktop) / tap (touch).
+  function hoverOnlyPlayerChrome(player) {
+    var tries = 0
+    var hoverCss =
+      '.sp-progress-cluster,.sp-overlay,.sp-button,.sp-control-tray,.sp-time,.sp-tray-time{opacity:0!important;transition:opacity 160ms ease}' +
+      ':host(:hover) .sp-progress-cluster,:host(:hover) .sp-overlay,:host(:hover) .sp-button,:host(:hover) .sp-control-tray,:host(:hover) .sp-time,:host(:hover) .sp-tray-time,' +
+      '.sp-player.is-pointer-active .sp-progress-cluster,.sp-player.is-pointer-active .sp-overlay,.sp-player.is-pointer-active .sp-button,.sp-player.is-pointer-active .sp-control-tray,' +
+      '.sp-player.is-controls-visible .sp-progress-cluster,.sp-player.is-controls-visible .sp-overlay,.sp-player.is-controls-visible .sp-button,.sp-player.is-controls-visible .sp-control-tray,' +
+      '.sp-player.is-scrubbing .sp-progress-cluster{opacity:1!important}' +
+      '.sp-player.is-loading:not(.has-loaded-once) .sp-progress-cluster{opacity:0!important}'
+
+    function apply() {
+      var root = player.shadowRoot
+      if (!root) return false
+      if (root.querySelector('[data-hover-chrome-style]')) return true
+      var style = document.createElement('style')
+      style.setAttribute('data-hover-chrome-style', '')
+      style.textContent = hoverCss
+      root.appendChild(style)
+      return true
+    }
+
+    function tick() {
+      if (apply() || tries > 90) return
+      tries += 1
+      requestAnimationFrame(tick)
+    }
+
+    if (window.customElements && customElements.whenDefined) {
+      customElements.whenDefined('simple-player').then(tick)
+    } else {
+      tick()
+    }
+  }
+
   function lazyLoadPlayers(root) {
     var players = (root || document).querySelectorAll('simple-player[data-src]')
     if (!players.length) return
@@ -359,6 +394,8 @@
       if (!item.controls) {
         player.setAttribute('data-no-chrome', '')
         hidePlayerChrome(player)
+      } else if (slug === 'exploration' || item.hoverChrome) {
+        hoverOnlyPlayerChrome(player)
       }
 
       return player
