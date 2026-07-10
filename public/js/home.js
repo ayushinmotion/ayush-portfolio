@@ -44,6 +44,34 @@
     return ratios[aspect] || aspect || '16 / 9'
   }
 
+  function observeLazyVideo(video) {
+    if (!('IntersectionObserver' in window)) {
+      video.src = video.getAttribute('data-src')
+      video.preload = 'metadata'
+      video.play().catch(function () {})
+      return
+    }
+
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return
+          var el = entry.target
+          var src = el.getAttribute('data-src')
+          if (src && !el.getAttribute('src')) {
+            el.src = src
+            el.preload = 'metadata'
+            el.play().catch(function () {})
+          }
+          observer.unobserve(el)
+        })
+      },
+      { rootMargin: '200px 0px', threshold: 0.01 }
+    )
+
+    observer.observe(video)
+  }
+
   function createMedia(project, item) {
     var link = document.createElement('a')
     link.className = 'media-link'
@@ -70,15 +98,16 @@
     if (isVideo(item)) {
       var video = document.createElement('video')
       video.className = 'media-video media-preview-video' + aspectClass(item.aspect || '169')
-      video.src = mediaSrc(item.src)
-      video.autoplay = true
       video.muted = true
       video.loop = true
       video.playsInline = true
-      video.preload = 'metadata'
+      video.autoplay = true
+      video.preload = 'none'
+      video.setAttribute('data-src', mediaSrc(item.src))
       video.setAttribute('aria-label', item.alt || project.title)
       video.style.aspectRatio = aspectValue(item.aspect)
       link.appendChild(video)
+      observeLazyVideo(video)
       return link
     }
 
@@ -90,6 +119,7 @@
     img.src = mediaSrc(item.src)
     img.alt = item.alt || project.title
     img.loading = 'lazy'
+    img.decoding = 'async'
 
     figure.appendChild(img)
     link.appendChild(figure)
@@ -100,22 +130,14 @@
     return item && (item.card || isVideo(item) || item.src)
   }
 
+  // Homepage: one preview per project (cover only) to keep first load light.
   function previewItems(project) {
-    var items = []
-    var seen = {}
-
-    function add(item) {
-      if (!isRenderablePreview(item)) return
-      var key = item.src || item.card + ':' + (item.text || '')
-      if (seen[key]) return
-      seen[key] = true
-      items.push(item)
+    if (isRenderablePreview(project.coverImage)) return [project.coverImage]
+    var images = project.images || []
+    for (var i = 0; i < images.length; i += 1) {
+      if (isRenderablePreview(images[i])) return [images[i]]
     }
-
-    add(project.coverImage)
-    ;(project.images || []).forEach(add)
-
-    return items.slice(0, 2)
+    return []
   }
 
   if (list) {

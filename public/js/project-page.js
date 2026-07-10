@@ -68,6 +68,39 @@
     }
   }
 
+  function lazyLoadPlayers(root) {
+    var players = (root || document).querySelectorAll('simple-player[data-src]')
+    if (!players.length) return
+
+    function activate(player) {
+      var src = player.getAttribute('data-src')
+      if (!src || player.getAttribute('src')) return
+      player.setAttribute('src', src)
+      player.removeAttribute('disable-autoplay')
+      if (player.hasAttribute('data-no-chrome')) hidePlayerChrome(player)
+    }
+
+    if (!('IntersectionObserver' in window)) {
+      Array.prototype.forEach.call(players, activate)
+      return
+    }
+
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return
+          activate(entry.target)
+          observer.unobserve(entry.target)
+        })
+      },
+      { rootMargin: '300px 0px', threshold: 0.01 }
+    )
+
+    Array.prototype.forEach.call(players, function (player) {
+      observer.observe(player)
+    })
+  }
+
   function aspectClass(aspect) {
     return aspect && /^[a-z0-9-]+$/i.test(aspect) ? ' aspect-' + aspect : ''
   }
@@ -252,15 +285,15 @@
         'data-cursor-label',
         item.label || project.cursorLabel || project.title + ' - Video'
       )
-      player.setAttribute('src', resolveAsset(item.src))
+      player.setAttribute('data-src', resolveAsset(item.src))
       player.setAttribute('aspect-ratio', aspectValue(item.aspect))
       player.setAttribute('aria-label', item.alt || project.title)
+      player.setAttribute('disable-autoplay', '')
       player.style.aspectRatio = aspectValue(item.aspect)
 
       if (item.poster) player.setAttribute('poster', resolveAsset(item.poster))
       if (item.controls) player.setAttribute('controls', '')
       if (item.showTime) player.setAttribute('show-time', '')
-      if (item.disableAutoplay) player.setAttribute('disable-autoplay', '')
       if (item.pauseOnOverlayClick) player.setAttribute('pause-on-overlay-click', '')
       if (item.layout) player.setAttribute('data-layout', item.layout)
       if (!item.controls) {
@@ -535,6 +568,7 @@
 
     visuals.classList.toggle('project-visuals--reels', hasReelBlocks)
     visuals.classList.toggle('project-visuals--grid', hasGridBlocks)
+    lazyLoadPlayers(visuals)
   }
 
   function renderProjectNav() {
