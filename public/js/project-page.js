@@ -214,28 +214,100 @@
     var players = (root || document).querySelectorAll('simple-player[data-src]')
     if (!players.length) return
 
+    var maxConcurrent = 2
+    var activeCount = 0
+    var queue = []
+
+    function pausePlayer(player) {
+      try {
+        if (typeof player.pause === 'function') {
+          player.pause()
+          return
+        }
+      } catch (err) {}
+      var video = player.shadowRoot && player.shadowRoot.querySelector('video')
+      if (video) video.pause()
+    }
+
+    function markLoadDone(player) {
+      if (player.getAttribute('data-load-done') === '1') return
+      player.setAttribute('data-load-done', '1')
+      activeCount = Math.max(0, activeCount - 1)
+      pumpQueue()
+    }
+
     function activate(player) {
       var src = player.getAttribute('data-src')
-      if (!src || player.getAttribute('src')) return
-      player.setAttribute('src', src)
+      if (!src) return
+
+      if (!player.getAttribute('src')) {
+        player.setAttribute('src', src)
+        if (player.hasAttribute('data-no-chrome')) hidePlayerChrome(player)
+
+        var settled = false
+        function onSettled() {
+          if (settled) return
+          settled = true
+          markLoadDone(player)
+        }
+
+        player.addEventListener('canplay', onSettled, { once: true })
+        player.addEventListener('error', onSettled, { once: true })
+        setTimeout(onSettled, 5000)
+      }
+
       player.removeAttribute('disable-autoplay')
-      if (player.hasAttribute('data-no-chrome')) hidePlayerChrome(player)
+      try {
+        if (typeof player.play === 'function') player.play()
+      } catch (err) {}
+    }
+
+    function pumpQueue() {
+      while (activeCount < maxConcurrent && queue.length) {
+        var next = queue.shift()
+        if (!next || next.getAttribute('data-in-view') !== '1') continue
+        if (!next.getAttribute('src')) activeCount += 1
+        activate(next)
+      }
+    }
+
+    function enqueue(player) {
+      if (player.getAttribute('data-in-view') === '1') return
+      player.setAttribute('data-in-view', '1')
+      if (player.getAttribute('src')) {
+        activate(player)
+        return
+      }
+      queue.push(player)
+      pumpQueue()
+    }
+
+    function dequeue(player) {
+      player.setAttribute('data-in-view', '0')
+      player.setAttribute('disable-autoplay', '')
+      pausePlayer(player)
+      queue = queue.filter(function (item) {
+        return item !== player
+      })
     }
 
     if (!('IntersectionObserver' in window)) {
-      Array.prototype.forEach.call(players, activate)
+      Array.prototype.forEach.call(players, function (player) {
+        player.setAttribute('data-in-view', '1')
+        queue.push(player)
+      })
+      pumpQueue()
       return
     }
 
     var observer = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return
-          activate(entry.target)
-          observer.unobserve(entry.target)
+          if (entry.isIntersecting) enqueue(entry.target)
+          else dequeue(entry.target)
         })
       },
-      { rootMargin: '300px 0px', threshold: 0.01 }
+      { rootMargin: '100px 0px', threshold: 0.01 }
     )
 
     Array.prototype.forEach.call(players, function (player) {
