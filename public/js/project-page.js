@@ -497,7 +497,7 @@
       appendCopyGroup('project scope', function (group) {
         var copy = document.createElement('p')
         copy.className = 'project-overview'
-        copy.textContent = project.scope
+        appendLinkedText(copy, project.scope, project.scopeLinks || project.overviewLinks)
         group.appendChild(copy)
       })
     }
@@ -518,13 +518,19 @@
             name.target = '_blank'
             name.rel = 'noopener noreferrer'
             name.textContent = credit.name
+            line.appendChild(name)
+          } else if (Array.isArray(credit.nameLinks) && credit.nameLinks.length) {
+            name = document.createElement('span')
+            name.className = 'muted'
+            appendLinkedText(name, credit.name, credit.nameLinks)
+            line.appendChild(name)
           } else {
             name = document.createElement('span')
             name.className = 'muted'
             name.textContent = credit.name
+            line.appendChild(name)
           }
 
-          line.appendChild(name)
           group.appendChild(line)
         })
       })
