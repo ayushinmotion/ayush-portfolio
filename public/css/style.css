@@ -570,15 +570,14 @@ simple-player {
   filter: grayscale(1);
 }
 
-/* ── Bottom bar: identical on every page — clock left, sign-off right,
-   aligned to the intro column ── */
+/* ── Bottom bar: identical on every page — clock left, back-to-top right ── */
 .chrome-bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   width: min(var(--home-intro-width), calc(100vw - 48px));
-  margin: 24px auto 0;
+  margin: 48px auto 0;
   color: var(--muted);
 }
 
@@ -587,8 +586,9 @@ simple-player {
   text-align: left;
 }
 
-.chrome-bottom > span:not(.clock) {
+.chrome-bottom .js-back-to-top {
   order: 2;
+  margin-left: auto;
   text-align: right;
 }
 
@@ -956,7 +956,7 @@ simple-player {
     width: min(var(--home-grid-width), calc(100vw - 48px));
     max-width: none;
     margin: 0 auto;
-    padding: 0 0 24px;
+    padding: 0 0 48px;
   }
 
   .home-page .project {
@@ -1001,11 +1001,7 @@ simple-player {
   .project-visuals {
     width: min(var(--home-grid-width), 100%);
     margin: 0 auto;
-    padding: 0 0 24px; /* same gap to the bottom bar as the home grid */
-  }
-
-  .project-detail-page[data-project-slug="showreel-2025"] .project-visuals {
-    width: min(var(--home-grid-width), 100%);
+    padding: 0 0 48px; /* clear gap above the shared bottom bar */
   }
 
   .project-detail-page[data-project-slug="animated-reels"] .project-visuals--reels,
