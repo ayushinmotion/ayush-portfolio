@@ -214,10 +214,12 @@ export const PROJECTS = [
     ],
     links: [],
     coverImage: {
-      card: 'display',
-      text: 'dropbox',
+      type: 'video',
+      src: 'videos/dropbox/dropbox-reel-home.mp4',
+      poster: 'images/home-posters/dropbox.jpg',
+      alt: 'Dropbox keynote motion reel',
       aspect: '169',
-      label: 'Dropbox - Cover',
+      label: 'Dropbox - Reel',
     },
     images: [
       {
