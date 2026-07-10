@@ -92,20 +92,25 @@
     // Chrome paints a dark AA fringe on rounded <video> layers. Transparent
     // host + clip-path alone is not enough — scale the media so the fringe
     // sits outside the clipped edge.
+    // Use background-color (not background shorthand) so poster layers keep
+    // their background-image.
     var cornerCss =
-      ':host{background:transparent!important;overflow:hidden!important;' +
+      ':host{background-color:transparent!important;overflow:hidden!important;' +
       'border-radius:var(--media-radius,14px);' +
       '-webkit-clip-path:inset(0 round var(--media-radius,14px));' +
       'clip-path:inset(0 round var(--media-radius,14px))}' +
-      '.sp-player{background:transparent!important;overflow:hidden;' +
+      '.sp-player{background-color:transparent!important;overflow:hidden;' +
       'border-radius:inherit}' +
-      '.sp-video,.sp-asset,.sp-poster{background:transparent!important;' +
+      '.sp-video,.sp-asset{background-color:transparent!important;' +
       'transform:scale(1.03);transform-origin:center center;' +
       'backface-visibility:hidden}' +
+      '.sp-poster-layer{transform:scale(1.03);transform-origin:center center;' +
+      'backface-visibility:hidden}' +
       '.sp-player:fullscreen .sp-video,.sp-player:fullscreen .sp-asset,' +
-      '.sp-player:-webkit-full-screen .sp-video,.sp-player:-webkit-full-screen .sp-asset{' +
-      'transform:none}' +
-      '.sp-player:fullscreen,.sp-player:-webkit-full-screen{background:#1e1e1e!important;' +
+      '.sp-player:fullscreen .sp-poster-layer,' +
+      '.sp-player:-webkit-full-screen .sp-video,.sp-player:-webkit-full-screen .sp-asset,' +
+      '.sp-player:-webkit-full-screen .sp-poster-layer{transform:none}' +
+      '.sp-player:fullscreen,.sp-player:-webkit-full-screen{background-color:#1e1e1e!important;' +
       'clip-path:none;-webkit-clip-path:none;border-radius:0}'
 
     function apply() {
@@ -120,6 +125,61 @@
       style.setAttribute('data-smooth-corner-style', '')
       style.textContent = cornerCss
       root.appendChild(style)
+      return true
+    }
+
+    function tick() {
+      if (apply() || tries > 90) return
+      tries += 1
+      requestAnimationFrame(tick)
+    }
+
+    if (window.customElements && customElements.whenDefined) {
+      customElements.whenDefined('simple-player').then(tick)
+    } else {
+      tick()
+    }
+  }
+
+  // simple-player ignores host `poster` and keeps .sp-asset at opacity:0 until
+  // has-visible-frame — so inject a shadow poster layer that shows immediately.
+  function applyPlayerPoster(player, posterUrl) {
+    if (!posterUrl) return
+    var tries = 0
+    var safeUrl = String(posterUrl).replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+    var posterCss =
+      '.sp-poster-layer{position:absolute;inset:0;z-index:0;margin:0;padding:0;border:0;' +
+      'background-image:url("' +
+      safeUrl +
+      '");background-size:cover;background-position:center;background-repeat:no-repeat;' +
+      'pointer-events:none;opacity:1;transition:opacity 160ms ease}' +
+      '.sp-player.has-visible-frame .sp-poster-layer{opacity:0}'
+
+    function apply() {
+      var root = player.shadowRoot
+      if (!root) return false
+      var shell = root.querySelector('[data-sp-player]')
+      var video = root.querySelector('video')
+      if (!shell) return false
+
+      if (video) video.setAttribute('poster', posterUrl)
+
+      var style = root.querySelector('[data-poster-style]')
+      if (!style) {
+        style = document.createElement('style')
+        style.setAttribute('data-poster-style', '')
+        root.appendChild(style)
+      }
+      style.textContent = posterCss
+
+      var layer = root.querySelector('[data-sp-poster-layer]')
+      if (!layer) {
+        layer = document.createElement('div')
+        layer.className = 'sp-poster-layer'
+        layer.setAttribute('data-sp-poster-layer', '')
+        layer.setAttribute('aria-hidden', 'true')
+        shell.insertBefore(layer, shell.firstChild)
+      }
       return true
     }
 
@@ -214,6 +274,8 @@
     var players = (root || document).querySelectorAll('simple-player[data-src]')
     if (!players.length) return
 
+    // Attach once when near viewport. Light concurrency only — never pause /
+    // re-set disable-autoplay on leave (that races simple-player's IO).
     var maxConcurrent = 3
     var activeCount = 0
     var pending = []
@@ -290,7 +352,7 @@
           observer.unobserve(entry.target)
         })
       },
-      { rootMargin: '200px 0px', threshold: 0.01 }
+      { rootMargin: '320px 0px', threshold: 0.01 }
     )
 
     Array.prototype.forEach.call(players, function (player) {
@@ -490,7 +552,11 @@
       player.setAttribute('disable-autoplay', '')
       player.style.aspectRatio = aspectValue(item.aspect)
 
-      if (item.poster) player.setAttribute('poster', resolveAsset(item.poster))
+      if (item.poster) {
+        var posterUrl = resolveAsset(item.poster)
+        player.setAttribute('poster', posterUrl)
+        applyPlayerPoster(player, posterUrl)
+      }
       if (item.controls) player.setAttribute('controls', '')
       if (item.showTime) player.setAttribute('show-time', '')
       if (item.pauseOnOverlayClick) player.setAttribute('pause-on-overlay-click', '')
