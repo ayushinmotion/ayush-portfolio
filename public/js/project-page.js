@@ -214,100 +214,83 @@
     var players = (root || document).querySelectorAll('simple-player[data-src]')
     if (!players.length) return
 
-    var maxConcurrent = 2
+    var maxConcurrent = 3
     var activeCount = 0
-    var queue = []
-
-    function pausePlayer(player) {
-      try {
-        if (typeof player.pause === 'function') {
-          player.pause()
-          return
-        }
-      } catch (err) {}
-      var video = player.shadowRoot && player.shadowRoot.querySelector('video')
-      if (video) video.pause()
-    }
-
-    function markLoadDone(player) {
-      if (player.getAttribute('data-load-done') === '1') return
-      player.setAttribute('data-load-done', '1')
-      activeCount = Math.max(0, activeCount - 1)
-      pumpQueue()
-    }
+    var pending = []
 
     function activate(player) {
       var src = player.getAttribute('data-src')
-      if (!src) return
-
-      if (!player.getAttribute('src')) {
-        player.setAttribute('src', src)
-        if (player.hasAttribute('data-no-chrome')) hidePlayerChrome(player)
-
-        var settled = false
-        function onSettled() {
-          if (settled) return
-          settled = true
-          markLoadDone(player)
-        }
-
-        player.addEventListener('canplay', onSettled, { once: true })
-        player.addEventListener('error', onSettled, { once: true })
-        setTimeout(onSettled, 5000)
-      }
-
+      if (!src || player.getAttribute('src')) return false
+      player.setAttribute('src', src)
       player.removeAttribute('disable-autoplay')
-      try {
-        if (typeof player.play === 'function') player.play()
-      } catch (err) {}
+      if (player.hasAttribute('data-no-chrome')) hidePlayerChrome(player)
+      return true
     }
 
-    function pumpQueue() {
-      while (activeCount < maxConcurrent && queue.length) {
-        var next = queue.shift()
-        if (!next || next.getAttribute('data-in-view') !== '1') continue
-        if (!next.getAttribute('src')) activeCount += 1
-        activate(next)
+    function watchSettled(player, done) {
+      var finished = false
+      var tries = 0
+
+      function finish() {
+        if (finished) return
+        finished = true
+        done()
+      }
+
+      function bind() {
+        var video = player.shadowRoot && player.shadowRoot.querySelector('video')
+        if (video) {
+          video.addEventListener('loadeddata', finish, { once: true })
+          video.addEventListener('canplay', finish, { once: true })
+          video.addEventListener('error', finish, { once: true })
+          setTimeout(finish, 8000)
+          return
+        }
+        if (tries > 90) {
+          finish()
+          return
+        }
+        tries += 1
+        requestAnimationFrame(bind)
+      }
+
+      bind()
+    }
+
+    function pump() {
+      while (activeCount < maxConcurrent && pending.length) {
+        var player = pending.shift()
+        if (!player || player.getAttribute('src')) continue
+        if (!activate(player)) continue
+        activeCount += 1
+        watchSettled(player, function () {
+          activeCount = Math.max(0, activeCount - 1)
+          pump()
+        })
       }
     }
 
-    function enqueue(player) {
-      if (player.getAttribute('data-in-view') === '1') return
-      player.setAttribute('data-in-view', '1')
-      if (player.getAttribute('src')) {
-        activate(player)
-        return
-      }
-      queue.push(player)
-      pumpQueue()
-    }
-
-    function dequeue(player) {
-      player.setAttribute('data-in-view', '0')
-      player.setAttribute('disable-autoplay', '')
-      pausePlayer(player)
-      queue = queue.filter(function (item) {
-        return item !== player
-      })
+    function requestLoad(player) {
+      if (player.getAttribute('src') || player.getAttribute('data-load-queued') === '1') return
+      player.setAttribute('data-load-queued', '1')
+      pending.push(player)
+      pump()
     }
 
     if (!('IntersectionObserver' in window)) {
-      Array.prototype.forEach.call(players, function (player) {
-        player.setAttribute('data-in-view', '1')
-        queue.push(player)
-      })
-      pumpQueue()
+      Array.prototype.forEach.call(players, requestLoad)
       return
     }
 
     var observer = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (entry) {
-          if (entry.isIntersecting) enqueue(entry.target)
-          else dequeue(entry.target)
+          if (!entry.isIntersecting) return
+          requestLoad(entry.target)
+          observer.unobserve(entry.target)
         })
       },
-      { rootMargin: '100px 0px', threshold: 0.01 }
+      { rootMargin: '200px 0px', threshold: 0.01 }
     )
 
     Array.prototype.forEach.call(players, function (player) {
