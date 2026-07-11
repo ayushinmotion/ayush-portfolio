@@ -240,7 +240,9 @@
     var labelEl = document.createElement('div')
     labelEl.className = 'cursor-label'
     labelEl.setAttribute('aria-hidden', 'true')
-    document.body.appendChild(labelEl)
+    // Mount on <html>, not <body> — body page-fade uses transform and
+    // would make position:fixed resolve against body (scroll drift).
+    root.appendChild(labelEl)
 
     // offset so the label sits just right of and below the arrow tip
     var OFFSET_X = 14
@@ -259,13 +261,16 @@
     }
 
     function render() {
-      // light lerp — responsive with a hint of ease, no bounce
-      x += (targetX - x) * 0.35
-      y += (targetY - y) * 0.35
+      // snappy follow — enough ease to feel soft, not enough to trail
+      x += (targetX - x) * 0.55
+      y += (targetY - y) * 0.55
       place()
-      if (Math.abs(targetX - x) > 0.5 || Math.abs(targetY - y) > 0.5) {
+      if (Math.abs(targetX - x) > 0.4 || Math.abs(targetY - y) > 0.4) {
         raf = requestAnimationFrame(render)
       } else {
+        x = targetX
+        y = targetY
+        place()
         raf = null
       }
     }
