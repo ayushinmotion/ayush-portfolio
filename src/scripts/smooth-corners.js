@@ -5,7 +5,7 @@
  */
 import { generateClipPath, observeResize } from '@lisse/core'
 
-const RADIUS = 24
+const RADIUS = 18
 const SMOOTHING = 0.8
 const CORNERS = { radius: RADIUS, smoothing: SMOOTHING }
 
