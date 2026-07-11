@@ -99,6 +99,7 @@
     var flush = !!(
       player.closest &&
       (player.closest('.project-reel-block') ||
+        player.closest('.project-media-section') ||
         player.classList.contains('project-reel-video'))
     )
     var cornerCss = flush
@@ -106,8 +107,8 @@
         'border-radius:0!important;clip-path:none!important;-webkit-clip-path:none!important}' +
         '.sp-player{background-color:transparent!important;overflow:hidden;border-radius:0}' +
         '.sp-video,.sp-asset{background-color:transparent!important;' +
-        'transform:scale(1.03);transform-origin:center center;backface-visibility:hidden}' +
-        '.sp-poster-layer{transform:scale(1.03);transform-origin:center center;' +
+        'transform:scale(1.04);transform-origin:center center;backface-visibility:hidden}' +
+        '.sp-poster-layer{transform:scale(1.04);transform-origin:center center;' +
         'backface-visibility:hidden}' +
         '.sp-player:fullscreen .sp-video,.sp-player:fullscreen .sp-asset,' +
         '.sp-player:fullscreen .sp-poster-layer,' +
@@ -121,9 +122,9 @@
         '.sp-player{background-color:transparent!important;overflow:hidden;' +
         'border-radius:inherit}' +
         '.sp-video,.sp-asset{background-color:transparent!important;' +
-        'transform:scale(1.03);transform-origin:center center;' +
+        'transform:scale(1.04);transform-origin:center center;' +
         'backface-visibility:hidden}' +
-        '.sp-poster-layer{transform:scale(1.03);transform-origin:center center;' +
+        '.sp-poster-layer{transform:scale(1.04);transform-origin:center center;' +
         'backface-visibility:hidden}' +
         '.sp-player:fullscreen .sp-video,.sp-player:fullscreen .sp-asset,' +
         '.sp-player:fullscreen .sp-poster-layer,' +

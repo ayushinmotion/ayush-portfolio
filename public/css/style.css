@@ -560,7 +560,7 @@ html.dark .media-card {
   overflow: hidden;
   border-radius: var(--media-radius);
   background: transparent;
-  transform: translateZ(0);
+  outline: none;
   -webkit-clip-path: inset(0 round var(--media-radius));
   clip-path: inset(0 round var(--media-radius));
 }
@@ -570,6 +570,7 @@ html.dark .media-card {
 .project-tile-link > .media-video,
 .project-tile-link > .media-preview-video,
 .project-tile-link > .media-image,
+.project-tile-link > .media-poster-lcp,
 .project-tile-link > simple-player {
   border-radius: 0 !important;
   -webkit-clip-path: none !important;
@@ -586,7 +587,7 @@ html.dark .media-card {
   object-position: center;
   pointer-events: none;
   border-radius: 0;
-  transform: scale(1.03);
+  transform: scale(1.04);
   transform-origin: center center;
   backface-visibility: hidden;
 }
@@ -669,7 +670,7 @@ html.dark .media-card {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.03);
+  transform: scale(1.04);
   transform-origin: center center;
   backface-visibility: hidden;
 }
@@ -681,7 +682,6 @@ simple-player {
   overflow: hidden;
   border-radius: var(--media-radius);
   background: transparent;
-  transform: translateZ(0);
   -webkit-clip-path: inset(0 round var(--media-radius));
   clip-path: inset(0 round var(--media-radius));
 }
@@ -694,7 +694,7 @@ simple-player {
   pointer-events: none;
   border-radius: 0;
   background: transparent;
-  transform: scale(1.03);
+  transform: scale(1.04);
   transform-origin: center center;
   backface-visibility: hidden;
 }
@@ -984,16 +984,19 @@ simple-player {
   overflow: hidden;
   border-radius: var(--media-radius);
   background: transparent;
+  -webkit-clip-path: inset(0 round var(--media-radius));
+  clip-path: inset(0 round var(--media-radius));
 }
 
+/* One clip surface only — nested radius/clip creates AA fringe on dark bg. */
 .project-media-section > simple-player,
 .project-media-section > .media-video,
 .project-media-section > .media-image {
-  border-radius: var(--media-radius);
+  border-radius: 0 !important;
   overflow: hidden;
   background: transparent;
-  -webkit-clip-path: inset(0 round var(--media-radius));
-  clip-path: inset(0 round var(--media-radius));
+  -webkit-clip-path: none !important;
+  clip-path: none !important;
 }
 
 .project-section-title {
