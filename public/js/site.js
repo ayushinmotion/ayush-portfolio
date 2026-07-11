@@ -261,16 +261,13 @@
     }
 
     function render() {
-      // snappy follow — enough ease to feel soft, not enough to trail
-      x += (targetX - x) * 0.55
-      y += (targetY - y) * 0.55
+      // light lerp — responsive with a hint of ease, no bounce
+      x += (targetX - x) * 0.35
+      y += (targetY - y) * 0.35
       place()
-      if (Math.abs(targetX - x) > 0.4 || Math.abs(targetY - y) > 0.4) {
+      if (Math.abs(targetX - x) > 0.5 || Math.abs(targetY - y) > 0.5) {
         raf = requestAnimationFrame(render)
       } else {
-        x = targetX
-        y = targetY
-        place()
         raf = null
       }
     }
