@@ -16,6 +16,7 @@
   "dependencies": {
     "@astrojs/sitemap": "^3.7.3",
     "@grizzshutsdown/simpleplayer": "^0.1.20",
+    "@lisse/core": "^0.5.2",
     "astro": "^7.0.7"
   },
   "devDependencies": {
