@@ -1221,26 +1221,24 @@ html.dark .theme-icon {
 }
 
 /* ── Cursor label ──
-   Editorial follow-label beside the native cursor on homepage media.
-   Mounted on <html> (not body) so fixed positioning stays viewport-true;
-   type styles are set explicitly because body rules don't inherit. */
+   Small tooltip beside the native cursor while hovering project media.
+   Mounted on <html> for correct fixed positioning; type is set
+   explicitly because body styles don't inherit there. */
 .cursor-label {
   position: fixed;
   top: 0;
   left: 0;
   z-index: 9999;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  padding: 4px 6px;
+  background: var(--bg);
   color: var(--fg);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
   font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
     "Helvetica Neue", Arial, sans-serif;
   font-size: 14px;
   font-weight: 400;
-  line-height: 21px;
-  letter-spacing: normal;
+  line-height: 1;
   text-transform: lowercase;
   white-space: nowrap;
   opacity: 0;
@@ -1248,11 +1246,6 @@ html.dark .theme-icon {
   will-change: transform;
   transition: opacity 120ms ease;
   user-select: none;
-  /* Soft halo so it stays readable over bright/dark frames — not a chip. */
-  text-shadow:
-    0 0 10px var(--bg),
-    0 0 4px var(--bg),
-    0 1px 2px var(--bg);
 }
 
 .cursor-label--visible {
