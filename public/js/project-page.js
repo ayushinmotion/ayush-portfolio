@@ -835,6 +835,7 @@
   function renderVisuals() {
     if (!visuals) return
     visuals.innerHTML = ''
+    visuals.removeAttribute('aria-busy')
     if (!project) return
 
     var items = project.images && project.images.length ? project.images : [project.coverImage]
