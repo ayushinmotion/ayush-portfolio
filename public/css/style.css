@@ -565,6 +565,17 @@ html.dark .media-card {
   clip-path: inset(0 round var(--media-radius));
 }
 
+/* Parent clips the radius — nested media must not re-round or Chrome
+   paints a light/dark AA fringe on the curve (same fix as project pages). */
+.project-tile-link > .media-video,
+.project-tile-link > .media-preview-video,
+.project-tile-link > .media-image,
+.project-tile-link > simple-player {
+  border-radius: 0 !important;
+  -webkit-clip-path: none !important;
+  clip-path: none !important;
+}
+
 .media-poster-lcp {
   position: absolute;
   inset: 0;
@@ -574,6 +585,10 @@ html.dark .media-card {
   object-fit: cover;
   object-position: center;
   pointer-events: none;
+  border-radius: 0;
+  transform: scale(1.03);
+  transform-origin: center center;
+  backface-visibility: hidden;
 }
 
 .project-tile-link > .media-preview-video {
@@ -677,7 +692,7 @@ simple-player {
   object-fit: cover;
   object-position: center;
   pointer-events: none;
-  border-radius: inherit;
+  border-radius: 0;
   background: transparent;
   transform: scale(1.03);
   transform-origin: center center;
