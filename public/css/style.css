@@ -1238,6 +1238,9 @@ html.dark .theme-icon {
     "Helvetica Neue", Arial, sans-serif;
   font-size: 14px;
   font-weight: 400;
+  font-style: normal;
+  font-synthesis: none;
+  font-variation-settings: "wght" 400, "opsz" 14;
   line-height: 1;
   text-transform: lowercase;
   white-space: nowrap;
@@ -1246,6 +1249,7 @@ html.dark .theme-icon {
   will-change: transform;
   transition: opacity 120ms ease;
   user-select: none;
+  -webkit-font-smoothing: antialiased;
 }
 
 .cursor-label--visible {
