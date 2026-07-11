@@ -310,4 +310,75 @@
     })
   }
   initCursorLabel()
+
+  /* ── Instant nav feedback + prefetch (kills the blank wait on mobile) ── */
+  function isInternalNavLink(anchor) {
+    if (!(anchor instanceof HTMLAnchorElement)) return false
+    if (anchor.target && anchor.target !== '_self') return false
+    if (anchor.hasAttribute('download')) return false
+    var href = anchor.getAttribute('href')
+    if (!href || href.charAt(0) === '#') return false
+    if (/^(mailto:|tel:|javascript:)/i.test(href)) return false
+    try {
+      var url = new URL(href, window.location.href)
+      if (url.origin !== window.location.origin) return false
+      if (
+        url.pathname === window.location.pathname &&
+        url.search === window.location.search
+      ) {
+        return false
+      }
+      return true
+    } catch (err) {
+      return false
+    }
+  }
+
+  var prefetched = {}
+  function prefetchHref(href) {
+    try {
+      var url = new URL(href, window.location.href).href
+      if (prefetched[url]) return
+      prefetched[url] = true
+      var link = document.createElement('link')
+      link.rel = 'prefetch'
+      link.href = url
+      link.as = 'document'
+      document.head.appendChild(link)
+    } catch (err) {}
+  }
+
+  document.addEventListener(
+    'pointerdown',
+    function (event) {
+      if (event.button != null && event.button !== 0) return
+      var anchor = event.target && event.target.closest
+        ? event.target.closest('a[href]')
+        : null
+      if (!isInternalNavLink(anchor)) return
+      prefetchHref(anchor.href)
+    },
+    { capture: true, passive: true }
+  )
+
+  document.addEventListener(
+    'click',
+    function (event) {
+      if (event.defaultPrevented) return
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      var anchor = event.target && event.target.closest
+        ? event.target.closest('a[href]')
+        : null
+      if (!isInternalNavLink(anchor)) return
+      prefetchHref(anchor.href)
+      document.documentElement.classList.add('is-navigating')
+    },
+    true
+  )
+
+  window.addEventListener('pageshow', function (event) {
+    if (event.persisted) {
+      document.documentElement.classList.remove('is-navigating')
+    }
+  })
 })()

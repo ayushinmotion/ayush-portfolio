@@ -18,7 +18,9 @@ const { project } = Astro.props
   bodyClass="project-detail-page"
   projectSlug={project.slug}
 >
-  <main class="project-visuals js-project-visuals" aria-label="Project visuals"></main>
+  <main class="project-visuals js-project-visuals" aria-label="Project visuals" aria-busy="true">
+    <div class="page-boot-pulse" aria-hidden="true"></div>
+  </main>
 
   <div class="chrome-bottom project-bottom">
     <span class="clock js-live-clock">&nbsp;</span>
@@ -28,5 +30,4 @@ const { project } = Astro.props
   <script is:inline define:vars={{ projects: PROJECTS }}>
     window.PROJECTS = projects
   </script>
-  <script src="/js/project-page.js" defer is:inline></script>
 </BaseLayout>
