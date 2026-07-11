@@ -959,6 +959,10 @@ simple-player {
   gap: 0;
   overflow: hidden;
   border-radius: var(--media-radius);
+  border: 1px solid var(--rule);
+  background: var(--bg);
+  /* One clipped shell — avoids hairline gaps between title + media radii */
+  transform: translateZ(0);
 }
 
 .project-reel-title {
@@ -969,14 +973,19 @@ simple-player {
   align-items: center;
   color: var(--fg);
   background: var(--bg);
-  border: 1px solid var(--rule);
-  border-bottom: 0;
-  border-radius: var(--media-radius) var(--media-radius) 0 0;
+  border: 0;
+  border-radius: 0;
 }
 
-.project-reel-video {
+.project-reel-video,
+.project-reel-block > simple-player,
+.project-reel-block > .media-video,
+.project-reel-block > .media-image {
   display: block;
-  border-radius: 0 0 var(--media-radius) var(--media-radius);
+  margin: 0;
+  border-radius: 0 !important;
+  -webkit-clip-path: none !important;
+  clip-path: none !important;
 }
 
 .project-detail-page[data-project-slug="animated-reels"] .project-section-title {

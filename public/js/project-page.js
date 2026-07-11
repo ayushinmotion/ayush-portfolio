@@ -94,24 +94,43 @@
     // sits outside the clipped edge.
     // Use background-color (not background shorthand) so poster layers keep
     // their background-image.
-    var cornerCss =
-      ':host{background-color:transparent!important;overflow:hidden!important;' +
-      'border-radius:var(--media-radius,14px);' +
-      '-webkit-clip-path:inset(0 round var(--media-radius,14px));' +
-      'clip-path:inset(0 round var(--media-radius,14px))}' +
-      '.sp-player{background-color:transparent!important;overflow:hidden;' +
-      'border-radius:inherit}' +
-      '.sp-video,.sp-asset{background-color:transparent!important;' +
-      'transform:scale(1.03);transform-origin:center center;' +
-      'backface-visibility:hidden}' +
-      '.sp-poster-layer{transform:scale(1.03);transform-origin:center center;' +
-      'backface-visibility:hidden}' +
-      '.sp-player:fullscreen .sp-video,.sp-player:fullscreen .sp-asset,' +
-      '.sp-player:fullscreen .sp-poster-layer,' +
-      '.sp-player:-webkit-full-screen .sp-video,.sp-player:-webkit-full-screen .sp-asset,' +
-      '.sp-player:-webkit-full-screen .sp-poster-layer{transform:none}' +
-      '.sp-player:fullscreen,.sp-player:-webkit-full-screen{background-color:#1e1e1e!important;' +
-      'clip-path:none;-webkit-clip-path:none;border-radius:0}'
+    // Reel blocks already clip as one unit — don't round the player top or a
+    // hairline gap shows between the title bar and the video.
+    var flush = !!(
+      player.closest &&
+      (player.closest('.project-reel-block') ||
+        player.classList.contains('project-reel-video'))
+    )
+    var cornerCss = flush
+      ? ':host{background-color:transparent!important;overflow:hidden!important;' +
+        'border-radius:0!important;clip-path:none!important;-webkit-clip-path:none!important}' +
+        '.sp-player{background-color:transparent!important;overflow:hidden;border-radius:0}' +
+        '.sp-video,.sp-asset{background-color:transparent!important;' +
+        'transform:scale(1.03);transform-origin:center center;backface-visibility:hidden}' +
+        '.sp-poster-layer{transform:scale(1.03);transform-origin:center center;' +
+        'backface-visibility:hidden}' +
+        '.sp-player:fullscreen .sp-video,.sp-player:fullscreen .sp-asset,' +
+        '.sp-player:fullscreen .sp-poster-layer,' +
+        '.sp-player:-webkit-full-screen .sp-video,.sp-player:-webkit-full-screen .sp-asset,' +
+        '.sp-player:-webkit-full-screen .sp-poster-layer{transform:none}' +
+        '.sp-player:fullscreen,.sp-player:-webkit-full-screen{background-color:#1e1e1e!important}'
+      : ':host{background-color:transparent!important;overflow:hidden!important;' +
+        'border-radius:var(--media-radius,14px);' +
+        '-webkit-clip-path:inset(0 round var(--media-radius,14px));' +
+        'clip-path:inset(0 round var(--media-radius,14px))}' +
+        '.sp-player{background-color:transparent!important;overflow:hidden;' +
+        'border-radius:inherit}' +
+        '.sp-video,.sp-asset{background-color:transparent!important;' +
+        'transform:scale(1.03);transform-origin:center center;' +
+        'backface-visibility:hidden}' +
+        '.sp-poster-layer{transform:scale(1.03);transform-origin:center center;' +
+        'backface-visibility:hidden}' +
+        '.sp-player:fullscreen .sp-video,.sp-player:fullscreen .sp-asset,' +
+        '.sp-player:fullscreen .sp-poster-layer,' +
+        '.sp-player:-webkit-full-screen .sp-video,.sp-player:-webkit-full-screen .sp-asset,' +
+        '.sp-player:-webkit-full-screen .sp-poster-layer{transform:none}' +
+        '.sp-player:fullscreen,.sp-player:-webkit-full-screen{background-color:#1e1e1e!important;' +
+        'clip-path:none;-webkit-clip-path:none;border-radius:0}'
 
     function apply() {
       var root = player.shadowRoot
