@@ -72,7 +72,9 @@
       }
 
       var anchor = document.createElement('a')
-      anchor.className = 'text-link'
+      anchor.className = nextLink.className
+        ? 'text-link ' + nextLink.className
+        : 'text-link'
       anchor.href = nextLink.url
       anchor.target = '_blank'
       anchor.rel = 'noopener noreferrer'
@@ -705,6 +707,18 @@
         copy.className = 'project-overview'
         appendLinkedText(copy, project.overview, project.overviewLinks)
         group.appendChild(copy)
+      })
+    }
+
+    if (Array.isArray(project.copySections)) {
+      project.copySections.forEach(function (section) {
+        if (!section || !section.label || !section.body) return
+        appendCopyGroup(section.label, function (group) {
+          var copy = document.createElement('p')
+          copy.className = 'project-overview'
+          appendLinkedText(copy, section.body, section.links)
+          group.appendChild(copy)
+        })
       })
     }
 

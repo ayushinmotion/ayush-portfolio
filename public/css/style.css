@@ -211,6 +211,45 @@ html.is-navigating::before {
   color: var(--fg);
 }
 
+/* Animated pink → blue text gradient (Berger Behance CTA) */
+.text-link--gradient {
+  color: transparent;
+  background-image: linear-gradient(
+    105deg,
+    #ff6bb5 0%,
+    #7aa7ff 40%,
+    #ff6bb5 70%,
+    #5ec8ff 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-decoration-color: color-mix(in srgb, #ff6bb5 55%, #7aa7ff);
+  animation: text-link-gradient 5s var(--ease-in-out) infinite;
+}
+
+.text-link--gradient:hover {
+  color: transparent;
+  text-decoration-color: color-mix(in srgb, #ff6bb5 75%, #7aa7ff);
+}
+
+@keyframes text-link-gradient {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-link--gradient {
+    animation: none;
+    background-position: 40% 50%;
+  }
+}
+
 /* Small chrome controls (clock nav, dark mode toggle, pager) */
 .chrome-link {
   font: inherit;
@@ -979,6 +1018,17 @@ simple-player {
 .project-copy-section .text-link:hover,
 .project-copy-section .text-link:focus-visible {
   color: var(--fg);
+}
+
+.project-copy-section .text-link--gradient,
+.project-copy-section .text-link--gradient:hover,
+.project-copy-section .text-link--gradient:focus-visible {
+  color: transparent;
+  transition: none;
+}
+
+.project-copy-section .text-link--gradient::after {
+  background: linear-gradient(90deg, #ff6bb5, #7aa7ff);
 }
 
 .project-copy-section .text-link:hover::after,
