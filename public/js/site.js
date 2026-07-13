@@ -170,13 +170,52 @@
     })
   })
 
-  /* ── Back to top ── */
-  document.querySelectorAll('.js-back-to-top').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+  /* ── Footer action: back to top when page scrolls, else © 2026 ── */
+  function initFooterAction() {
+    var backTops = Array.prototype.slice.call(
+      document.querySelectorAll('.js-back-to-top')
+    )
+    var copyrights = Array.prototype.slice.call(
+      document.querySelectorAll('.js-page-copyright')
+    )
+    if (!backTops.length && !copyrights.length) return
+
+    function isPageScrollable() {
+      return document.documentElement.scrollHeight > window.innerHeight + 8
+    }
+
+    function syncFooterAction() {
+      var scrollable = isPageScrollable()
+      backTops.forEach(function (btn) {
+        btn.hidden = !scrollable
+      })
+      copyrights.forEach(function (el) {
+        el.hidden = scrollable
+      })
+    }
+
+    backTops.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+      })
     })
-  })
+
+    syncFooterAction()
+    window.addEventListener('resize', syncFooterAction)
+    window.addEventListener('load', syncFooterAction)
+    if (typeof ResizeObserver !== 'undefined') {
+      var ro = new ResizeObserver(syncFooterAction)
+      ro.observe(document.documentElement)
+      if (document.body) ro.observe(document.body)
+    }
+    // Project pages inject media after first paint — recheck a few times.
+    ;[120, 400, 1000, 2000].forEach(function (ms) {
+      window.setTimeout(syncFooterAction, ms)
+    })
+  }
+
+  initFooterAction()
 
   /* ── Project pager: < ProjectName > scrolls between sections ── */
   var sections = Array.prototype.slice.call(

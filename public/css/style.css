@@ -777,10 +777,21 @@ simple-player {
   text-align: left;
 }
 
-.chrome-bottom .js-back-to-top {
+.chrome-bottom .js-back-to-top,
+.chrome-bottom .chrome-copyright {
   order: 2;
   margin-left: auto;
   text-align: right;
+}
+
+.chrome-bottom .chrome-copyright {
+  color: var(--muted);
+  user-select: none;
+}
+
+.chrome-bottom .js-back-to-top[hidden],
+.chrome-bottom .chrome-copyright[hidden] {
+  display: none;
 }
 
 /* Project pages: same content → footer gap as long pages (Dropbox, etc.) */
