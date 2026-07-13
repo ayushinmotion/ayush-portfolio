@@ -10,6 +10,13 @@ export function getStaticPaths() {
 }
 
 const { project } = Astro.props
+const mediaCount =
+  Array.isArray(project.images) && project.images.length
+    ? project.images.length
+    : project.coverImage
+      ? 1
+      : 0
+const singleMedia = mediaCount === 1
 ---
 
 <BaseLayout
@@ -24,8 +31,10 @@ const { project } = Astro.props
 
   <div class="chrome-bottom project-bottom">
     <span class="clock js-live-clock">&nbsp;</span>
-    <button class="chrome-link js-back-to-top" type="button">back to top</button>
-    <span class="chrome-copyright js-page-copyright" hidden>© 2026</span>
+    <button class="chrome-link js-back-to-top" type="button" hidden={singleMedia}>
+      back to top
+    </button>
+    <span class="chrome-copyright js-page-copyright" hidden={!singleMedia}>© 2026</span>
   </div>
 
   <script is:inline define:vars={{ projects: PROJECTS }}>

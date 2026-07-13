@@ -170,7 +170,7 @@
     })
   })
 
-  /* ── Footer action: back to top when page scrolls, else © 2026 ── */
+  /* ── Footer action: © 2026 on single-media project pages, else back to top ── */
   function initFooterAction() {
     var backTops = Array.prototype.slice.call(
       document.querySelectorAll('.js-back-to-top')
@@ -180,17 +180,36 @@
     )
     if (!backTops.length && !copyrights.length) return
 
-    function isPageScrollable() {
-      return document.documentElement.scrollHeight > window.innerHeight + 8
+    function projectMediaCount() {
+      var body = document.body
+      if (!body.classList.contains('project-detail-page')) return null
+      var slug = body.getAttribute('data-project-slug')
+      var projects = window.PROJECTS
+      if (!slug || !Array.isArray(projects)) return null
+      var project = null
+      for (var i = 0; i < projects.length; i++) {
+        if (projects[i] && projects[i].slug === slug) {
+          project = projects[i]
+          break
+        }
+      }
+      if (!project) return null
+      if (project.images && project.images.length) return project.images.length
+      return project.coverImage ? 1 : 0
+    }
+
+    function shouldShowCopyright() {
+      var count = projectMediaCount()
+      return count === 1
     }
 
     function syncFooterAction() {
-      var scrollable = isPageScrollable()
+      var showCopyright = shouldShowCopyright()
       backTops.forEach(function (btn) {
-        btn.hidden = !scrollable
+        btn.hidden = showCopyright
       })
       copyrights.forEach(function (el) {
-        el.hidden = scrollable
+        el.hidden = !showCopyright
       })
     }
 
@@ -202,17 +221,6 @@
     })
 
     syncFooterAction()
-    window.addEventListener('resize', syncFooterAction)
-    window.addEventListener('load', syncFooterAction)
-    if (typeof ResizeObserver !== 'undefined') {
-      var ro = new ResizeObserver(syncFooterAction)
-      ro.observe(document.documentElement)
-      if (document.body) ro.observe(document.body)
-    }
-    // Project pages inject media after first paint — recheck a few times.
-    ;[120, 400, 1000, 2000].forEach(function (ms) {
-      window.setTimeout(syncFooterAction, ms)
-    })
   }
 
   initFooterAction()
