@@ -617,7 +617,6 @@ export const PROJECTS = [
         src: 'videos/berger-paints/04.mp4',
         poster: 'images/berger-paints/04-poster.webp',
         alt: 'Berger Paints visual identity motion',
-        layout: 'full',
         aspect: '169',
         label: 'Berger Paints',
         controls: true,
