@@ -574,6 +574,7 @@ export const PROJECTS = [
     shortDescription:
       'Visual identity redesign for Berger Paints — modernizing the brand while holding onto its heritage of quality and reliability.',
     role: 'Visual Identity, Motion and 3D Animation',
+    year: '2025',
     type: 'Case Study',
     tools: 'Illustrator, After Effects, Photoshop',
     overview:
