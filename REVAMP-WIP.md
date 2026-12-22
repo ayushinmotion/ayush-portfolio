@@ -11,12 +11,13 @@ Read this section first. The dated entries below are history, and later entries 
 - Site code: `F:\website revamp codex\ayush-portfolio-review` (Astro; GitHub, Vercel, media on Cloudflare R2).
 - Run locally: start the `mographman` config in `F:\mographman webiste revamp\.claude\launch.json` (port 4321). The gitignored `.env` holds `PUBLIC_MEDIA_URL`.
 - Standing rule: everything must work on desktop, tablet and phone.
-- Committed on branch `revamp/design-pass-02` and pushed to GitHub (2026-12-22). Not merged into `main` or published to mographman.com.
+- Branch `revamp/design-pass-02`. Pushed to GitHub including the 2026-12-23 work. Not merged into `main` or published to mographman.com.
 
 ### What the site does now
 
 - Always dark. No theme button. The Astro dev toolbar is off.
-- Logo, top center: on hover or keyboard focus, seven symbols scramble, drop to three, then become MGM (1230 ms). Glow filter `#logo-glow`, exposure 0.10.
+- Logo, top center: on hover or keyboard focus, seven symbols scramble, drop to three, then become MGM (1230 ms). On touch, a tap plays it and folds back after 0.9s; holding keeps it open. Glow filter `#logo-glow`, exposure 0.10.
+- Sizes (2026-12-23): logo and buttons are 25% larger than before (buttons 39px, 55px on touch). The space above and below the work is `--band` (button height + 28px); use it, never fixed paddings.
 - Bottom bar: Play, Show all projects, Me. A click flashes a glowing gradient stroke for 1 second (one full turn). The glow is its own filter, `#nav-glow` (exposure 0.7), brighter than the logo's.
 - Background: no colour glow or blur (`glow` colours in `src/data/projects.js` are unused). A fine film grain (`public/grain.png`) sits on the black on every page, behind all content; it also hides banding in the glows. It moves in 8 jumps every .667s (`film-grain`, on `:root::after` / `html.dark::after`); still when reduced motion is on. Strength is halved with `opacity: .5`. Movement and strength approved (2026-12-23).
 - Glows: `#logo-glow` (logo, exposure .10), `#button-glow` (buttons and search field, .075), `#nav-glow` (button click). All mixed in sRGB.
@@ -36,10 +37,11 @@ Read this section first. The dated entries below are history, and later entries 
 ### Open items
 
 - Publish to mographman.com.
-- Delayed follow approved (2026-12-23). Grain and glows approved on screen (2026-12-23). Match cut, card opening and nudge not yet confirmed. 2026-12-23 work is committed locally as `23ded07` on `revamp/design-pass-02`; not pushed or published. The spacing and logo-touch changes followed in the next commit (logo touch not yet confirmed on a device). "Not committed" in the entries below is how things stood when written.
+- Approved on screen (2026-12-23): delayed follow, grain, glows, return to home without jerk, tablet spacing.
+- Not yet confirmed: match cut, card opening and nudge, the 25% stronger bend and offset, the larger header, logo tap and hold on a real device.
 - Endless scroll: approved by the user as matching the recording (2026-12-22); touch drag untested.
-- Try on a real phone, iPad and Safari; check scroll smoothness with the blur.
-- The logo animation does not play on tap.
+- Try on a real phone, iPad and Safari, including touch drag and scroll smoothness.
+- Project pages were not checked for spacing on phones and tablets.
 - Filtered rows can be uneven, because tiles never change rows.
 - No GIF cover has been tried yet.
 - Unused: `public/css/theme-wave.css`, `public/emoji/`.
@@ -670,4 +672,19 @@ Standing requirement from now on: everything must work on desktop, tablet and ph
 ### Verification and release
 
 - 320x568, 375x667, 390x844, 430x932, 768x1024, 820x1180, 1024x768, 1180x820, 667x375, 932x430, with touch-size buttons forced at tablet widths: 14px between grid and buttons, no sideways scroll, nothing under the logo or buttons through both match cuts, category menu fits. Console clean. Project pages not audited (not changed by this work). Real devices and Safari not tried. Local only; not committed or published.
+
+## 2026-12-23 · Day summary
+
+### What changed today, in order
+
+- Home carousel: tried a bending strip, edge lens and colour fringing (removed, laggy), an accordion scroll and a 3 x 3 grid; settled on the bending strip with a delayed follow, later 25% stronger.
+- Show all projects: even gaps; logo and buttons centred in the blank strips.
+- Match cut between home and all projects, with the logo and buttons in step; card background glow removed; return jerk fixed.
+- Button glows, less banding, animated film grain at half strength.
+- Logo and navigation buttons 25% larger; spacing on phones and tablets fixed to match.
+- Logo reacts to tap and hold on touch screens.
+
+### Release status
+
+- Committed (`23ded07`, `c0c86d3`, `e766eb1` and this log update) and pushed to `revamp/design-pass-02`. Not merged or published. Details and verification are in the entries above.
 
