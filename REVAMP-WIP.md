@@ -11,7 +11,7 @@ Read this section first. The dated entries below are history, and later entries 
 - Site code: `F:\website revamp codex\ayush-portfolio-review` (Astro; GitHub, Vercel, media on Cloudflare R2).
 - Run locally: start the `mographman` config in `F:\mographman webiste revamp\.claude\launch.json` (port 4321). The gitignored `.env` holds `PUBLIC_MEDIA_URL`.
 - Standing rule: everything must work on desktop, tablet and phone.
-- Committed locally on branch `revamp/design-pass-02` (2026-12-22). Not pushed or published.
+- Committed on branch `revamp/design-pass-02` and pushed to GitHub (2026-12-22). Not merged into `main` or published to mographman.com.
 
 ### What the site does now
 
