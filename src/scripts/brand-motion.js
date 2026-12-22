@@ -7,6 +7,9 @@ const [leftLetter, centerLetter, rightLetter] = wordmark.querySelectorAll('[data
 const drawing = canvas.getContext('2d')
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
+// After a tap, how long the finished wordmark stays before folding back into the disc.
+const touchLinger = 900
+
 // Playback time in milliseconds mapped to frames in the reference.
 const settledFrame = 68
 const revealEnd = 1230
@@ -377,9 +380,35 @@ if (typeof drawing?.createConicGradient === 'function' && typeof drawing.roundRe
     hover = true
     update()
   })
-  brand.addEventListener('pointerleave', () => {
+  brand.addEventListener('pointerleave', event => {
+    // A lifted finger also "leaves"; touch is let go below, after the animation has played.
+    if (event.pointerType === 'touch') return
     hover = false
     update()
+  })
+  // Touch has no hover: a tap plays the whole reveal, and holding a finger down keeps it open.
+  let touchedAt = 0
+  let letGo
+  const release = event => {
+    if (event.pointerType !== 'touch') return
+    clearTimeout(letGo)
+    letGo = setTimeout(() => {
+      hover = false
+      update()
+    }, Math.max(0, touchedAt + revealEnd + touchLinger - performance.now()))
+  }
+  brand.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch') return
+    clearTimeout(letGo)
+    touchedAt = performance.now()
+    hover = true
+    update()
+  })
+  brand.addEventListener('pointerup', release)
+  brand.addEventListener('pointercancel', release)
+  // A long press holds the animation instead of opening the link menu.
+  brand.addEventListener('contextmenu', event => {
+    if (event.pointerType === 'touch' || matchMedia('(pointer: coarse)').matches) event.preventDefault()
   })
   brand.addEventListener('focus', () => {
     focus = brand.matches(':focus-visible')

@@ -36,7 +36,7 @@ Read this section first. The dated entries below are history, and later entries 
 ### Open items
 
 - Publish to mographman.com.
-- Delayed follow approved (2026-12-23). Grain and glows approved on screen (2026-12-23). Match cut, card opening and nudge not yet confirmed. 2026-12-23 work is committed locally as `23ded07` on `revamp/design-pass-02`; not pushed or published. "Not committed" in the entries below is how things stood when written.
+- Delayed follow approved (2026-12-23). Grain and glows approved on screen (2026-12-23). Match cut, card opening and nudge not yet confirmed. 2026-12-23 work is committed locally as `23ded07` on `revamp/design-pass-02`; not pushed or published. The spacing and logo-touch changes followed in the next commit (logo touch not yet confirmed on a device). "Not committed" in the entries below is how things stood when written.
 - Endless scroll: approved by the user as matching the recording (2026-12-22); touch drag untested.
 - Try on a real phone, iPad and Safari; check scroll smoothness with the blur.
 - The logo animation does not play on tap.
@@ -649,4 +649,25 @@ Standing requirement from now on: everything must work on desktop, tablet and ph
 ### Verification and release
 
 - Recorded live transitions frame by frame at 1179x1249, 1280x720, 768x1024, 375x812 and 812x375, grid scrolled and not: card spacing identical before and after, final positions unchanged. Real devices and Safari not tried. Local only; not committed or published.
+
+## 2026-12-23 · Logo reacts to touch
+
+### Homepage
+
+- On tablets and phones a tap on the logo now plays the reveal, holds 0.9s and folds back; holding a finger on it keeps it open (`src/scripts/brand-motion.js`). Before, touch was ignored. Long press no longer opens the link menu. Mouse hover unchanged.
+
+### Verification and release
+
+- Touch simulated with scripted pointer events at 375x812 (tap, hold, cancelled touch, mouse hover) and a click at 768x1024; production build passed. Not tried with a real finger, iOS or Android. Local only; not committed or published.
+
+## 2026-12-23 · Spacing on phones and tablets
+
+### Homepage, all projects, Me
+
+- From the user's tablet screenshot: grid tiles nearly touched the 55px buttons (the band stayed 64px when they grew). The band is now `--band` = button height + 28px, used by the grid, the home card size and Me. Never hard-code these paddings again. Spacing approved by the user (2026-12-23).
+- Me on short sideways phones ran 10px under the buttons; it now has a wider text column.
+
+### Verification and release
+
+- 320x568, 375x667, 390x844, 430x932, 768x1024, 820x1180, 1024x768, 1180x820, 667x375, 932x430, with touch-size buttons forced at tablet widths: 14px between grid and buttons, no sideways scroll, nothing under the logo or buttons through both match cuts, category menu fits. Console clean. Project pages not audited (not changed by this work). Real devices and Safari not tried. Local only; not committed or published.
 
