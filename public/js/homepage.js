@@ -5,7 +5,6 @@ const slides = [...carouselWindow.querySelectorAll('.slide')];
 const status = document.querySelector('#project-status');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const slideCount = slides.length;
-const glows = [...carousel.querySelectorAll('.ambient img')];
 
 const wrap = value => ((value % slideCount) + slideCount) % slideCount;
 const relativePosition = value => wrap(value + slideCount / 2) - slideCount / 2;
@@ -23,169 +22,130 @@ let ignoreClickUntil = 0;
 let wheel;
 let wheelTimer;
 
-// Distance from the middle in card widths, and size, for cards 0 to 4 places away.
-const stack = [[0, 1], [.5, .75], [.875, .55], [1.15, .4], [1.35, .3]];
-function stackAt(away) {
-  const index = Math.min(Math.floor(away), stack.length - 2);
-  const mix = away - index;
-  return stack[index].map((value, part) => value + (stack[index + 1][part] - value) * mix);
-}
 
-// The background glow is drawn on the graphics card and dithered pixel by pixel. A blurred,
-// scaled-up picture has only 8-bit steps across the dark background, which shows as bands.
-function createGlow() {
-  const canvas = document.createElement('canvas');
-  canvas.className = 'glow-canvas';
-  canvas.setAttribute('aria-hidden', 'true');
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
-  if (!gl) return;
-
-  const program = gl.createProgram();
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }'],
-    [gl.FRAGMENT_SHADER, `
-      #ifdef GL_FRAGMENT_PRECISION_HIGH
-      precision highp float;
-      #else
-      precision mediump float;
-      #endif
-      uniform vec2 size, half_;
-      uniform float ratio;
-      uniform vec2 card[3];
-      uniform vec3 colour[9];
-      float edge(float distance_, float reach) { return .5 - .5 * tanh_((abs(distance_) - reach) / 130.0); }
-      float noise(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-      void main() {
-        vec2 at = gl_FragCoord.xy / ratio - size / 2.0;
-        vec3 sum = vec3(0.0);
-        float cover = 0.0;
-        for (int i = 0; i < 3; i++) {
-          float x = at.x - card[i].x;
-          float alpha = card[i].y * edge(x, half_.x) * edge(at.y, half_.y);
-          float u = clamp(x / half_.x * .5 + .5, 0.0, 1.0);
-          vec3 tone = mix(colour[i * 3], colour[i * 3 + 1], smoothstep(0.0, .5, u));
-          tone = mix(tone, colour[i * 3 + 2], smoothstep(.5, 1.0, u));
-          sum = tone * alpha + sum * (1.0 - alpha);
-          cover = alpha + cover * (1.0 - alpha);
-        }
-        vec3 base = vec3(26.0 / 255.0);
-        vec3 result = base * (1.0 - cover * .25) + sum * .25;
-        float dither = noise(gl_FragCoord.xy) + noise(gl_FragCoord.xy + 17.31) - 1.0;
-        gl_FragColor = vec4(result + dither / 255.0, 1.0);
-      }`.replace('float edge', 'float tanh_(float v) { float e = exp(clamp(2.0 * v, -20.0, 20.0)); return (e - 1.0) / (e + 1.0); }\n      float edge')]
-  ]) {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-
-  const uniform = name => gl.getUniformLocation(program, name);
-  const at = { size: uniform('size'), half: uniform('half_'), ratio: uniform('ratio'), card: uniform('card[0]'), colour: uniform('colour[0]') };
-  // The same richer, dimmer look the CSS filter gave.
-  const tones = glows.map(image => (image.dataset.glow?.split(',') ?? []).flatMap(hex => {
-    const rgb = [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16) / 255);
-    const grey = .213 * rgb[0] + .715 * rgb[1] + .072 * rgb[2];
-    return rgb.map(value => Math.min(1, Math.max(0, grey + (value - grey) * 1.7)) * .7);
-  }));
-
-  carousel.querySelector('.ambient').after(canvas);
-  carousel.setAttribute('data-glow-canvas', '');
-  // If the graphics context is lost, fall back to the CSS glow.
-  canvas.addEventListener('webglcontextlost', () => {
-    carousel.removeAttribute('data-glow-canvas');
-    canvas.remove();
+// The strip bends while it moves, the faster the more, and lies flat at rest. Scrolling
+// forward brings its ends towards you; scrolling back curves them away.
+const sliceCount = 12;
+for (const slide of slides) {
+  const image = slide.querySelector('img');
+  slide.slices = Array.from({ length: sliceCount }, (_, index) => {
+    const slice = document.createElement('span');
+    slice.className = 'slice';
+    slice.setAttribute('aria-hidden', 'true');
+    slice.style.setProperty('--slice', index);
+    const copy = image.cloneNode();
+    copy.removeAttribute('fetchpriority');
+    slice.append(copy);
+    slide.append(slice);
+    return slice;
   });
-
-  return cardWidth => {
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    if (!width || !height) return;
-    const ratio = Math.min(devicePixelRatio || 1, 2);
-    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
-    }
-    const cards = new Float32Array(6);
-    const colour = new Float32Array(27);
-    let used = 0;
-    // Furthest first, so the middle card's colour ends up on top.
-    const near = tones.map((tone, index) => ({ tone, offset: relativePosition(index - position) }))
-      .filter(entry => Math.abs(entry.offset) < 1.5 && entry.tone.length === 9)
-      .sort((a, b) => Math.abs(b.offset) - Math.abs(a.offset))
-      .slice(-3);
-    for (const { tone, offset } of near) {
-      cards.set([clamp(offset, -2, 2) * .66 * cardWidth, clamp(1.5 - Math.abs(offset), 0, 1)], used * 2);
-      colour.set(tone, used * 9);
-      used += 1;
-    }
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.uniform2f(at.size, width, height);
-    gl.uniform2f(at.half, cardWidth * .6, cardWidth * .6 * 9 / 16);
-    gl.uniform1f(at.ratio, canvas.width / width);
-    gl.uniform2fv(at.card, cards);
-    gl.uniform3fv(at.colour, colour);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-  };
 }
-const paintGlow = createGlow();
+
+let bend = 0;
+let bendFrame = 0;
+let bendTime = 0;
+let bendFrom = 0;
+
+function bendSlides() {
+  const { width, viewport } = geometry;
+  const piece = width / sliceCount;
+  // How far towards or away from you the strip reaches at the screen edges.
+  const depth = bend * viewport * .2;
+  const depthAt = x => depth * Math.min(Math.abs(x) / (viewport / 2), 1.3) ** 2;
+  for (const slide of slides) {
+    slide.toggleAttribute('data-bent', Boolean(bend));
+    if (!bend || slide.style.visibility === 'hidden') continue;
+    slide.slices.forEach((slice, index) => {
+      // Each slice joins the curve at both its edges, so neighbours always meet.
+      const left = slide.x - width / 2 + index * piece;
+      const near = depthAt(left);
+      const far = depthAt(left + piece);
+      slice.style.transform = 'translateZ(' + (near + far) / 2 + 'px) rotateY(' + -Math.atan2(far - near, piece) +
+        'rad) scaleX(' + Math.hypot(piece, far - near) / piece + ')';
+    });
+  }
+}
+
+function placeSlides() {
+  const { width, viewport, step } = geometry;
+  slides.forEach((slide, index) => {
+    const x = relativePosition(index - position) * step + (slide.drift ?? 0);
+    // Cards curving away draw in from further out, so keep a margin past the edges.
+    const visible = Math.abs(x) - width / 2 < viewport * .65;
+    const visibility = visible ? 'visible' : 'hidden';
+    if (slide.style.visibility !== visibility) slide.style.visibility = visibility;
+    slide.x = x;
+    if (visible) slide.style.transform = 'translateX(calc(-50% + ' + x + 'px))';
+  });
+  bendSlides();
+}
+
+// Each card trails the scroll by a moment, the further from the middle the longer, so the
+// gaps open while moving and close in turn when it stops. Returns true once all are home.
+function driftSlides(pace, elapsed) {
+  let home_ = true;
+  slides.forEach((slide, index) => {
+    const offset = relativePosition(index - position);
+    const target = pace * geometry.width * .075 * offset;
+    // A card that wraps round to the other end starts there rather than crossing over.
+    const wrapped = Math.abs(offset - (slide.offset ?? offset)) > slideCount / 2;
+    slide.offset = offset;
+    slide.drift = wrapped ? target
+      : (slide.drift ?? 0) + (target - (slide.drift ?? 0)) * (1 - Math.exp(-elapsed / (.06 + .09 * Math.abs(offset))));
+    if (!pace && Math.abs(slide.drift) < .3) slide.drift = 0;
+    if (slide.drift) home_ = false;
+  });
+  return home_;
+}
+
+function followSpeed(now) {
+  const elapsed = bendTime ? clamp((now - bendTime) / 1000, .001, .05) : 1 / 60;
+  bendTime = now;
+  const moved = relativePosition(position - bendFrom);
+  bendFrom = position;
+  // Cards per second; 2.5 or more gives the full curve.
+  const target = home.hidden || reduceMotion.matches ? 0 : clamp(moved / elapsed / 2.5, -1, 1);
+  bend += (target - bend) * (1 - Math.exp(-elapsed / (Math.abs(target) > Math.abs(bend) ? .09 : .2)));
+  const resting = Math.abs(bend) < .004 && Math.abs(moved) < .0005;
+  if (resting || home.hidden || reduceMotion.matches) bend = 0;
+  let settled = true;
+  if (geometry) {
+    const still = home.hidden || reduceMotion.matches;
+    if (still) for (const slide of slides) slide.drift = 0;
+    else settled = driftSlides(Math.abs(moved) < .0005 ? 0 : Math.min(Math.abs(moved) / elapsed / 2.5, 1), elapsed);
+    if (!home.hidden) placeSlides();
+  }
+  if (bend || !settled || Math.abs(moved) >= .0005) bendFrame = requestAnimationFrame(followSpeed);
+  else bendFrame = bendTime = 0;
+}
 
 function render() {
   if (!geometry) return;
-  const { width, viewport } = geometry;
 
-  slides.forEach((slide, index) => {
-    const offset = relativePosition(index - position);
-    const away = Math.abs(offset);
-    const near = Math.min(away, 1);
-    // Each card further back is smaller and tucked under the one in front, out to the screen edges.
-    const [spread, scale] = stackAt(away);
-    // The background takes its colour from the cards nearest the middle.
-    glows[index].style.opacity = clamp(1.5 - away, 0, 1);
-    glows[index].style.transform = 'translateX(' + clamp(offset, -2, 2) * 55 + '%)';
-    const x = Math.sign(offset) * width * spread;
-    const visible = away < 1.9 && Math.abs(x) < (width * scale + viewport) / 2;
-    const visibility = visible ? 'visible' : 'hidden';
-    if (slide.style.visibility !== visibility) slide.style.visibility = visibility;
-    if (!visible) return;
-
-    // Side cards turn inward around their vertical axis and flatten as they reach the middle.
-    const turn = -clamp(offset, -1, 1) * 42;
-    slide.style.transform = 'translate3d(calc(-50% + ' + x + 'px), 0, 0) perspective(' + width * 2.2 + 'px) rotateY(' + turn + 'deg) scale(' + scale + ')';
-    slide.style.zIndex = 1000 - Math.round(away * 100);
-    // Cards two places back stay hidden at rest, so none peeks out at the screen edges.
-    slide.style.opacity = clamp((1.9 - away) / .6, 0, 1);
-    slide.style.setProperty('--away', away);
-    slide.style.setProperty('--depth', near);
-    slide.dataset.side = offset < 0 ? 'left' : 'right';
-  });
-  paintGlow?.(width);
+  placeSlides();
+  if (position !== bendFrom && !reduceMotion.matches) bendFrame ||= requestAnimationFrame(followSpeed);
 }
 
-// On the home view, the logo and buttons sit midway between the card and the screen edge.
+// The logo and buttons sit midway between the cards or tiles and the screen edge.
 const pageStyle = document.documentElement.style;
 function centreChrome() {
-  if (home.hidden) {
+  const grid = document.querySelector('.project-grid');
+  // The block on whichever view is showing. Layout positions are read, not on-screen boxes,
+  // which move and shrink during the view change. The carousel window is the card plus 1px
+  // above and below.
+  const block = !home.hidden ? { element: carouselWindow, inset: 1, height: carouselWindow.offsetHeight - 2 }
+    : !grid.closest('[hidden]') && grid.block ? { element: grid, ...grid.block } : null;
+  if (!block) {
     pageStyle.removeProperty('--logo-drop');
     pageStyle.removeProperty('--nav-centre');
     return;
   }
   const brand = document.querySelector('.brand');
   const nav = document.querySelector('.site-nav');
-  // The carousel window is the card plus 1px above and below. Its layout position is read,
-  // not its on-screen box, which is smaller while the carousel is growing back in.
-  let top = 0;
-  for (let element = carouselWindow; element; element = element.offsetParent) top += element.offsetTop;
-  const above = top + 1;
-  const below = innerHeight - top - carouselWindow.offsetHeight + 1;
-  pageStyle.setProperty('--logo-drop', Math.max(0, above / 2 - brand.offsetTop - brand.offsetHeight / 2) + 'px');
+  let top = block.inset;
+  for (let element = block.element; element; element = element.offsetParent) top += element.offsetTop;
+  const below = innerHeight - top - block.height;
+  pageStyle.setProperty('--logo-drop', (top / 2 - brand.offsetTop - brand.offsetHeight / 2) + 'px');
   pageStyle.setProperty('--nav-centre', Math.max(0, (below - nav.offsetHeight) / 2) + 'px');
 }
 window.addEventListener('resize', () => {
@@ -195,11 +155,15 @@ window.addEventListener('resize', () => {
 
 function measure() {
   if (carousel.closest('[hidden]')) return;
-  const card = slides[0];
-  const width = card.offsetWidth;
+  // The strip's placeholder holds the true card size; the cards themselves change size
+  // during the match cut, and measuring one then spaces the whole strip wrongly.
+  const width = Math.round(parseFloat(getComputedStyle(carouselWindow, '::before').width)) || slides[0].offsetWidth;
   const viewport = carouselWindow.clientWidth;
-  // How far a drag or swipe travels to advance one project.
-  geometry = { step: width * .6, width, viewport };
+  const gap = Math.max(6, Math.round(width * .014));
+  // One project along the strip, so a drag moves the cards with the finger.
+  geometry = { step: width + gap, width, viewport };
+  carouselWindow.style.perspective = viewport * 1.25 + 'px';
+  carousel.style.setProperty('--card', width + 'px');
   render();
   centreChrome();
 }
@@ -356,10 +320,14 @@ carouselWindow.addEventListener('click', event => {
     event.preventDefault();
     return;
   }
-  const index = slides.indexOf(slide);
-  if (index === activeIndex && !animation && !wheel) return;
-  event.preventDefault();
-  moveTo(Math.round(position + relativePosition(index - position)));
+  // A tap while the strip is still flying only brings that card to the middle.
+  if (Math.abs(velocity) > 1) {
+    event.preventDefault();
+    moveTo(Math.round(position + relativePosition(slides.indexOf(slide) - position)));
+    return;
+  }
+  // Coming back from the project lands on this card.
+  sessionStorage.setItem('mgm-return', slide.dataset.project);
 });
 
 carousel.addEventListener('keydown', event => {
@@ -463,6 +431,12 @@ function layoutGrid() {
     places.set(copy, places.get(copy.original));
     copy.homeLeft = false;
   }
+
+  // The block with every project showing. Filtering doesn't move the logo or buttons.
+  const filled = full.filter(Boolean).length;
+  const blockHeight = height * filled + gap * (filled - 1);
+  grid.block = { inset: (grid.clientHeight - blockHeight) / 2, height: blockHeight };
+  centreChrome();
 
   // Empty rows close up, so what is left stays centred.
   const shown = tileOrder.filter(tile => !tile.filteredOut);
@@ -715,7 +689,7 @@ function fitSearch(query) {
   }
   textRuler.font = getComputedStyle(searchInput).font;
   // Room around the name for the icon, spacing, clear button and border.
-  siteNav.style.setProperty('--finder-width', Math.ceil(textRuler.measureText(chosen.dataset.category).width) + 76 + 'px');
+  siteNav.style.setProperty('--finder-width', Math.ceil(textRuler.measureText(chosen.dataset.category).width) + 95 + 'px');
 }
 
 function filterProjects() {
@@ -918,6 +892,8 @@ function showView(moveFocus = false) {
     measure();
     if (projectIndex >= 0) {
       destination = projectIndex;
+      // A jump straight to a project is not scrolling, so it doesn't bend.
+      position = bendFrom = wrap(projectIndex);
       settle();
     }
   }
@@ -931,47 +907,130 @@ function showView(moveFocus = false) {
   }
 }
 
-// Home and the grid are never on screen together: one leaves, then the other arrives.
+// Home and the grid switch with a match cut: every card on screen carries straight on to
+// become its own thumbnail on the other side, so the eye never loses it.
+const cutTiming = { duration: 860 };
+const ease = 'cubic-bezier(.65, 0, .35, 1)';
+// Rows part before cards travel sideways, and close again after, so none cross over.
+// `upright` also carries the logo and buttons, so they stay with the edge of the cards.
+const cutClocks = {
+  open: { upright: { duration: 580, easing: ease }, sideways: { delay: 200, duration: 660, easing: ease } },
+  close: { upright: { delay: 280, duration: 580, easing: ease }, sideways: { duration: 660, easing: ease } }
+};
+const chrome = [
+  [document.querySelector('.site-header'), 'translate'],
+  [document.querySelector('.site-nav'), 'bottom']
+];
+// One match cut move: up and down on one clock, sideways on another.
+function travel(element, from, to, opening) {
+  const pick = (frame, keys) => Object.fromEntries(keys.map(key => [key, frame[key]]));
+  const down = ['top', 'height'];
+  const across = Object.keys(from).filter(key => !down.includes(key));
+  const { upright, sideways } = cutClocks[opening ? 'open' : 'close'];
+  viewMotion.push(
+    element.animate([pick(from, down), pick(to, down)], { ...upright, fill: 'backwards' }),
+    element.animate([pick(from, across), pick(to, across)], { ...sideways, fill: 'backwards' }));
+}
 let viewTimer = 0;
 let viewMotion = [];
+let ghosts = [];
 
 function stopViewMotion() {
   clearTimeout(viewTimer);
   viewTimer = 0;
   for (const animation of viewMotion) animation.cancel();
   viewMotion = [];
+  for (const ghost of ghosts) ghost.remove();
+  ghosts = [];
+  for (const [element] of chrome) element.style.transition = '';
 }
 
-// Tiles travel as two groups, the left half to and from the left edge and the rest the
-// right edge. Each group keeps its spacing, so tiles never cross.
-function slideTiles(leaving) {
-  const width = grid.clientWidth;
-  const tiles = projectTiles.filter(tile => !tile.filteredOut).map(tile => {
-    const x = parseFloat(tile.style.translate) || 0;
-    const from = x + (tile.shift || 0) - grid.scrollLeft;
-    return { tile, x, from, to: from + tile.offsetWidth, left: from + tile.offsetWidth / 2 < width / 2 };
-  });
-  const leftShift = Math.max(0, ...tiles.filter(entry => entry.left).map(entry => entry.to)) + 20;
-  const rightShift = Math.max(0, ...tiles.filter(entry => !entry.left).map(entry => width - entry.from)) + 20;
-  return tiles.map(({ tile, x, left }) => {
-    const rest = { translate: x + 'px' };
-    const away = { translate: (left ? x - leftShift : x + rightShift) + 'px' };
-    return leaving
-      ? tile.animate([rest, away], { duration: 260, easing: 'cubic-bezier(.5, 0, .75, 0)', fill: 'forwards' })
-      : tile.animate([away, rest], { duration: 480, easing: 'cubic-bezier(.25, 1, .35, 1)', fill: 'backwards' });
-  });
+const onScreen = box => box.width > 0 && box.right > 0 && box.left < innerWidth;
+const centreOf = box => box.left + box.width / 2;
+const nearest = (list, x) => list.reduce((best, entry) =>
+  !best || Math.abs(centreOf(entry.box) - x) < Math.abs(centreOf(best.box) - x) ? entry : best, null);
+const boxes = list => list.map(element => ({ element, box: element.getBoundingClientRect() }));
+
+// A short push along the strip, to show which way it runs.
+function nudge() {
+  if (home.hidden || reduceMotion.matches || gesture || wheel) return;
+  moveTo(Math.round(position), 2.4);
 }
 
-// The carousel shrinks away or grows back as one piece, so its cards stay as they are.
-function scaleCarousel(leaving) {
-  const frames = [{ scale: '1', opacity: 1 }, { opacity: 1, offset: .7 }, { scale: '0', opacity: 0 }];
-  const timing = leaving
-    ? { duration: 240, easing: 'cubic-bezier(.5, 0, .75, 0)', fill: 'forwards' }
-    : { duration: 420, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'backwards' };
-  const motions = [carouselWindow.animate(leaving ? frames : [{ scale: '0', opacity: 0 }, { opacity: 1, offset: .3 }, { scale: '1', opacity: 1 }], timing)];
-  const glow = carousel.querySelector('.glow-canvas');
-  if (glow) motions.push(glow.animate(leaving ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], timing));
-  return motions;
+function jumpTo(index) {
+  destination = index;
+  position = bendFrom = wrap(index);
+  bend = 0;
+  for (const slide of slides) {
+    slide.drift = 0;
+    slide.offset = undefined;
+  }
+  settle();
+}
+
+function cutToGrid() {
+  const hero = slides[activeIndex];
+  const cards = boxes(slides.filter(slide => slide.style.visibility !== 'hidden')).filter(entry => onScreen(entry.box));
+  showView(true);
+
+  // Line the hero's thumbnail up in the middle, so it shrinks almost straight into place.
+  const own = originalTiles.find(tile => tile.dataset.project === hero.dataset.project);
+  if (own && isLooping()) {
+    const base = parseFloat(own.style.translate) || 0;
+    loopAt = loopTo = (base - (grid.clientWidth - own.offsetWidth) / 2) / rowSpeeds[own.row % rowSpeeds.length];
+    applyLoop();
+  }
+
+  const area = grid.getBoundingClientRect();
+  const tiles = boxes(projectTiles.filter(tile => !tile.filteredOut));
+  const matched = new Set();
+  for (const card of cards) {
+    const match = nearest(tiles.filter(tile => tile.element.dataset.project === card.element.dataset.project), centreOf(card.box));
+    if (!match) continue;
+    const tile = match.element;
+    matched.add(tile);
+    const shift = tile.shift || 0;
+    travel(tile,
+      { translate: card.box.left - area.left - shift + grid.scrollLeft + 'px', top: card.box.top - area.top + 'px', width: card.box.width + 'px', height: card.box.height + 'px', zIndex: card.element === hero ? 3 : 2 },
+      { translate: tile.style.translate, top: tile.style.top, width: tile.style.width, height: tile.style.height, zIndex: card.element === hero ? 3 : 2 }, true);
+  }
+  // Everything else follows in from its own side, on the same curve.
+  for (const { element, box } of tiles) {
+    if (matched.has(element) || !onScreen(box)) continue;
+    const x = parseFloat(element.style.translate) || 0;
+    const away = centreOf(box) < innerWidth / 2 ? -innerWidth : innerWidth;
+    viewMotion.push(element.animate([{ translate: x + away + 'px' }, { translate: x + 'px' }], { delay: 360, duration: 500, easing: ease, fill: 'backwards' }));
+  }
+}
+
+function cutToHome() {
+  stopLoop();
+  const tiles = boxes(projectTiles.filter(tile => !tile.filteredOut)).filter(entry => onScreen(entry.box));
+  showView(true);
+  // The strip comes back exactly where it was left, and each thumbnail settles into its place.
+  jumpTo(Math.round(position));
+
+  const area = carouselWindow.getBoundingClientRect();
+  const matched = new Set();
+  for (const { element: card, box } of boxes(slides.filter(slide => slide.style.visibility !== 'hidden'))) {
+    const match = nearest(tiles.filter(tile => tile.element.dataset.project === card.dataset.project), centreOf(box));
+    if (match) matched.add(match.element);
+    const from = match ? match.box
+      : { left: box.left + (centreOf(box) < innerWidth / 2 ? -1 : 1) * innerWidth * .6, top: box.top, width: box.width, height: box.height };
+    const place = rect => ({ left: rect.left - area.left + 'px', top: rect.top - area.top + 'px', width: rect.width + 'px', height: rect.height + 'px', transform: 'none', zIndex: card === slides[activeIndex] ? 3 : 2 });
+    travel(card, place(from), place(box), false);
+  }
+  // Thumbnails with no card on the home view carry on out to the sides.
+  for (const { element, box } of tiles) {
+    if (matched.has(element)) continue;
+    const media = element.querySelector('img, video');
+    const ghost = document.createElement('div');
+    Object.assign(ghost.style, { position: 'fixed', zIndex: 1, left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px', borderRadius: '10px', pointerEvents: 'none', background: 'center / cover url("' + (media.poster || media.currentSrc) + '")' });
+    document.body.append(ghost);
+    ghosts.push(ghost);
+    const away = centreOf(box) < innerWidth / 2 ? -innerWidth : innerWidth;
+    viewMotion.push(ghost.animate([{ translate: '0px' }, { translate: away + 'px' }], { duration: 460, easing: ease, fill: 'forwards' }));
+  }
 }
 
 function changeView() {
@@ -979,27 +1038,39 @@ function changeView() {
   const selected = requestedView();
   const opening = visibleView === home && selected === projectsView;
   const returning = visibleView === projectsView && selected === home;
-  if ((!opening && !returning) || reduceMotion.matches || typeof carouselWindow.animate !== 'function') {
+  if ((!opening && !returning) || reduceMotion.matches || !geometry || typeof carouselWindow.animate !== 'function') {
     showView(true);
     return;
   }
-
+  const read = () => chrome.map(([element, property]) => getComputedStyle(element)[property]);
+  const before = read();
+  // Their own short glide would fight the cut, so the cut drives them.
+  for (const [element] of chrome) element.style.transition = 'none';
   if (opening) {
-    // The buttons move down while the carousel leaves, ahead of the tiles.
-    document.documentElement.style.removeProperty('--logo-drop');
-    document.documentElement.style.removeProperty('--nav-centre');
-    viewMotion = scaleCarousel(true);
+    // Cut from a strip at rest, even if it was still moving.
+    jumpTo(Math.round(position));
+    cutToGrid();
   } else {
-    viewMotion = slideTiles(true);
+    cutToHome();
   }
-  viewTimer = setTimeout(() => {
-    viewTimer = 0;
-    const gone = viewMotion;
-    showView(true);
-    for (const animation of gone) animation.cancel();
-    viewMotion = opening ? slideTiles(false) : scaleCarousel(false);
-  }, opening ? 240 : 260);
+  const after = read();
+  const { upright } = cutClocks[opening ? 'open' : 'close'];
+  chrome.forEach(([element, property], index) => {
+    viewMotion.push(element.animate([{ [property]: before[index] }, { [property]: after[index] }], { ...upright, fill: 'backwards' }));
+  });
+  viewTimer = setTimeout(stopViewMotion, cutTiming.duration);
 }
+
+// Back from a project page: land on the card that was opened, with a nudge.
+function landHome() {
+  const project = sessionStorage.getItem('mgm-return');
+  if (!project || home.hidden) return;
+  sessionStorage.removeItem('mgm-return');
+  measure();
+  jumpTo(Math.max(0, slides.findIndex(slide => slide.dataset.project === project)));
+  setTimeout(nudge, 350);
+}
+window.addEventListener('pageshow', landHome);
 
 window.addEventListener('hashchange', changeView);
 showView();

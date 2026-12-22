@@ -2,7 +2,7 @@
 
 Record one consolidated entry when a work session wraps up. Group changes by page and include verification, release status, and any open work. Keep earlier entries as a record of decisions and progress.
 
-## Start here · current state (2026-12-22)
+## Start here · current state (2026-12-23)
 
 Read this section first. The dated entries below are history, and later entries replace earlier ones. When work changes anything here, update this section and add a dated entry at the end.
 
@@ -16,11 +16,13 @@ Read this section first. The dated entries below are history, and later entries 
 ### What the site does now
 
 - Always dark. No theme button. The Astro dev toolbar is off.
-- Home background: a film grain layer (`.carousel::after`, opacity 0.06) sits over the glow and side cards, under the middle card.
 - Logo, top center: on hover or keyboard focus, seven symbols scramble, drop to three, then become MGM (1230 ms). Glow filter `#logo-glow`, exposure 0.10.
 - Bottom bar: Play, Show all projects, Me. A click flashes a glowing gradient stroke for 1 second (one full turn). The glow is its own filter, `#nav-glow` (exposure 0.7), brighter than the logo's.
-- Carousel: 16:9 rounded cards overlapping, smaller and more blurred further back, no drop shadows. Side cards are turned inward 42 degrees in 3D and flatten as they reach the middle. Cards two places back are hidden at rest. Middle card is `min(64.5vw, ...)` from 700px wide and `min(90vw, ...)` below. Background colour glow at 0.25 opacity, drawn and dithered by a WebGL shader (`createGlow()`) from the `glow` colours in `src/data/projects.js`; a new project needs three colours there, or it has no glow.
-- Home and grid switch in two steps (`changeView()`), never on screen together: the carousel shrinks away then tiles slide in from both sides; going back, tiles slide out then the carousel grows. No View Transitions API.
+- Background: no colour glow or blur (`glow` colours in `src/data/projects.js` are unused). A fine film grain (`public/grain.png`) sits on the black on every page, behind all content; it also hides banding in the glows. It moves in 8 jumps every .667s (`film-grain`, on `:root::after` / `html.dark::after`); still when reduced motion is on. Strength is halved with `opacity: .5`. Movement and strength approved (2026-12-23).
+- Glows: `#logo-glow` (logo, exposure .10), `#button-glow` (buttons and search field, .075), `#nav-glow` (button click). All mixed in sRGB.
+- Carousel: a flat horizontal strip of 16:9 rounded cards. It bends while moving (`bendSlides()`, 12 slices a card), and each card follows the scroll with a slight delay (`driftSlides()`): gaps open by up to about 6% of a card width per place from the middle, the outer cards settling last. Neither with reduced motion.
+- Home and grid switch with a match cut (`cutToGrid()`, `cutToHome()`, 860ms, one ease in and out; `cutClocks`). The logo and buttons are animated on the same clock as the rows, with their CSS transition off meanwhile: each card on screen becomes its own thumbnail and back. Rows part before cards move sideways. Returning to home, the strip is where it was left, with no nudge or other motion after the cards land (user asked).
+- Clicking any home card opens its project; coming back lands on that card with a nudge (`landHome()`, sessionStorage `mgm-return`).
 - Project grid: horizontal masonry sized from each image, GIF or video (2 rows, 3 on narrow screens, 1 on short ones). Video covers play while visible; Dropbox uses a still.
 - Endless scroll (all projects only): rows glide at different speeds, wrap without end, ease to a stop; wheel, arrows, drag, with momentum. Off while searching or filtering and with reduced motion. Modelled on `F:\mographman webiste revamp\Screen Recording 2026-12-22 233313.mp4`.
 - Search: on the grid, Show all projects becomes a search bar. Categories (confirmed, set in `src/data/projects.js`): Logo animation, Showreel, Motion branding, Animated videos. Only excluded tiles shrink; each tile keeps its own row and nothing overlaps (shrink, then rows move, then slide; returning tiles come from the side of the screen they belong to).
@@ -34,6 +36,7 @@ Read this section first. The dated entries below are history, and later entries 
 ### Open items
 
 - Publish to mographman.com.
+- Delayed follow approved (2026-12-23). Grain and glows approved on screen (2026-12-23). Match cut, card opening and nudge not yet confirmed. Nothing from 2026-12-23 is committed.
 - Endless scroll: approved by the user as matching the recording (2026-12-22); touch drag untested.
 - Try on a real phone, iPad and Safari; check scroll smoothness with the blur.
 - The logo animation does not play on tap.
@@ -419,3 +422,231 @@ Standing requirement from now on: everything must work on desktop, tablet and ph
 - One real mouse drag on desktop moved the grid without opening a project. Leaving for home and returning worked.
 - Not judged by eye against the recording at full speed. Touch drag not tested. Not tried on a real device or Safari.
 - The production build passed. Changes are local only; nothing is published or committed.
+
+## 2026-12-23 · Home carousel becomes a bending strip
+
+### Homepage
+
+- From the user's recording (`Screen Recording 2026-12-22 234432.mp4`, a vertical strip), made horizontal. The user chose to replace the overlapping 3D side cards with this flat strip.
+- Removed the side-card blur, depth layers and 3D turn. Smaller cards so neighbours show. Drag now moves the cards one to one with the finger.
+- Files: `public/js/homepage.js`, `public/css/homepage.css`, `src/pages/index.astro`.
+
+### Verification and release
+
+- Screenshots at 1280x720, 768x1024, 375x812 and 812x375, with the bend set by script. Wheel, a mouse drag and the arrow key moved the strip and it returned flat. Production build passed; no console errors.
+- The test browser ran at a low frame rate, so smoothness was not judged. Touch, Safari and real devices not tried.
+- On phones only a thin edge of each neighbour shows. While bent, faint joins between slices can show in still frames.
+- Local only; not committed or published.
+
+## 2026-12-23 · Lens effect at the carousel edges
+
+### Homepage
+
+- Chromatic aberration and progressive blur on the left and right edges. Red shifts up to 6 to 12px (4px on phones) and green half that, both sampling inwards so the screen edge has no gap.
+- Files: `public/js/homepage.js`, `public/css/homepage.css`, `src/pages/index.astro`.
+
+### Verification and release
+
+- Screenshots at 1280x720, 768x1024, 375x812 and 812x375; no console errors; production build passed.
+- Scroll smoothness with the filter not judged. Safari and real devices not tried; Safari may show the blur without the colour fringe.
+- Local only; not committed or published.
+
+## 2026-12-23 · Edge blur removed
+
+### Homepage
+
+- Removed the progressive blur at the carousel edges (`.lens`) because the user found the site laggy. Colour fringing stays.
+
+### Verification and release
+
+- Checked that the layers are gone and the page loads without errors; production build passed. Whether the lag is gone is for the user to confirm.
+- Local only; not committed or published.
+
+## 2026-12-23 · Colour fringing removed
+
+### Homepage
+
+- Removed the chromatic aberration at the carousel edges at the user's request, after the edge blur. Neither lens effect is on the site now; both were tried and dropped because of lag.
+
+### Verification and release
+
+- Page loads without errors; production build passed.
+- Local only; not committed or published.
+- The user confirmed scrolling is smooth after both removals (2026-12-23). Device and browser not stated.
+
+## 2026-12-23 · Accordion scroll replaces the bending strip
+
+### Homepage
+
+- From the user's second recording (`Screen Recording 2026-12-22 234225.mp4`, a vertical list), made horizontal. The bend and its slices are removed.
+- The approved bending strip was never committed; its diff from the last commit is saved in `F:\mographman webiste revamp\backups\bending-strip.patch`.
+- Files: `public/js/homepage.js`, `public/css/homepage.css`, `src/pages/index.astro`.
+
+### Verification and release
+
+- Screenshots at 1280x720, 768x1024, 375x812, 812x375 and 1920x900, including half way between two cards. A mouse drag advanced one project without opening it. No console errors; production build passed.
+- Smoothness not judged (the test browser runs at a low frame rate). Touch, Safari and real devices not tried.
+- Local only; not committed or published.
+
+## 2026-12-23 · Back to the bending strip
+
+### Homepage
+
+- The user asked to revert to the previous scroll, so the accordion is removed and the bending strip restored from `backups\bending-strip.patch`. The accordion is saved as `backups\accordion-scroll.patch` (both in `F:\mographman webiste revamp`).
+
+### Verification and release
+
+- Page loads without errors; production build passed.
+- Local only; not committed or published.
+
+## 2026-12-23 · Even gaps on the project grid
+
+### Show all projects
+
+- The gap between the logo and the tiles now equals the gap between the tiles and the buttons (`--nav-gap` in `.projects`, `public/css/homepage.css`; button height is now `--nav-height`).
+
+### Verification and release
+
+- Measured in the browser: 22px and 22px at 1280x720, 768x1024 and 812x375; 66.7px and 66.2px at 375x812, where the rows are centred. No console errors. Not tried on a real device or with a home indicator.
+- Local only; not committed or published.
+
+## 2026-12-23 · Home carousel replaced by a 3 x 3 grid
+
+### Homepage
+
+- From the user's mockup: nine tiles, centred, with the project grid's 10px spacing. The carousel, bend, glow and grain are removed (`glow` colours in `src/data/projects.js` are now unused).
+- The strip as it was is saved in `F:\mographman webiste revamp\backups\bending-strip-with-even-gaps.patch` (diff from the last commit).
+
+### Verification and release
+
+- Checked at 1280x720, 768x1024, 375x812 and 812x375: no page scroll, logo and buttons clear of the tiles. Switching to all projects and back worked. No console errors; production build passed.
+- Not tried on a real device or Safari.
+- Local only; not committed or published.
+
+## 2026-12-23 · Logo and buttons centred in the blank strips
+
+### Homepage and Show all projects
+
+- On both views the logo and buttons are now centred between the tiles and the screen edge (`centreChrome()`; the grid's tile block comes from `layoutGrid()`, so filtering doesn't move them). `.projects` has 64px above and below. This replaces the `--nav-gap` padding from the earlier entry.
+
+### Verification and release
+
+- Measured on the grid: equal above and below at 1280x720, 768x1024, 812x375 (16.5px logo, 16px buttons) and 375x812 (36.4px). Home at 1280x720 is within 0.6px. No console errors; production build passed.
+- Not tried on a real device. Local only; not committed or published.
+
+## 2026-12-23 · Bending strip back, with a delayed follow
+
+### Homepage
+
+- The user asked for the previous horizontal scroll instead of the 3 x 3 grid, plus "a little bit of offset" while scrolling, and chose a delayed follow. The centring of the logo and buttons is kept.
+- The grid version is saved in `F:\mographman webiste revamp\backups\home-grid.patch`.
+
+### Verification and release
+
+- Scripted scrolls at 1280x720, 768x1024, 375x812 and 812x375: gaps never closed below their resting size, opened to 26 to 45px, and returned to even. No console errors; production build passed.
+- Feel at full speed, touch, Safari and real devices not tried. Local only; not committed or published.
+
+## 2026-12-23 · Match cut between home and all projects, glow removed
+
+### Homepage and Show all projects
+
+- Replaced the shrink-and-slide switch with a match cut; any home thumbnail now opens its project; returning nudges the strip.
+- Removed the background colour glow, its blur and the film grain at the user's request.
+- The version before this is in `F:\mographman webiste revamp\backups\before-match-cut.patch`.
+
+### Verification and release
+
+- Both directions stepped through at 1280x720, 768x1024, 375x812 and 812x375: cards end exactly in place; at most a small corner touch (under 60px) mid-way. Clicked a side card, pressed back: landed on that project. Production build passed. One dev-server 504 (outdated dependency cache) appeared on a project page.
+- Not watched at full speed. Touch, Safari and real devices not tried. Local only; not committed or published.
+
+## 2026-12-23 · Match cut: logo and buttons in step, softer easing
+
+### Homepage and Show all projects
+
+- Fixed the logo and buttons overlapping cards on the way home: they now move with the rows' top and bottom edges instead of on their own 0.45s glide.
+- Easing is now the same symmetric curve both ways; the cut is 860ms (was 700ms).
+
+### Verification and release
+
+- Stepped every 20ms both ways at 1280x720, 1078x1218, 768x1024, 375x812 and 812x375: logo and buttons never overlapped a card. No console errors. Production build passed.
+- Not watched at full speed; real devices, touch and Safari not tried. Local only; not committed or published.
+
+## 2026-12-23 · Button glow, banding, film grain
+
+### All pages
+
+- Film grain on the black background only.
+
+### Homepage and Show all projects
+
+- Play, Show all projects, Me and the search field have the logo's glow, 25% softer (asked for after seeing it at full strength).
+- Banding: glow filters now mix in sRGB instead of linearRGB, and the page grain dithers what remains. Approved by the user (2026-12-23).
+
+### Verification and release
+
+- Looked at home, all projects and Me at phone, tablet or desktop sizes, and a project page at desktop. Project pages were not rechecked at tablet, and on phone only before the grain was applied. Banding judged from screenshots only; needs the user's eye on their own screen. Dev server logs "504 Outdated Optimize Dep" errors (its dependency cache); production build passed.
+- Real devices and Safari not tried (SVG filters on HTML need a Safari check). Local only; not committed or published.
+
+## 2026-12-23 · Moving grain
+
+### All pages
+
+- The film grain now flickers (12 moves a second) so the black no longer looks like a flat board. Grain strength unchanged.
+
+### Verification and release
+
+- Home checked at phone, tablet and desktop sizes, a project page at desktop: grain moves (computed transform changes), no page scroll added. Full-speed look, battery use, real devices and Safari not tried. Local only; not committed or published.
+
+## 2026-12-23 · Grain at half strength
+
+### All pages
+
+- Grain reduced 50% at the user's request.
+
+### Verification and release
+
+- Home and a project page checked at desktop size in the browser pane. Not rechecked at tablet or phone (same single rule at all sizes), or on a real device. Half the grain also hides less glow banding. Local only; not committed or published.
+
+## 2026-12-23 · Stronger bend and card offset
+
+### Homepage
+
+- Bend depth .16 to .2 of the screen width (`bendSlides()`) and delayed-follow offset .06 to .075 of a card per place (`driftSlides()`), both 25% up.
+
+### Verification and release
+
+- Full bend forced both directions at 1280x720, 768x1024, 375x812 and 812x375: cards never touched the logo or buttons, no page scroll. Not judged while scrolling at full speed; real devices and touch not tried. Local only; not committed or published.
+
+## 2026-12-23 · Logo and navigation buttons 25% larger
+
+### Homepage and Show all projects
+
+- Logo (idle disc and animation), Play, Show all projects, search field and Me are 25% larger, including text, borders, gaps and glow radius. The category pop-up list was not enlarged.
+- Layout spacing, animations and transitions unchanged. Below 375px wide the buttons use tighter padding and a 16px search text so the row fits.
+
+### Verification and release
+
+- No overlap with cards at rest or through the match cut at 1280x720, 768x1024, 375x812, 320x640 (before the narrow fix for width) and 812x375. 320x640 home and grid rechecked after it; the last search-text tweak was built, not looked at. On phones the 55px buttons sit closer to the grid than before (the 64px band was kept). Real devices and Safari not tried. Local only; not committed or published.
+
+## 2026-12-23 · No jerk on the way back to home
+
+### Homepage and Show all projects
+
+- Removed the nudge after the home match cut, which read as a jerk. The nudge now only happens when coming back from a project page.
+- The strip keeps the card it was on, even if the grid was scrolled meanwhile (before, it switched to the thumbnail nearest the screen centre).
+
+### Verification and release
+
+- At 1280x720, 768x1024, 375x812 and 812x375, with the grid scrolled and not: card positions at the last frame, after it and 1.2s later match within 0.02px. Not watched at full speed; real devices and Safari not tried. Local only; not committed or published.
+
+## 2026-12-23 · The actual cause of the return jerk
+
+### Homepage
+
+- From the user's recording (011249): after coming back from all projects the cards touched or covered each other and jumped into place on the next move. `measure()` ran while the match cut was resizing the cards and took that in-between width as the card size. It now reads the strip's `::before` placeholder. Rule: never measure a card that can be mid-animation. Return transition approved by the user (2026-12-23).
+- The earlier same-day fix (removing the nudge) did not address this, and its paused-frame check could not see it.
+
+### Verification and release
+
+- Recorded live transitions frame by frame at 1179x1249, 1280x720, 768x1024, 375x812 and 812x375, grid scrolled and not: card spacing identical before and after, final positions unchanged. Real devices and Safari not tried. Local only; not committed or published.
+

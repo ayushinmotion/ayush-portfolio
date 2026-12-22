@@ -15,14 +15,41 @@
   --brand-red: #e9272a;
   --brand-yellow: #fff600;
   --brand-gradient: var(--brand-teal), var(--brand-white) 90deg, var(--brand-red) 181.731deg, var(--brand-yellow) 271.731deg, var(--brand-teal);
-  --brand-art-width: 74px;
+  --brand-art-width: 92.5px;
   --header-disc-size: calc(var(--brand-art-width) * .39230769);
   --gutter: 10px;
-  --header-clearance: 52px;
-  --header-control-size: 31px;
+  --header-clearance: 65px;
+  --header-control-size: 39px;
+  --nav-height: 40px;
   font: 500 16px/1.45 Switzer, system-ui, sans-serif;
   background: var(--background);
   color: var(--text);
+}
+
+/* Film grain on the black, behind all content. It jumps to a new spot 12 times a second;
+   moving a ready-drawn layer costs far less than repainting the page. */
+:root::after {
+  content: "";
+  position: fixed;
+  inset: -160px;
+  z-index: -1;
+  background: url("/grain.png");
+  opacity: .5;
+  pointer-events: none;
+  animation: film-grain .667s step-end infinite;
+}
+@keyframes film-grain {
+  0% { transform: translate(0, 0); }
+  12.5% { transform: translate(-67px, 43px); }
+  25% { transform: translate(51px, -89px); }
+  37.5% { transform: translate(-113px, -31px); }
+  50% { transform: translate(97px, 71px); }
+  62.5% { transform: translate(-29px, 127px); }
+  75% { transform: translate(131px, -13px); }
+  87.5% { transform: translate(-83px, -109px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root::after { animation: none; }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -129,19 +156,19 @@ img { display: block; max-width: 100%; }
   translate: -50% 0;
   width: max-content;
   display: flex;
-  gap: 7px;
+  gap: 9px;
 }
 
 .nav-pill {
   display: inline-grid;
   place-items: center;
-  min-width: 60px;
-  min-height: 32px;
-  padding: 2px 16px;
-  border: 2.5px solid var(--text);
+  min-width: 75px;
+  min-height: var(--nav-height);
+  padding: 2.5px 20px;
+  border: 3px solid var(--text);
   border-radius: 999px;
   background: var(--background);
-  font-size: 14px;
+  font-size: 17.5px;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -155,8 +182,11 @@ img { display: block; max-width: 100%; }
 
 .site-nav .nav-pill {
   position: relative;
-  border-width: 2px;
+  border-width: 2.5px;
 }
+
+/* The animated logo's glow, 25% softer (#button-glow). */
+.site-nav .nav-pill, .finder-search { filter: url(#button-glow); }
 
 .site-nav .nav-pill:is([aria-current="page"], [aria-expanded="true"], :active) {
   border-color: #fcfcf1;
@@ -167,7 +197,7 @@ img { display: block; max-width: 100%; }
 /* The glow sits on a wrapper, so the stroke's mask doesn't cut it off and it fades with the stroke. */
 .nav-glow {
   position: absolute;
-  inset: -2px;
+  inset: -2.5px;
   border-radius: inherit;
   filter: url(#nav-glow);
   pointer-events: none;
@@ -176,7 +206,7 @@ img { display: block; max-width: 100%; }
 .nav-stroke {
   position: absolute;
   inset: 0;
-  padding: 2.5px;
+  padding: 3px;
   border-radius: inherit;
   background: conic-gradient(from var(--nav-stroke-angle, 90deg), var(--brand-gradient));
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0) border-box;
@@ -187,37 +217,8 @@ img { display: block; max-width: 100%; }
 
 .home { min-height: 100vh; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; overflow: clip; }
 
-/* A soft wash of the middle cards' colours behind the carousel.
-   Drawn small and scaled up, so the wide blur stays cheap while scrolling. */
-.ambient {
-  position: absolute;
-  z-index: -1;
-  top: 50%;
-  left: 50%;
-  width: calc(var(--frame-width) / 8);
-  aspect-ratio: var(--frame-ratio);
-  transform: translate(-50%, -50%) scale(9.6);
-  filter: blur(11px) saturate(1.7) brightness(.7);
-  opacity: .25;
-  pointer-events: none;
-}
-.ambient img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
-/* The CSS glow above is only the fallback; homepage.js draws a dithered one. */
-.carousel[data-glow-canvas] .ambient { display: none; }
-.glow-canvas {
-  position: absolute;
-  z-index: -1;
-  top: 50%;
-  left: 50%;
-  width: 100vw;
-  height: 100vh;
-  height: 100lvh;
-  translate: -50% -50%;
-  pointer-events: none;
-}
-
 .carousel {
-  --frame-width: min(90vw, (100svh - 150px) * 16 / 9);
+  --frame-width: min(78vw, (100svh - 150px) * 16 / 9);
   --frame-ratio: 16 / 9;
   --corner: 10px;
   position: relative;
@@ -226,8 +227,8 @@ img { display: block; max-width: 100%; }
 
 .carousel-window {
   position: relative;
-  overflow: hidden;
-  overflow: clip;
+  /* Open top and bottom so bending cards aren't cut off. */
+  overflow-x: clip;
   height: auto;
   width: 100%;
   padding-block: 1px;
@@ -242,13 +243,29 @@ img { display: block; max-width: 100%; }
   width: var(--frame-width);
   aspect-ratio: var(--frame-ratio);
   transform: translateX(-50%);
-  background: var(--surface);
   border-radius: var(--corner);
   overflow: hidden;
-  /* Cards behind fall out of focus, edges and all. A clip-path would sharpen the edges again. */
-  filter: blur(calc(var(--away, 0) * 6.75px));
   cursor: grab;
 }
+.slide img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.slide { background: var(--surface); }
+/* While the strip bends, each card is drawn as upright slices so it can curve smoothly.
+   At rest the whole image shows, so no joins can be seen. */
+.carousel-window .slide[data-bent] { overflow: visible; background: none; transform-style: preserve-3d; }
+.slide[data-bent] > img { visibility: hidden; }
+.slide:not([data-bent]) .slice { visibility: hidden; }
+.slice {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--card) * var(--slice) / 12);
+  width: calc(var(--card) / 12 + 2px);
+  overflow: hidden;
+  background: var(--surface);
+}
+.slice:first-of-type { border-radius: var(--corner) 0 0 var(--corner); }
+.slice:last-of-type { width: calc(var(--card) / 12); border-radius: 0 var(--corner) var(--corner) 0; }
+.slice img { position: absolute; top: 0; left: calc(var(--card) * var(--slice) / -12); width: var(--card); max-width: none; }
 
 .slide[data-offset="0"] { position: relative; top: 0; }
 .carousel[data-ready] .slide[data-offset="0"] { position: absolute; top: 1px; }
@@ -259,35 +276,17 @@ img { display: block; max-width: 100%; }
   aspect-ratio: var(--frame-ratio);
 }
 
-.slide[data-offset="0"] { z-index: 3; }
-.slide[data-offset="-1"] { z-index: 2; transform: translateX(-100%) scale(.75); --depth: 1; --away: 1; }
-.slide[data-offset="1"] { z-index: 2; transform: translateX(0) scale(.75); --depth: 1; --away: 1; }
-
-/* Depth without shadows: a card blurs more the further it reaches under the middle one. */
-.depth { position: absolute; inset: 0; pointer-events: none; }
-.depth i {
-  --towards: to right;
-  position: absolute;
-  inset: 0;
-  opacity: var(--depth, 0);
-  -webkit-backdrop-filter: blur(var(--blur));
-  backdrop-filter: blur(var(--blur));
-  -webkit-mask-image: linear-gradient(var(--towards), transparent var(--from), #000 var(--to));
-  mask-image: linear-gradient(var(--towards), transparent var(--from), #000 var(--to));
-}
-.depth i:nth-child(1) { --blur: 2.25px; --from: -30%; --to: 20%; }
-.depth i:nth-child(2) { --blur: 6px; --from: 10%; --to: 40%; }
-.depth i:nth-child(3) { --blur: 15px; --from: 25%; --to: 55%; }
-.slide:is([data-side="right"], [data-offset="1"]:not([data-side])) .depth i { --towards: to left; }
+.slide[data-offset="-1"] { transform: translateX(calc(-150% - 8px)); }
+.slide[data-offset="1"] { transform: translateX(calc(50% + 8px)); }
 
 .slide[data-offset="2"] { visibility: hidden; }
-.slide img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .slide[data-project="dropbox"] img { transform: scale(1.7) translateY(-2%); }
 .carousel[data-dragging] .slide { cursor: grabbing; }
-.slide:focus-visible { outline-offset: -5px; }
+.slide:focus-visible { outline-offset: 3px; }
 
 /* One screen tall; the tiles run sideways in rows placed by homepage.js. */
-.projects { height: 100vh; height: 100svh; padding: var(--header-clearance) 0 64px; }
+/* Equal room above and below, where homepage.js centres the logo and buttons. */
+.projects { height: 100vh; height: 100svh; padding-block: 64px; }
 .project-grid {
   position: relative;
   height: 100%;
@@ -345,7 +344,7 @@ img { display: block; max-width: 100%; }
 
 @media (min-width: 700px) {
   .carousel {
-    --frame-width: min(64.5vw, (100svh - 150px) * 16 / 9);
+    --frame-width: min(42vw, (100svh - 150px) * 16 / 9);
   }
 }
 
@@ -355,10 +354,10 @@ img { display: block; max-width: 100%; }
 
 @media (max-width: 520px) {
   :root {
-    --header-clearance: 64px;
-    --header-control-size: 44px;
+    --header-clearance: 80px;
+    --header-control-size: 55px;
+    --nav-height: 55px;
   }
-  .nav-pill { min-height: 44px; }
   .about { padding-top: 64px; padding-bottom: 80px; grid-template-columns: 1fr; }
   .slide[data-project="dropbox"] img { transform: scale(1.4) translateY(-2%); }
 }
@@ -369,25 +368,25 @@ img { display: block; max-width: 100%; }
 
 /* The Show all projects pill, and the search bar it turns into on the grid. */
 .finder { position: relative; display: grid; }
-.finder-link { width: 150px; transition: width .45s cubic-bezier(.32, .72, 0, 1); }
+.finder-link { width: 188px; transition: width .45s cubic-bezier(.32, .72, 0, 1); }
 .finder-label { display: block; overflow: hidden; }
 .finder-label span { display: block; transition: translate .45s cubic-bezier(.32, .72, 0, 1); }
-.finder-search { position: absolute; inset: 2px; margin: 0; overflow: hidden; border-radius: 999px; color: #1a1a1a; pointer-events: none; }
+.finder-search { position: absolute; inset: 2.5px; margin: 0; overflow: hidden; border-radius: 999px; color: #1a1a1a; pointer-events: none; }
 .finder-field {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   height: 100%;
-  padding-inline: 14px 8px;
+  padding-inline: 17.5px 10px;
   translate: 0 110%;
   transition: translate .45s cubic-bezier(.32, .72, 0, 1);
   cursor: text;
 }
-.finder-field svg { flex: none; }
-.finder-field input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: 600 14px/1.2 Switzer, system-ui, sans-serif; }
+.finder-field svg { flex: none; width: 20px; height: 20px; }
+.finder-field input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: 600 17.5px/1.2 Switzer, system-ui, sans-serif; }
 .finder-field input::placeholder { color: #1a1a1a; opacity: .6; }
 .finder:focus-within .finder-link { outline: 2px solid #63c0ff; outline-offset: 3px; }
-.searching .finder-link { width: var(--finder-width, 230px); pointer-events: none; }
+.searching .finder-link { width: var(--finder-width, 288px); pointer-events: none; }
 .searching .finder-label span { translate: 0 -110%; }
 .searching .finder-search { pointer-events: auto; }
 .searching .finder-field { translate: 0 0; }
@@ -431,7 +430,8 @@ img { display: block; max-width: 100%; }
 }
 
 @media (max-width: 520px) {
-  .searching .finder-link { width: var(--finder-width, 180px); }
+  /* Never wider than what Play and Me leave free. */
+  .searching .finder-link { width: min(var(--finder-width, 225px), 100vw - 190px); }
   .finder-menu button { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -446,9 +446,10 @@ img { display: block; max-width: 100%; }
 
 /* Fingers, on phones and tablets: bigger targets, and 16px text so iOS doesn't zoom into the search. */
 @media (pointer: coarse) {
-  .nav-pill, .finder-menu button { min-height: 44px; }
+  :root { --nav-height: 55px; }
+  .finder-menu button { min-height: 44px; }
   .social-links a { display: inline-flex; align-items: center; min-height: 44px; }
-  .finder-field input { font-size: 16px; }
+  .finder-field input { font-size: 20px; }
 }
 
 /* Phones held sideways. */
@@ -463,18 +464,11 @@ img { display: block; max-width: 100%; }
   .player-link { padding: 4px 0 0; }
 }
 
-/* Film grain over the glow and the cards behind, to break up colour banding.
-   It sits under the middle card (z 1000) and over the side ones (z 900 and below). */
-.carousel::after {
-  content: "";
-  position: absolute;
-  z-index: 950;
-  top: 50%;
-  left: 50%;
-  width: 100vw;
-  height: 200svh;
-  translate: -50% -50%;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2.5' intercept='-.75'/%3E%3CfeFuncG type='linear' slope='2.5' intercept='-.75'/%3E%3CfeFuncB type='linear' slope='2.5' intercept='-.75'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity: .06;
-  pointer-events: none;
+/* Narrow phones can't hold the row at full padding. Last, so it wins. */
+@media (max-width: 374px) {
+  .site-nav .nav-pill { min-width: 60px; padding-inline: 12px; }
+  .site-nav .finder-link { width: 170px; }
+  .searching .finder-link { width: min(var(--finder-width, 225px), 100vw - 158px); }
+  .finder-field { gap: 6px; padding-inline: 10px 4px; }
+  .finder-field input { font-size: 16px; }
 }

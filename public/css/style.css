@@ -42,6 +42,34 @@ html {
   background: var(--bg);
 }
 
+/* Film grain on the black, behind all content. It jumps to a new spot 12 times a second;
+   moving a ready-drawn layer costs far less than repainting the page. */
+html.dark::after {
+  content: "";
+  position: fixed;
+  inset: -160px;
+  z-index: -1;
+  background: url("/grain.png");
+  opacity: .5;
+  pointer-events: none;
+  animation: film-grain .667s step-end infinite;
+}
+@keyframes film-grain {
+  0% { transform: translate(0, 0); }
+  12.5% { transform: translate(-67px, 43px); }
+  25% { transform: translate(51px, -89px); }
+  37.5% { transform: translate(-113px, -31px); }
+  50% { transform: translate(97px, 71px); }
+  62.5% { transform: translate(-29px, 127px); }
+  75% { transform: translate(131px, -13px); }
+  87.5% { transform: translate(-83px, -109px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.dark::after { animation: none; }
+}
+/* The body lets the grain show through. */
+html.dark body { background: transparent; }
+
 body {
   margin: 0;
   padding: 48px 24px 40px;
