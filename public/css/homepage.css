@@ -1,0 +1,480 @@
+@font-face {
+  font-family: Switzer;
+  src: url("/brand/switzer.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --background: #1a1a1a;
+  --surface: #252525;
+  --text: #fcfcf1;
+  --brand-teal: #00dbb4;
+  --brand-white: #fefff4;
+  --brand-red: #e9272a;
+  --brand-yellow: #fff600;
+  --brand-gradient: var(--brand-teal), var(--brand-white) 90deg, var(--brand-red) 181.731deg, var(--brand-yellow) 271.731deg, var(--brand-teal);
+  --brand-art-width: 74px;
+  --header-disc-size: calc(var(--brand-art-width) * .39230769);
+  --gutter: 10px;
+  --header-clearance: 52px;
+  --header-control-size: 31px;
+  font: 500 16px/1.45 Switzer, system-ui, sans-serif;
+  background: var(--background);
+  color: var(--text);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+body, button, a { -webkit-tap-highlight-color: transparent; }
+a, button { color: inherit; }
+button { font: inherit; cursor: pointer; }
+a { text-decoration: none; }
+img { display: block; max-width: 100%; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid #63c0ff; outline-offset: 3px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.site-header {
+  position: absolute;
+  z-index: 5;
+  inset: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  padding: var(--gutter);
+  translate: 0 var(--logo-drop, 0px);
+}
+
+[data-settled] .site-header { transition: translate .22s cubic-bezier(.32, .72, 0, 1); }
+[data-settled] .site-nav { transition: bottom .22s cubic-bezier(.32, .72, 0, 1); }
+@media (prefers-reduced-motion: reduce) { [data-settled] .site-header, [data-settled] .site-nav { transition: none; } }
+
+.brand {
+  --brand-spin: 2s;
+  position: relative;
+  display: block;
+  width: var(--header-control-size);
+  height: var(--header-control-size);
+  border-radius: 999px;
+}
+
+.brand[data-playing] { width: var(--brand-art-width); }
+
+.brand-art {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: var(--brand-art-width);
+  aspect-ratio: 520 / 250;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.glow-defs { position: absolute; }
+.brand-art { filter: url(#logo-glow); }
+
+.brand-idle {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--header-disc-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(var(--brand-gradient));
+  animation: brand-spin var(--brand-spin) linear infinite;
+}
+
+.brand-motion,
+.brand-wordmark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+/* The canvas is wider than the artwork box to fit the seven-symbol capsule. */
+.brand-motion {
+  inset: 0 auto 0 50%;
+  width: calc(100% * 1240 / 520);
+  transform: translateX(-50%);
+}
+
+.brand[data-playing] .brand-idle { visibility: hidden; }
+.brand[data-playing] .brand-motion { opacity: 1; }
+
+@keyframes brand-spin {
+  to { transform: rotate(-1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-idle { animation: none; }
+}
+
+.site-nav {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  /* --keyboard lifts the bar above a phone's on-screen keyboard. */
+  bottom: calc(max(var(--gutter), env(safe-area-inset-bottom), var(--nav-centre, 0px)) + var(--keyboard, 0px));
+  translate: -50% 0;
+  width: max-content;
+  display: flex;
+  gap: 7px;
+}
+
+.nav-pill {
+  display: inline-grid;
+  place-items: center;
+  min-width: 60px;
+  min-height: 32px;
+  padding: 2px 16px;
+  border: 2.5px solid var(--text);
+  border-radius: 999px;
+  background: var(--background);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+@property --nav-stroke-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 90deg;
+}
+
+.site-nav .nav-pill {
+  position: relative;
+  border-width: 2px;
+}
+
+.site-nav .nav-pill:is([aria-current="page"], [aria-expanded="true"], :active) {
+  border-color: #fcfcf1;
+  background: #fcfcf1;
+  color: #1a1a1a;
+}
+
+/* The glow sits on a wrapper, so the stroke's mask doesn't cut it off and it fades with the stroke. */
+.nav-glow {
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  filter: url(#nav-glow);
+  pointer-events: none;
+}
+
+.nav-stroke {
+  position: absolute;
+  inset: 0;
+  padding: 2.5px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--nav-stroke-angle, 90deg), var(--brand-gradient));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0) border-box;
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.home { min-height: 100vh; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; overflow: clip; }
+
+/* A soft wash of the middle cards' colours behind the carousel.
+   Drawn small and scaled up, so the wide blur stays cheap while scrolling. */
+.ambient {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--frame-width) / 8);
+  aspect-ratio: var(--frame-ratio);
+  transform: translate(-50%, -50%) scale(9.6);
+  filter: blur(11px) saturate(1.7) brightness(.7);
+  opacity: .25;
+  pointer-events: none;
+}
+.ambient img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+/* The CSS glow above is only the fallback; homepage.js draws a dithered one. */
+.carousel[data-glow-canvas] .ambient { display: none; }
+.glow-canvas {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: 100vw;
+  height: 100vh;
+  height: 100lvh;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.carousel {
+  --frame-width: min(90vw, (100svh - 150px) * 16 / 9);
+  --frame-ratio: 16 / 9;
+  --corner: 10px;
+  position: relative;
+  isolation: isolate;
+}
+
+.carousel-window {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+  height: auto;
+  width: 100%;
+  padding-block: 1px;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+
+.slide {
+  position: absolute;
+  left: 50%;
+  top: 1px;
+  width: var(--frame-width);
+  aspect-ratio: var(--frame-ratio);
+  transform: translateX(-50%);
+  background: var(--surface);
+  border-radius: var(--corner);
+  overflow: hidden;
+  /* Cards behind fall out of focus, edges and all. A clip-path would sharpen the edges again. */
+  filter: blur(calc(var(--away, 0) * 6.75px));
+  cursor: grab;
+}
+
+.slide[data-offset="0"] { position: relative; top: 0; }
+.carousel[data-ready] .slide[data-offset="0"] { position: absolute; top: 1px; }
+.carousel[data-ready] .carousel-window::before {
+  content: "";
+  display: block;
+  width: var(--frame-width);
+  aspect-ratio: var(--frame-ratio);
+}
+
+.slide[data-offset="0"] { z-index: 3; }
+.slide[data-offset="-1"] { z-index: 2; transform: translateX(-100%) scale(.75); --depth: 1; --away: 1; }
+.slide[data-offset="1"] { z-index: 2; transform: translateX(0) scale(.75); --depth: 1; --away: 1; }
+
+/* Depth without shadows: a card blurs more the further it reaches under the middle one. */
+.depth { position: absolute; inset: 0; pointer-events: none; }
+.depth i {
+  --towards: to right;
+  position: absolute;
+  inset: 0;
+  opacity: var(--depth, 0);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  -webkit-mask-image: linear-gradient(var(--towards), transparent var(--from), #000 var(--to));
+  mask-image: linear-gradient(var(--towards), transparent var(--from), #000 var(--to));
+}
+.depth i:nth-child(1) { --blur: 2.25px; --from: -30%; --to: 20%; }
+.depth i:nth-child(2) { --blur: 6px; --from: 10%; --to: 40%; }
+.depth i:nth-child(3) { --blur: 15px; --from: 25%; --to: 55%; }
+.slide:is([data-side="right"], [data-offset="1"]:not([data-side])) .depth i { --towards: to left; }
+
+.slide[data-offset="2"] { visibility: hidden; }
+.slide img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.slide[data-project="dropbox"] img { transform: scale(1.7) translateY(-2%); }
+.carousel[data-dragging] .slide { cursor: grabbing; }
+.slide:focus-visible { outline-offset: -5px; }
+
+/* One screen tall; the tiles run sideways in rows placed by homepage.js. */
+.projects { height: 100vh; height: 100svh; padding: var(--header-clearance) 0 64px; }
+.project-grid {
+  position: relative;
+  height: 100%;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  cursor: grab;
+}
+.project-grid::-webkit-scrollbar { display: none; }
+.project-grid[data-loop] { overflow: hidden; touch-action: none; }
+.project-grid[data-dragging], .project-grid[data-dragging] .slide { cursor: grabbing; }
+.project-grid .slide {
+  position: absolute;
+  inset: 0 auto auto 0;
+  aspect-ratio: auto;
+  visibility: visible;
+  transform: none;
+  filter: none;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.project-grid .slide :is(img, video) { width: 100%; height: 100%; object-fit: cover; opacity: 1; pointer-events: none; }
+.project-grid .slide:focus-visible { outline-offset: -5px; }
+
+.about {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(20px, 5vw, 72px);
+  max-width: 1120px;
+  margin: auto;
+  padding: 90px max(var(--gutter), 3vw) 80px;
+}
+.about h1 { margin: 0; font-size: clamp(2rem, 5vw, 4rem); line-height: 1; letter-spacing: -.045em; }
+.about p { max-width: 35ch; }
+.social-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.social-links a { text-decoration: underline; text-underline-offset: .2em; }
+
+.player {
+  width: min(900px, calc(100% - 24px));
+  padding: 12px;
+  border: 1px solid var(--surface);
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--text);
+}
+.player::backdrop {
+  background: linear-gradient(transparent var(--header-clearance), rgb(0 0 0 / .73) calc(var(--header-clearance) + 22px));
+}
+.player-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.player h2 { font-size: 16px; margin: 0; }
+.player video { display: block; width: 100%; max-height: 72svh; aspect-ratio: 16 / 9; background: black; border-radius: 7px; }
+.player-link { display: inline-block; padding: 8px 0 2px; text-decoration: underline; }
+
+@media (min-width: 700px) {
+  .carousel {
+    --frame-width: min(64.5vw, (100svh - 150px) * 16 / 9);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-pill:hover { background: var(--surface); }
+}
+
+@media (max-width: 520px) {
+  :root {
+    --header-clearance: 64px;
+    --header-control-size: 44px;
+  }
+  .nav-pill { min-height: 44px; }
+  .about { padding-top: 64px; padding-bottom: 80px; grid-template-columns: 1fr; }
+  .slide[data-project="dropbox"] img { transform: scale(1.4) translateY(-2%); }
+}
+
+@media (max-width: 699px) and (max-height: 560px) {
+  .home { padding-block: 52px 64px; }
+}
+
+/* The Show all projects pill, and the search bar it turns into on the grid. */
+.finder { position: relative; display: grid; }
+.finder-link { width: 150px; transition: width .45s cubic-bezier(.32, .72, 0, 1); }
+.finder-label { display: block; overflow: hidden; }
+.finder-label span { display: block; transition: translate .45s cubic-bezier(.32, .72, 0, 1); }
+.finder-search { position: absolute; inset: 2px; margin: 0; overflow: hidden; border-radius: 999px; color: #1a1a1a; pointer-events: none; }
+.finder-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding-inline: 14px 8px;
+  translate: 0 110%;
+  transition: translate .45s cubic-bezier(.32, .72, 0, 1);
+  cursor: text;
+}
+.finder-field svg { flex: none; }
+.finder-field input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: 600 14px/1.2 Switzer, system-ui, sans-serif; }
+.finder-field input::placeholder { color: #1a1a1a; opacity: .6; }
+.finder:focus-within .finder-link { outline: 2px solid #63c0ff; outline-offset: 3px; }
+.searching .finder-link { width: var(--finder-width, 230px); pointer-events: none; }
+.searching .finder-label span { translate: 0 -110%; }
+.searching .finder-search { pointer-events: auto; }
+.searching .finder-field { translate: 0 0; }
+
+.finder-menu {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100vw - 20px);
+  padding: 8px;
+  border-radius: 24px;
+  background: var(--surface);
+  animation: finder-menu-in .25s cubic-bezier(.23, 1, .32, 1);
+}
+.finder-menu button { min-height: 32px; padding: 2px 14px; border: 1.5px solid rgb(252 252 241 / .3); border-radius: 999px; background: none; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.finder-menu button:hover { border-color: var(--text); }
+.finder-menu button[aria-pressed="true"] { border-color: var(--text); background: var(--text); color: var(--background); }
+@keyframes finder-menu-in { from { opacity: 0; transform: translateY(8px); } }
+
+.no-results { position: absolute; inset: 45% 0 auto; margin: 0; text-align: center; pointer-events: none; }
+/* Filtering runs in steps so tiles never overlap: shrink, move rows, then slide sideways. */
+.project-grid .slide[data-out] { scale: 0; opacity: 0; visibility: hidden; pointer-events: none; }
+.project-grid[data-filtering] .slide {
+  transition:
+    top .2s cubic-bezier(.65, 0, .35, 1) .2s,
+    translate .37s cubic-bezier(.65, 0, .25, 1) var(--slide-delay, .2s),
+    width .37s cubic-bezier(.65, 0, .25, 1) var(--slide-delay, .2s),
+    height .37s cubic-bezier(.65, 0, .25, 1) var(--slide-delay, .2s);
+}
+.project-grid[data-filtering] .slide[data-out] {
+  transition:
+    scale .2s cubic-bezier(.5, 0, .75, 0),
+    opacity .2s cubic-bezier(.5, 0, .75, 0),
+    visibility 0s .2s;
+}
+
+@media (max-width: 520px) {
+  .searching .finder-link { width: var(--finder-width, 180px); }
+  .finder-menu button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finder-link, .finder-label span, .finder-field, .project-grid[data-filtering] .slide, .project-grid[data-filtering] .slide[data-out] { transition: none; }
+  .finder-menu { animation: none; }
+}
+
+/* Hover colour only where there is a real pointer, so it doesn't stick after a tap. */
+@media (hover: hover) and (pointer: fine) {
+  .site-nav .nav-pill:hover { border-color: #fcfcf1; background: #fcfcf1; color: #1a1a1a; }
+}
+
+/* Fingers, on phones and tablets: bigger targets, and 16px text so iOS doesn't zoom into the search. */
+@media (pointer: coarse) {
+  .nav-pill, .finder-menu button { min-height: 44px; }
+  .social-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .finder-field input { font-size: 16px; }
+}
+
+/* Phones held sideways. */
+@media (max-height: 500px) {
+  .about { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding-block: 52px 68px; font-size: 14px; }
+  .about p { margin: 0 0 8px; }
+  .about h1 { font-size: 2rem; }
+  .social-links { margin-top: 4px; }
+  .player { padding: 8px; }
+  .player-bar { margin-bottom: 4px; }
+  .player video { max-height: calc(100svh - 130px); }
+  .player-link { padding: 4px 0 0; }
+}
+
+/* Film grain over the glow and the cards behind, to break up colour banding.
+   It sits under the middle card (z 1000) and over the side ones (z 900 and below). */
+.carousel::after {
+  content: "";
+  position: absolute;
+  z-index: 950;
+  top: 50%;
+  left: 50%;
+  width: 100vw;
+  height: 200svh;
+  translate: -50% -50%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2.5' intercept='-.75'/%3E%3CfeFuncG type='linear' slope='2.5' intercept='-.75'/%3E%3CfeFuncB type='linear' slope='2.5' intercept='-.75'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: .06;
+  pointer-events: none;
+}

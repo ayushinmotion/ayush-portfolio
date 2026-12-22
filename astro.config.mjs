@@ -52,6 +52,7 @@ function localMediaPlugin() {
 }
 
 export default defineConfig({
+  devToolbar: { enabled: false },
   site: 'https://www.mographman.com',
   output: 'static',
   trailingSlash: 'always',

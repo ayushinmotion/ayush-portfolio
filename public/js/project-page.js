@@ -641,22 +641,6 @@
     return nav
   }
 
-  function createChromeNav() {
-    var nav = document.createElement('nav')
-    var toggle = document.createElement('button')
-
-    nav.className = 'chrome-row-nav'
-
-    toggle.className = 'chrome-link theme-toggle js-theme-toggle'
-    toggle.type = 'button'
-    toggle.setAttribute('aria-label', 'Switch to dark mode')
-    toggle.innerHTML =
-      '<svg class="theme-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="nonzero" d="M12,22 C17.5228475,22 22,17.5228475 22,12 C22,6.4771525 17.5228475,2 12,2 C6.4771525,2 2,6.4771525 2,12 C2,17.5228475 6.4771525,22 12,22 Z M12,20.5 L12,3.5 C16.6944204,3.5 20.5,7.30557963 20.5,12 C20.5,16.6944204 16.6944204,20.5 12,20.5 Z"/></svg>'
-
-    nav.appendChild(toggle)
-    return nav
-  }
-
   function createProjectHeader() {
     var fragment = document.createDocumentFragment()
     var header = document.createElement('header')
@@ -678,7 +662,6 @@
       (project.role ? (project.year ? ' / ' : '') + project.role : '')
 
     titleRow.appendChild(title)
-    titleRow.appendChild(createChromeNav())
     header.appendChild(titleRow)
     if (project.shortDescription) appendText(header, 'project-short', project.shortDescription)
     header.appendChild(meta)

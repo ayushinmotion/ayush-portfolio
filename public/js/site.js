@@ -73,64 +73,6 @@
     setInterval(tick, 1000)
   }
 
-  /* ── Dark mode toggle (class on <html>, stored in localStorage) ── */
-  var root = document.documentElement
-  var toggles = document.querySelectorAll('.js-theme-toggle')
-  function syncToggles() {
-    var dark = root.classList.contains('dark')
-    toggles.forEach(function (btn) {
-      btn.setAttribute(
-        'aria-label',
-        dark ? 'Switch to light mode' : 'Switch to dark mode'
-      )
-      btn.setAttribute('title', dark ? 'Light mode' : 'Dark mode')
-    })
-  }
-  toggles.forEach(function (btn) {
-    btn.addEventListener('click', function (event) {
-      var nextDark = !root.classList.contains('dark')
-      var prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-      function commitTheme() {
-        root.classList.toggle('dark', nextDark)
-        root.style.colorScheme = nextDark ? 'dark' : 'light'
-        try {
-          localStorage.setItem('theme', nextDark ? 'dark' : 'light')
-        } catch (e) {}
-        syncToggles()
-      }
-
-      if (!document.startViewTransition || prefersReducedMotion) {
-        commitTheme()
-        return
-      }
-
-      var rect = event.currentTarget.getBoundingClientRect()
-      var x = rect.left + rect.width / 2
-      var y = rect.top + rect.height / 2
-      var radius = Math.ceil(
-        Math.hypot(
-          Math.max(x, window.innerWidth - x),
-          Math.max(y, window.innerHeight - y)
-        ) + 96
-      )
-      var rootStyle = root.style
-
-      rootStyle.setProperty('--theme-wipe-x', x + 'px')
-      rootStyle.setProperty('--theme-wipe-y', y + 'px')
-      rootStyle.setProperty('--theme-wipe-radius', radius + 'px')
-      root.classList.add('theme-wipe-active')
-
-      var transition = document.startViewTransition(commitTheme)
-      transition.finished.finally(function () {
-        root.classList.remove('theme-wipe-active')
-      })
-    })
-  })
-
-  root.style.colorScheme = root.classList.contains('dark') ? 'dark' : 'light'
-  syncToggles()
-
   /* ── shadcn.io-style copy buttons ── */
   var copyButtons = document.querySelectorAll('.js-copy-button, .js-copy-email')
   function copyWithFallback(value) {
