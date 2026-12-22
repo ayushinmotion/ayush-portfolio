@@ -36,7 +36,7 @@ Read this section first. The dated entries below are history, and later entries 
 ### Open items
 
 - Publish to mographman.com.
-- Delayed follow approved (2026-12-23). Grain and glows approved on screen (2026-12-23). Match cut, card opening and nudge not yet confirmed. Nothing from 2026-12-23 is committed.
+- Delayed follow approved (2026-12-23). Grain and glows approved on screen (2026-12-23). Match cut, card opening and nudge not yet confirmed. 2026-12-23 work is committed locally as `23ded07` on `revamp/design-pass-02`; not pushed or published. "Not committed" in the entries below is how things stood when written.
 - Endless scroll: approved by the user as matching the recording (2026-12-22); touch drag untested.
 - Try on a real phone, iPad and Safari; check scroll smoothness with the blur.
 - The logo animation does not play on tap.
