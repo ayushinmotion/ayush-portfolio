@@ -1,0 +1,57 @@
+@property --theme-wipe-current-radius {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+:root.theme-wipe-active::view-transition { pointer-events: none; }
+
+:root.theme-wipe-active::view-transition-old(root),
+:root.theme-wipe-active::view-transition-new(root) {
+  animation-duration: var(--theme-wipe-duration, 480ms);
+  animation-timing-function: var(--theme-wipe-easing, cubic-bezier(.23, 1, .32, 1));
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+
+:root.theme-wipe-active::view-transition-old(root) {
+  animation-name: theme-wipe-still;
+}
+
+:root.theme-wipe-active::view-transition-new(root) {
+  animation-name: theme-wipe-reveal;
+  --wipe-edge: var(--theme-wipe-feather, 128px);
+  --theme-wipe-mask: radial-gradient(
+    circle at var(--theme-wipe-x, 100vw) var(--theme-wipe-y, 0px),
+    #000 0 var(--theme-wipe-current-radius),
+    rgb(0 0 0 / var(--theme-wipe-inner-alpha, .8756)) calc(var(--theme-wipe-current-radius) + var(--wipe-edge) * .125),
+    rgb(0 0 0 / .72) calc(var(--theme-wipe-current-radius) + var(--wipe-edge) * .28125),
+    rgb(0 0 0 / .32) calc(var(--theme-wipe-current-radius) + var(--wipe-edge) * .640625),
+    rgb(0 0 0 / var(--theme-wipe-outer-alpha, .1113)) calc(var(--theme-wipe-current-radius) + var(--wipe-edge) * .875),
+    transparent calc(var(--theme-wipe-current-radius) + var(--wipe-edge))
+  );
+  -webkit-mask-image: var(--theme-wipe-mask);
+  mask-image: var(--theme-wipe-mask);
+}
+
+@keyframes theme-wipe-still {
+  from, to { opacity: 1; }
+}
+
+@keyframes theme-wipe-reveal {
+  from { --theme-wipe-current-radius: var(--theme-wipe-start, 0px); }
+  to { --theme-wipe-current-radius: var(--theme-wipe-radius, 1600px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root.theme-wipe-active::view-transition-old(root),
+  :root.theme-wipe-active::view-transition-new(root) {
+    animation-duration: 1ms;
+  }
+}
+
+html.theme-wipe-active *,
+html.theme-wipe-active *::before,
+html.theme-wipe-active *::after {
+  transition: none !important;
+}

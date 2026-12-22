@@ -126,6 +126,9 @@ export const PROJECTS = [
   {
     title: 'Showreel 2025',
     slug: 'showreel-2025',
+    categories: ['Showreel'],
+    // Left, middle and right colour of the cover, for the home page glow.
+    glow: ['#9daeb7', '#88a2b1', '#9fafb7'],
     shortDescription: 'A motion design reel collecting brand, type, and visual system work.',
     role: 'Motion Design, Art Direction',
     year: '2025',
@@ -161,6 +164,9 @@ export const PROJECTS = [
   {
     title: 'Animated Reels',
     slug: 'animated-reels',
+    categories: ['Animated videos'],
+    // Left, middle and right colour of the cover, for the home page glow.
+    glow: ['#df47b5', '#e047b5', '#e147b4'],
     shortDescription: 'Instagram reel animations for rightbrainedhuman.',
     role: 'Motion Design, Editing',
     year: '2022-2023',
@@ -301,6 +307,9 @@ export const PROJECTS = [
   {
     title: 'Dropbox',
     slug: 'dropbox',
+    categories: ['Animated videos'],
+    // Left, middle and right colour of the cover, for the home page glow.
+    glow: ['#0b0809', '#170f0c', '#0c0909'],
     shortDescription: 'Motion graphics for a live Dropbox keynote on craft and quality.',
     role: 'Motion Design',
     year: '2024',
@@ -375,6 +384,9 @@ export const PROJECTS = [
   {
     title: 'Cred',
     slug: 'cred',
+    categories: ['Motion branding'],
+    // Left, middle and right colour of the cover, for the home page glow.
+    glow: ['#111414', '#131716', '#141615'],
     shortDescription: 'Motion branding animations for cred.',
     role: 'Motion Design',
     year: '2025',
@@ -422,6 +434,9 @@ export const PROJECTS = [
   {
     title: 'Space',
     slug: 'space',
+    categories: ['Animated videos'],
+    // Left, middle and right colour of the cover, for the home page glow.
+    glow: ['#ffffff', '#fefefe', '#ffffff'],
     shortDescription: 'Promotional animation for Into Space, a Web3 prediction marketplace.',
     role: 'Motion Design, Storyboarding',
     year: '2025',
@@ -471,6 +486,9 @@ export const PROJECTS = [
   {
     title: 'Logo Animations',
     slug: 'logo-animations',
+    categories: ['Logo animation'],
+    // Left, middle and right colour of the cover, for the home page glow.
+    glow: ['#fffeff', '#fbfbfe', '#ffffff'],
     shortDescription: 'Logo reveals, motion marks, and identity loops across brands and startups.',
     role: 'Motion Design',
     year: '2020-2025',
@@ -528,6 +546,9 @@ export const PROJECTS = [
   {
     title: 'Exploration',
     slug: 'exploration',
+    categories: ['Animated videos'],
+    // Left, middle and right colour of the cover, for the home page glow.
+    glow: ['#cee2d6', '#cde2d8', '#cfe1d6'],
     shortDescription: 'Personal motion studies across type, loops, and visual experiments.',
     role: 'Motion Design',
     year: '2023-2025',
@@ -571,6 +592,9 @@ export const PROJECTS = [
   {
     title: 'Berger Paints',
     slug: 'berger-paints',
+    categories: ['Motion branding'],
+    // Left, middle and right colour of the cover, for the home page glow.
+    glow: ['#ffffff', '#fefefe', '#ffffff'],
     shortDescription:
       'Visual identity redesign for Berger Paints — modernizing the brand while holding onto its heritage of quality and reliability.',
     role: 'Visual Identity, Motion and 3D Animation',

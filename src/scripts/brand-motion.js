@@ -1,0 +1,397 @@
+const brand = document.querySelector('.brand')
+const art = brand.querySelector('.brand-art')
+const idle = brand.querySelector('.brand-idle')
+const canvas = brand.querySelector('.brand-motion')
+const wordmark = brand.querySelector('.brand-wordmark')
+const [leftLetter, centerLetter, rightLetter] = wordmark.querySelectorAll('[data-letter]')
+const drawing = canvas.getContext('2d')
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+
+// Playback time in milliseconds mapped to frames in the reference.
+const settledFrame = 68
+const revealEnd = 1230
+const revealTiming = [[0, 18], [150, 26], [900, 57], [revealEnd, settledFrame]]
+const ringThickness = 17.4783
+const discWidth = 204
+const capsuleWidth = 508
+
+// Frame, outer width, outer height, and cutout amount in SVG units.
+const contour = [
+  [0, discWidth, discWidth, 0], [18, discWidth, discWidth, 0], [20, 224, 166, 0],
+  [22, 322, 82, 0], [24, 370, 28, 0], [25, 426, 20, 0],
+  [26, 444, 86, 1], [28, 444, 152, 1], [30, 444, 184, 1],
+  [32, 444, 204, 1], [34, 444, 214, 1], [38, 444, 220, 1],
+  [55, 444, 220, 1], [57, 462, 220, 1], [58, 486, 220, 1],
+  [60, 502, 220, 1], [64, capsuleWidth, 220, 1],
+]
+
+// The opening stretches gradually, then loses most of its motion on the first rebound.
+const capsuleFlex = [[0, 0], [24, 0], [30, 15], [32, 11.5], [35, 1.8], [38, -.65], [41, .065], [44, 0]]
+
+// Frame, vertical offset in SVG units, and scale shared by the ring and artwork.
+const capsuleBounce = [
+  [0, 0, 1], [24, 0, 1], [30, -8, 1.024], [32, -6.1, 1.0184],
+  [35, -.95, 1.0028], [38, .42, .99935], [41, -.03, 1.0001], [44, 0, 1],
+]
+
+// The reveal opens on seven symbols and drops one at a time until three are left.
+const symbolCount = 7
+// Symbols leave in this order, so the two ends and the middle remain to become MGM.
+const dropOrder = [1, 5, 2, 4]
+const dropFrames = [36, 40.5, 45, 49.5]
+const dropLength = 4
+// Centre-to-centre spacing with three and with seven symbols, in SVG units.
+const tightSpacing = 96
+const wideSpacing = 140
+// Extra capsule width for each symbol beyond three; seven makes it 1200 wide.
+const widthPerSymbol = 189
+// How long each scrambled arrangement holds, and when the symbols lock in.
+const scrambleStep = 3
+const lockFrame = 53.5
+
+// Frame, spread towards the centre, and scale for the outer and middle survivors.
+const gather = [[0, 1], [55, 1], [56, .79], [57, .3], [58, .3]]
+const outerExit = [[0, 1, 1], [57, 1, 1], [58, .8, 0]]
+const middleExit = [[0, 1, 1], [55, 1, 1], [56, .74, 1], [57, .4, 0]]
+
+// Matching cubic paths for the upper-right quarter of each reference silhouette.
+// Reflecting them keeps the tips rounded and both axes symmetric during the morph.
+const hourglassEdge = [
+  [0, -41.6],
+  [9.8, -41.6], [19.8, -41.6], [29.6, -41.6],
+  [35.7, -41.6], [36.1, -38.2], [32.6, -34.5],
+  [26.5, -27.8], [17.3, -18], [10.9, -10.4],
+  [7.7, -6.8], [6, -4], [6, 0],
+]
+const diamondEdge = [
+  [0, -39.6],
+  [2.55, -39.6], [4.99, -38.6], [6.8, -36.8],
+  [7.93, -35.67], [9.07, -34.53], [10.2, -33.4],
+  [19.07, -24.53], [27.93, -15.67], [36.8, -6.8],
+  [38.6, -4.99], [39.6, -2.55], [39.6, 0],
+]
+
+// Frame, opacity, outward offset of the Ms, and scale of the G.
+const lettering = [
+  [0, 0, 0, 1], [57, 0, 14, 1.135], [58, 1, 14, 1.135],
+  [59, 1, 10, 1.10], [60, 1, 7, 1.075], [61, 1, 5, 1.05],
+  [62, 1, 4, 1.025], [64, 1, 2, 1.025], [66, 1, 1, 1],
+  [settledFrame, 1, 0, 1],
+]
+
+const clamp = value => Math.min(1, Math.max(0, value))
+const mix = (from, to, fraction) => from + (to - from) * fraction
+const smooth = fraction => fraction * fraction * (3 - 2 * fraction)
+const easeOut = fraction => 1 - (1 - fraction) ** 3
+
+function sample(keys, frame, ease) {
+  const index = keys.findIndex(key => key[0] > frame)
+  if (index < 0) return keys.at(-1).slice(1)
+  const [start, ...from] = keys[index - 1]
+  const [end, ...to] = keys[index]
+  const progress = (frame - start) / (end - start)
+  const fraction = ease ? ease(progress) : progress
+  return from.map((value, property) => mix(value, to[property], fraction))
+}
+
+// Repeatable noise, so a frame looks the same however often it is painted.
+function noise(step, salt) {
+  const value = Math.sin(step * 127.1 + salt * 311.7 + scrambleSeed) * 43758.5453
+  return value - Math.floor(value)
+}
+
+function symbolsAt(frame) {
+  const presence = Array.from({ length: symbolCount }, (_, index) => {
+    const order = dropOrder.indexOf(index)
+    return order < 0 ? 1 : 1 - smooth(clamp((frame - dropFrames[order]) / dropLength))
+  })
+  const count = presence.reduce((total, value) => total + value, 0)
+  const spacing = mix(tightSpacing, wideSpacing, (count - 3) / (symbolCount - 3))
+  const [pull] = sample(gather, frame)
+
+  // One diamond, sometimes two, jumps between the remaining hourglasses.
+  const step = Math.floor(frame / scrambleStep)
+  const present = presence.flatMap((value, index) => value > .5 ? [index] : [])
+  const pick = salt => present[Math.floor(noise(step, salt) * present.length)]
+  const diamonds = frame < lockFrame
+    ? [pick(1), noise(step, 2) > .55 ? pick(3) : -1]
+    : [(symbolCount - 1) / 2]
+
+  let before = 0
+  const symbols = presence.map((value, index) => {
+    const middle = index === (symbolCount - 1) / 2
+    const [exitScale, exitOpacity] = sample(middle ? middleExit : outerExit, frame)
+    // Symbols pop in from the middle outwards as the capsule opens.
+    const arrival = clamp((frame - 27 - Math.abs(index - (symbolCount - 1) / 2) * .7) / 2)
+    const x = spacing * (before + value / 2 - count / 2) * pull
+    before += value
+    return [
+      diamonds.includes(index) ? 1 : 0,
+      mix(.62, 1, arrival) * value * exitScale,
+      (arrival > 0 ? 1 : 0) * value * exitOpacity,
+      x,
+    ]
+  })
+  const spread = (count - 3) * widthPerSymbol * smooth(clamp((frame - 22) / 8))
+  return { symbols, spread }
+}
+
+function poseAt(frame) {
+  const { symbols, spread } = symbolsAt(frame)
+  const [width, height, cutout] = sample(contour, frame)
+  const [flex] = sample(capsuleFlex, frame, smooth)
+  return {
+    contour: [width + flex + spread, height - flex * .35, cutout],
+    capsule: sample(capsuleBounce, frame, smooth),
+    symbols,
+    lettering: sample(lettering, frame),
+  }
+}
+
+let scrambleSeed = 0
+const idlePose = poseAt(0)
+const staticLogo = poseAt(settledFrame)
+const styles = getComputedStyle(brand)
+const palette = ['teal', 'white', 'red', 'yellow', 'teal']
+  .map(color => styles.getPropertyValue('--brand-' + color).trim())
+const stops = [0, .25, 181.731 / 360, 271.731 / 360, 1]
+let hover = false
+let focus = false
+let mode = 'idle'
+let pose = idlePose
+let playhead = 0
+let transition
+let rotor
+let animation = 0
+let lastFrame = 0
+let paintedLettering
+let paintedArtTransform
+
+function blend(from, to, fraction) {
+  const values = (start, end) => start.map((value, index) => mix(value, end[index], fraction))
+  return {
+    contour: values(from.contour, to.contour),
+    capsule: values(from.capsule, to.capsule),
+    // Symbols change size, never opacity, so none of them turns grey between poses.
+    symbols: from.symbols.map((symbol, index) => {
+      const target = to.symbols[index]
+      const [diamond, , , x] = values(symbol, target)
+      const size = mix(symbol[2] > 0 ? symbol[1] : 0, target[2] > 0 ? target[1] : 0, fraction)
+      return [diamond, size, symbol[2] > 0 || target[2] > 0 ? 1 : 0, x]
+    }),
+    lettering: values(from.lettering, to.lettering),
+  }
+}
+
+// On the way out the symbols shrink with the dark opening, so none lands on the gradient.
+function tuckIn(symbols, fromContour, contour) {
+  const opening = ([width, , cutout]) => Math.max(0, width - 2 * ringThickness) * cutout
+  const before = opening(fromContour)
+  const size = before > 0 ? clamp(opening(contour) / before) : 0
+  return symbols.map(([diamond, scale, opacity, x]) => [diamond, scale * size, opacity > 0 ? 1 : 0, x * size])
+}
+
+function traceQuarter(points, xSign, ySign, reverse) {
+  const end = points.length - 1
+  const direction = reverse ? -1 : 1
+  for (let step = 0; step < end; step += 3) {
+    const start = reverse ? end - step : step
+    const [x1, y1] = points[start + direction]
+    const [x2, y2] = points[start + 2 * direction]
+    const [x, y] = points[start + 3 * direction]
+    drawing.bezierCurveTo(x1 * xSign, y1 * ySign, x2 * xSign, y2 * ySign, x * xSign, y * ySign)
+  }
+}
+
+function drawSymbol([diamond, scale, opacity, x], fill) {
+  if (opacity <= 0 || scale <= 0) return
+  const points = hourglassEdge.map(([x, y], index) => [
+    mix(x, diamondEdge[index][0], diamond), mix(y, diamondEdge[index][1], diamond),
+  ])
+
+  drawing.save()
+  drawing.translate(x, 0)
+  drawing.scale(scale, scale)
+  drawing.globalAlpha = opacity
+  drawing.fillStyle = fill
+  drawing.beginPath()
+  drawing.moveTo(...points[0])
+  traceQuarter(points, 1, 1, false)
+  traceQuarter(points, 1, -1, true)
+  traceQuarter(points, -1, -1, false)
+  traceQuarter(points, -1, 1, true)
+  drawing.closePath()
+  drawing.fill()
+  drawing.restore()
+}
+
+function spinAngle() {
+  return (rotor?.effect.getComputedTiming().progress ?? 0) * -2 * Math.PI
+}
+
+function paint(current) {
+  const [width, height, cutout] = current.contour
+  const inset = Math.min(ringThickness, height / 2)
+  const holeWidth = (width - 2 * inset) * cutout
+  const holeHeight = (height - 2 * inset) * cutout
+  drawing.clearRect(0, 0, canvas.width, canvas.height)
+  drawing.save()
+  drawing.translate(canvas.width / 2, canvas.height / 2)
+  drawing.beginPath()
+  drawing.roundRect(-width / 2, -height / 2, width, height, height / 2)
+  if (holeHeight > 0 && holeWidth > 0) {
+    drawing.roundRect(-holeWidth / 2, -holeHeight / 2, holeWidth, holeHeight, holeHeight / 2)
+  }
+  drawing.save()
+  drawing.clip('evenodd')
+  drawing.scale(width / height, 1)
+  const gradient = drawing.createConicGradient(spinAngle() - Math.PI / 2, 0, 0)
+  stops.forEach((stop, index) => gradient.addColorStop(stop, palette[index]))
+  drawing.fillStyle = gradient
+  drawing.fillRect(-height / 2, -height / 2, height, height)
+  drawing.restore()
+
+  const fill = '#f4f4ff'
+  current.symbols.forEach(symbol => drawSymbol(symbol, fill))
+  drawing.restore()
+  const [offset, scale] = current.capsule
+  // Move the art with the contour so both opening and interrupted return share the same anchor.
+  const top = -50 + 100 * offset / canvas.height
+  const transform = 'translate(-50%, ' + top + '%) scale(' + scale + ')'
+  if (paintedArtTransform !== transform) {
+    art.style.transform = transform
+    paintedArtTransform = transform
+  }
+  if (paintedLettering !== current.lettering) {
+    const [opacity, spread, centerScale] = current.lettering
+    wordmark.style.opacity = opacity
+    leftLetter.setAttribute('transform', 'translate(' + -spread + ' 0)')
+    centerLetter.setAttribute('transform', 'translate(538.5 539) scale(' + centerScale + ') translate(-538.5 -539)')
+    rightLetter.setAttribute('transform', 'translate(' + spread + ' 0)')
+    paintedLettering = current.lettering
+  }
+}
+
+function stop() {
+  cancelAnimationFrame(animation)
+  animation = 0
+  lastFrame = 0
+}
+
+function showIdle() {
+  mode = 'idle'
+  pose = idlePose
+  transition = undefined
+  brand.removeAttribute('data-playing')
+  art.style.removeProperty('transform')
+  wordmark.style.opacity = 0
+  paintedArtTransform = undefined
+  paintedLettering = undefined
+  stop()
+}
+
+function schedule() {
+  if (!animation && !document.hidden) animation = requestAnimationFrame(tick)
+}
+
+function tick(now) {
+  animation = 0
+  if (mode === 'hold') {
+    paint(staticLogo)
+    schedule()
+    return
+  }
+
+  const elapsed = lastFrame ? Math.max(0, now - lastFrame) : 0
+  lastFrame = now
+
+  if (mode === 'reveal') playhead = Math.min(playhead + elapsed, revealEnd)
+  const target = mode === 'reveal' ? poseAt(sample(revealTiming, playhead)[0]) : idlePose
+  if (transition) {
+    transition.elapsed += elapsed
+    const progress = Math.min(transition.elapsed / transition.duration, 1)
+    const fraction = mode === 'return' ? easeOut(progress) : smooth(progress)
+    pose = blend(transition.from, target, fraction)
+    if (mode === 'return') {
+      pose.symbols = tuckIn(transition.from.symbols, transition.from.contour, pose.contour)
+    }
+    if (fraction === 1) transition = undefined
+  } else {
+    pose = target
+  }
+
+  if (mode === 'return' && !transition) {
+    showIdle()
+    return
+  }
+
+  paint(pose)
+  if (mode === 'reveal' && playhead === revealEnd) {
+    mode = 'hold'
+    lastFrame = 0
+  }
+  schedule()
+}
+
+function update() {
+  const reveal = hover || focus
+  if (reducedMotion.matches) {
+    stop()
+    if (reveal) {
+      mode = 'hold'
+      pose = staticLogo
+      rotor = undefined
+      paint(pose)
+      brand.setAttribute('data-playing', '')
+    } else {
+      showIdle()
+    }
+    return
+  }
+
+  const next = reveal ? 'reveal' : 'return'
+  if (reveal && mode === 'hold') {
+    rotor = idle.getAnimations()[0]
+    schedule()
+    return
+  }
+  if (mode === next || (!reveal && mode === 'idle')) return
+  const fromIdle = mode === 'idle'
+  if (reveal) {
+    playhead = 0
+    // A new scramble on every reveal.
+    scrambleSeed = Math.random() * 1000
+  }
+  mode = next
+  rotor = idle.getAnimations()[0]
+  transition = fromIdle ? undefined : { from: pose, elapsed: 0, duration: reveal ? 150 : 200 }
+  lastFrame = performance.now()
+  paint(pose)
+  brand.setAttribute('data-playing', '')
+  schedule()
+}
+
+if (typeof drawing?.createConicGradient === 'function' && typeof drawing.roundRect === 'function') {
+  brand.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'touch') return
+    hover = true
+    update()
+  })
+  brand.addEventListener('pointerleave', () => {
+    hover = false
+    update()
+  })
+  brand.addEventListener('focus', () => {
+    focus = brand.matches(':focus-visible')
+    update()
+  })
+  brand.addEventListener('blur', () => {
+    focus = false
+    update()
+  })
+  reducedMotion.addEventListener('change', update)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop()
+    else if (mode !== 'idle' && !reducedMotion.matches) schedule()
+  })
+}
