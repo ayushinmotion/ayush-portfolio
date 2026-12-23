@@ -391,7 +391,10 @@ const copyTiles = originalTiles.map(tile => {
 });
 const projectTiles = [...originalTiles, ...copyTiles];
 // Copies only show in the endless view of all projects.
-for (const copy of copyTiles) copy.filteredOut = reduceMotion.matches;
+for (const copy of copyTiles) {
+  copy.filteredOut = reduceMotion.matches;
+  copy.toggleAttribute('data-out', copy.filteredOut);
+}
 let visibleView;
 
 const grid = projectsView.querySelector('.project-grid');
@@ -611,6 +614,8 @@ window.addEventListener('wheel', event => {
 window.addEventListener('keydown', event => {
   if (projectsView.hidden || event.altKey || event.ctrlKey || event.metaKey || event.target.closest?.('input')) return;
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  // The open showreel uses the arrows to seek.
+  if (document.querySelector('dialog[open]')) return;
   event.preventDefault();
   const distance = (event.key === 'ArrowLeft' ? -.6 : .6) * grid.clientWidth;
   if (isLooping()) moveLoop(loopTo + distance);

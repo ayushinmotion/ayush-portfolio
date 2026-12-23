@@ -688,3 +688,13 @@ Standing requirement from now on: everything must work on desktop, tablet and ph
 
 - Committed (`23ded07`, `c0c86d3`, `e766eb1` and this log update) and pushed to `revamp/design-pass-02`. Not merged or published. Details and verification are in the entries above.
 
+## 2026-12-23 · Code review fixes
+
+### Show all projects
+
+- With reduced motion on, the duplicate tiles for endless scroll no longer pile up at the top left of the grid; they start hidden (`data-out`).
+- With the showreel open over the grid, the left and right arrow keys are left to the video instead of scrolling the grid behind it.
+
+### Verification and release
+
+- Checked at 1280x720, 820x1180 and 390x844, with and without simulated reduced motion: copies hidden only with reduced motion, all 8 projects visible, arrows not intercepted while the showreel is open and still moving the grid after it closes. Production build passed. Key presses were scripted; seeking by hand, real devices and Safari not tried. Committed and pushed to `revamp/design-pass-02`; not merged or published.
