@@ -12,7 +12,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "media:light": "node scripts/make-light-media.mjs",
-    "media:upload": "node scripts/upload-new-media.mjs"
+    "media:upload": "astro build && node scripts/upload-new-media.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.3",

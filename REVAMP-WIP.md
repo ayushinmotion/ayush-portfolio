@@ -45,7 +45,7 @@ Read this section first. The dated entries below are history, and later entries 
 - Reel player (user): every reel plays by itself, silent and looping. Play/pause, a position bar and a sound button sit on the video; clicking the video also plays or pauses. Sound only comes on from its button, one reel at a time, and goes off when the reel leaves the screen.
 - Play (`#play`): a wall of 42 clips, Showreel 2025 first, then the 41 in `src/data/play.js`. Horizontal scroll only (user asked), with the grid's row sizes, speeds, easing and endless wrap (`layoutWall()`, `applyWall()`; shared `rowSizes()`, `glideTowards()`).
 - **Media quality (user, 2026-12-25): as good as the originals, no visible loss.** Pictures are always the original. A video's light copy (`videos/light/`, `data-small`) plays only where it has a pixel for every pixel of the screen (`lightEnough()`), and only exists if it is lighter than the original. GIFs play as silent videos (`isGif()` in `src/data/media.js`), so the 22 Dropbox ones stop off screen.
-- **After adding or changing a video or GIF: `npm run media:light`, then `npm run media:upload`.** The first (`scripts/make-light-media.mjs`) needs ffmpeg and `MEDIA_COPY="F:/mographman webiste revamp/ayush-portfolio-media"` for files that are only online, and lists what it made in `src/data/light-media.json`, which goes into git. The second (`scripts/upload-new-media.mjs`, `--check` to only compare) adds what R2 lacks and never replaces or deletes anything. A changed file needs a new name.
+- **After adding or changing a video or GIF: `npm run media:light`, then `npm run media:upload`.** The first (`scripts/make-light-media.mjs`) needs ffmpeg and `MEDIA_COPY="F:/mographman webiste revamp/ayush-portfolio-media"` for files that are only online, and lists what it made in `src/data/light-media.json`, which goes into git. The second (`scripts/upload-new-media.mjs`, `--check` to only compare) builds the site and adds the files its pages use and R2 lacks; it never replaces or deletes anything. A changed file needs a new name.
 - Loading: a few videos at a time (4, on touch screens 2), those on screen first (`queueVideo()`). A project's stills load as they come near.
 - Frame rate: Chrome draws the whole page at 30 frames a second while all videos on screen are slower than that. `keepPace()` plays a 2px, nearly transparent 120 fps clip (`public/brand/pace.mp4`) that prevents it. Do not remove it: Play drops from 59 to 30.
 - Videos that fail or lose their connection load themselves again (`reviveVideo()`: six tries over about 30s, then when back online or, on Play, when the clip next comes near); a missing light copy falls back to the original. At most about 30 clips stay loaded, 16 on touch screens (`releaseClips()`), because phones limit open videos per page. The local server answers range requests, which looping needs; do not remove that (`localMediaPlugin()` in `astro.config.mjs`).
@@ -65,7 +65,8 @@ Read this section first. The dated entries below are history, and later entries 
 
 ### Open items
 
-- **R2 is waiting for the right Cloudflare account.** On 2026-12-25 the user signed in with two of their accounts (ayushsharma00765 and themographman); both have R2 turned off, so neither holds the bucket `ayush-portfolio-media` (address in `PUBLIC_MEDIA_URL`). Do not turn R2 on or make a bucket there unless the user decides to move the media. Once signed in to the account that owns it (`npx wrangler login`; check with `npx wrangler r2 bucket list`): `npm run media:upload`: 566 files are only on this computer. Until then they are missing on any online build, previews included.
+- R2 is up to date (2026-12-25): all 575 files the new site uses are online. The bucket `ayush-portfolio-media` belongs to the user's ayushinmotion Cloudflare account (not ayushsharma00765 or themographman). 649 files, 410 MB; the free plan has 10 GB, 1 million writes and 10 million reads a month, and **must not be exceeded** (user).
+- **No duplicates or leftovers in R2** (user, 2026-12-25). 31 files (10.5 MB) are used by neither the live nor the new site; waiting for the user's yes to delete them, copies are in `ayush-portfolio-media/`. 43 more (30.6 MB) are used only by the live site: remove them after the new site is published, not before.
 - Not yet confirmed by the user: the down-scrolling project page, its upright move, the 16:9 thumbnails.
 - Sharper artwork wanted from the user: the Livsain cover (only an 808 x 632 copy was found, so it is a little soft) and the MPL logo animation (made from the Behance GIF).
 - Filling the other projects from Behance: the user directs each one. Done: Animated reels, Showreel 2025, Dropbox, Space, Karan showreel, Berger Paints, Adrush, Livsain, Trisecure, M11 Studio and Karan showreel (the last six in full, in Behance's order). None waiting. All listed on https://www.behance.net/themographman.
@@ -1375,3 +1376,14 @@ All six moves take 1.7s, with a match cut and a short blur at top speed. With re
 - All 11 linked projects scrolled end to end at 1440 x 900, 820 x 1180 and 390 x 844: every video plays, every picture loads, no errors, no sideways overflow. Views changed back and forth. Going past a light copy's size swaps in the original at the same moment.
 - Production build passes. Not tried on a real device, in Safari or in Firefox.
 - Pushed to `revamp/design-pass-02`, not published. Files from before: `F:\mographman webiste revamp\backups\before-light-media-2026-12-25\`.
+
+## 2026-12-25 · Media online
+
+### Every page
+
+- 491 new files uploaded to R2, nothing replaced or deleted. 75 local files that no page uses were left out. No two files online have the same content.
+- The `r2.dev` address answered "429 too many requests" when many files were asked for at once, so it does turn visitors away under load. A domain of the user's own is needed before publishing (Open items).
+
+### Verification and release
+
+- Every file used by the new site and by the live site was asked for one by one: all are there. mographman.com unchanged.

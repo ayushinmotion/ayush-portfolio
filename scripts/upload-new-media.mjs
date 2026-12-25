@@ -1,4 +1,6 @@
-// Brings R2 up to date with videos/ and images/ by adding what is missing there: `npm run media:upload`.
+// Adds to R2 the media that the new site uses and R2 lacks: `npm run media:upload`, which builds the site
+// first, as the pages in dist/ say what is used. Files here that no page uses are not uploaded (user, no
+// duplicates or leftovers).
 // Nothing online is ever replaced or deleted, as the live site may be using it. A file that is online
 // in another size is only listed; give the new one a new name (browsers also keep files for a year).
 // Needs `npx wrangler login` once. `--check` only compares.
@@ -16,23 +18,38 @@ const base = (process.env.PUBLIC_MEDIA_URL || /^PUBLIC_MEDIA_URL=["']?([^"'\r\n]
 if (!base) throw new Error('PUBLIC_MEDIA_URL is not set')
 const types = { mp4: 'video/mp4', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' }
 
-const files = ['videos', 'images'].flatMap(folder => fs.readdirSync(folder, { recursive: true, withFileTypes: true })
-  .filter(entry => entry.isFile() && types[path.extname(entry.name).slice(1).toLowerCase()] && !/^\._|\.part\./.test(entry.name))
-  .map(entry => path.join(entry.parentPath, entry.name).replaceAll('\\', '/')))
+const pages = fs.readdirSync('dist', { recursive: true }).filter(file => file.endsWith('.html')).map(file => fs.readFileSync(path.join('dist', file), 'utf8')).join('\n')
+const used = new Set([...pages.matchAll(/"(?:https?:\/\/[^/"]+)?\/((?:videos|images)\/[^"?]+)"/g)].map(([, key]) => decodeURI(key)))
+const files = [...used].filter(key => fs.existsSync(key))
 
 async function each(list, workers, work) {
   const queue = [...list]
   await Promise.all(Array.from({ length: workers }, async () => { while (queue.length) await work(queue.shift()) }))
 }
 
+// The public address turns away quick callers for a while (429), which says nothing about the file.
+async function look(key) {
+  for (let wait = 1000; ; wait *= 2) {
+    const reply = await fetch(`${base}/${encodeURI(key)}`, { method: 'HEAD' }).catch(() => ({ status: 0 }))
+    if (reply.ok || reply.status === 404) return reply
+    if (wait > 32000) throw new Error(`${reply.status} for ${key}`)
+    await new Promise(done => setTimeout(done, wait + Math.random() * 500))
+  }
+}
+
 const missing = [], different = []
-await each(files, 16, async key => {
-  const reply = await fetch(`${base}/${encodeURI(key)}`, { method: 'HEAD' })
+await each(files, 6, async key => {
+  const reply = await look(key)
   if (reply.status === 404) missing.push(key)
-  else if (!reply.ok) throw new Error(`${reply.status} for ${key}`)
   else if (+reply.headers.get('content-length') !== fs.statSync(key).size) different.push(key)
 })
-console.log(`${files.length} files here, ${missing.length} not online yet, ${different.length} online in another size (left alone)`)
+// Used, but not in this folder: it has to be online already.
+const lost = []
+await each([...used].filter(key => !fs.existsSync(key)), 6, async key => {
+  if (!(await look(key)).ok) lost.push(key)
+})
+for (const key of lost) console.log('  nowhere to be found:', key)
+console.log(`${used.size} files used by the site, ${files.length} of them here, ${missing.length} not online yet, ${different.length} online in another size (left alone)`)
 for (const key of different) console.log('  differs:', key)
 if (process.argv.includes('--check') || !missing.length) process.exit()
 
