@@ -65,8 +65,8 @@ Read this section first. The dated entries below are history, and later entries 
 
 ### Open items
 
-- R2 is up to date (2026-12-25): all 575 files the new site uses are online. The bucket `ayush-portfolio-media` belongs to the user's ayushinmotion Cloudflare account (not ayushsharma00765 or themographman). 649 files, 410 MB; the free plan has 10 GB, 1 million writes and 10 million reads a month, and **must not be exceeded** (user).
-- **No duplicates or leftovers in R2** (user, 2026-12-25). 31 files (10.5 MB) are used by neither the live nor the new site; waiting for the user's yes to delete them, copies are in `ayush-portfolio-media/`. 43 more (30.6 MB) are used only by the live site: remove them after the new site is published, not before.
+- R2 is up to date (2026-12-25): all 575 files the new site uses are online. The bucket `ayush-portfolio-media` belongs to the user's ayushinmotion Cloudflare account (not ayushsharma00765 or themographman). 618 files, 399 MB; the free plan has 10 GB, 1 million writes and 10 million reads a month, and **must not be exceeded** (user).
+- **No duplicates or leftovers in R2** (user, 2026-12-25). Everything there is used by the live or the new site. 43 files (30.6 MB) are used only by the live site: remove them after the new site is published, not before, and ask first.
 - Not yet confirmed by the user: the down-scrolling project page, its upright move, the 16:9 thumbnails.
 - Sharper artwork wanted from the user: the Livsain cover (only an 808 x 632 copy was found, so it is a little soft) and the MPL logo animation (made from the Behance GIF).
 - Filling the other projects from Behance: the user directs each one. Done: Animated reels, Showreel 2025, Dropbox, Space, Karan showreel, Berger Paints, Adrush, Livsain, Trisecure, M11 Studio and Karan showreel (the last six in full, in Behance's order). None waiting. All listed on https://www.behance.net/themographman.
@@ -1387,3 +1387,57 @@ All six moves take 1.7s, with a match cut and a short blur at top speed. With re
 ### Verification and release
 
 - Every file used by the new site and by the live site was asked for one by one: all are there. mographman.com unchanged.
+
+## 2026-12-25 · R2 leftovers removed
+
+### Every page
+
+- 31 files that neither the live nor the new site uses were deleted from R2 (user said yes to the list). Checked just before: no mention in either site, and an identical copy of each on this computer, in `F:\mographman webiste revamp\ayush-portfolio-media\` (`images/animated-reels/cover-1920.webp` is in this folder's `images/`).
+- Used only by the live site, to remove after publishing:
+  - `images/dropbox/posting-gifs/11.gif`
+  - `images/dropbox/posting-gifs/12.gif`
+  - `images/dropbox/posting-gifs/13.gif`
+  - `images/dropbox/posting-gifs/15.gif`
+  - `images/dropbox/posting-gifs/16.gif`
+  - `images/dropbox/posting-gifs/17.gif`
+  - `images/dropbox/posting-gifs/18.gif`
+  - `images/dropbox/posting-gifs/19.gif`
+  - `images/dropbox/posting-gifs/20.gif`
+  - `images/dropbox/posting-gifs/21.gif`
+  - `images/dropbox/posting-gifs/22.gif`
+  - `images/dropbox/posting-gifs/23.gif`
+  - `images/dropbox/posting-gifs/24.gif`
+  - `images/dropbox/posting-gifs/25.gif`
+  - `images/dropbox/posting-gifs/26.gif`
+  - `images/dropbox/posting-gifs/27.gif`
+  - `images/dropbox/posting-gifs/3.gif`
+  - `images/dropbox/posting-gifs/5.gif`
+  - `images/dropbox/posting-gifs/6.gif`
+  - `images/dropbox/posting-gifs/7.gif`
+  - `images/dropbox/posting-gifs/8.gif`
+  - `images/dropbox/posting-gifs/9.gif`
+  - `images/home-posters/animated-reels-hq.webp`
+  - `images/home-posters/cred-hq.webp`
+  - `images/home-posters/dropbox-hq.webp`
+  - `images/home-posters/exploration-arya-hq.webp`
+  - `images/home-posters/exploration-last-pour-hq.webp`
+  - `images/home-posters/logo-animations.jpg`
+  - `images/home-posters/logo-luc-san-hq.webp`
+  - `images/home-posters/logo-smoothbot-hq.webp`
+  - `videos/animated-reels/01-burnout-home-hq.mp4`
+  - `videos/animated-reels/02-ideas.mp4`
+  - `videos/animated-reels/08-clients.mp4`
+  - `videos/animated-reels/09-goldilocks-zone.mp4`
+  - `videos/cred/cred-animation-reel-home-hq.mp4`
+  - `videos/dropbox/dropbox-reel-home-hq.mp4`
+  - `videos/exploration/arya-home-hq.mp4`
+  - `videos/exploration/the-last-pour-home-hq.mp4`
+  - `videos/logo-animations/all-zupit.mp4`
+  - `videos/logo-animations/luc-san-home-hq.mp4`
+  - `videos/logo-animations/smoothbot-home-hq.mp4`
+  - `videos/showreel-2025/showreel-2025-home-hq.mp4`
+  - `videos/space/space-video-home-hq.mp4`
+
+### Verification and release
+
+- Asked for one by one afterwards: all files of the live site and all 575 of the new one are online. mographman.com unchanged.
