@@ -357,11 +357,16 @@
   "small": "videos/light/logo-animations/k-star.mp4",
   "width": 1280
  },
- "videos/logo-animations/kyp-fifa-esports-club-logo-animation-mp4.mp4": {
-  "original": true
+ "videos/logo-animations/kyp-fifa-logo-only.mp4": {
+  "small": "videos/light/logo-animations/kyp-fifa-logo-only.mp4",
+  "width": 1280
  },
  "videos/logo-animations/loading-animation.mp4": {
   "original": true
+ },
+ "videos/logo-animations/luc-san-logo-animation.mp4": {
+  "small": "videos/light/logo-animations/luc-san-logo-animation.mp4",
+  "width": 1280
  },
  "videos/logo-animations/m11-studio-logo-animation.mp4": {
   "original": true
@@ -513,6 +518,10 @@
  "videos/play/leaf-heart.mp4": {
   "original": true
  },
+ "videos/play/maya-logo-square.mp4": {
+  "small": "videos/light/play/maya-logo-square.mp4",
+  "width": 720
+ },
  "videos/play/mgm-loader.mp4": {
   "small": "videos/light/play/mgm-loader.mp4",
   "width": 720
@@ -543,9 +552,6 @@
  "videos/play/sunflower-heart.mp4": {
   "small": "videos/light/play/sunflower-heart.mp4",
   "width": 720
- },
- "videos/play/test.mp4": {
-  "original": true
  },
  "videos/play/tga-logo-animation.mp4": {
   "original": true

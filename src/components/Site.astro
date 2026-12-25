@@ -1,47 +1,39 @@
 ---
-// The whole site: home, Show all projects, Play, Me and the open project are views of this one page.
+// The whole site: Work (home), Play, Me and the open project are views of this one page.
 // `project` is set on a project's own address, where it is the view that shows first.
 import BaseLayout from '../layouts/BaseLayout.astro'
 import ProjectTiles from './ProjectTiles.astro'
-import { PROJECTS, HOME_PROJECTS, GRID_PROJECTS } from '../data/projects.js'
+import { PROJECTS, HOME_PROJECTS } from '../data/projects.js'
 import { PLAY } from '../data/play.js'
-import { mediaSrc, videoMedia } from '../data/media.js'
+import { PREVIEWS } from '../data/previews.js'
+import { mediaSrc, tinyStyle, videoMedia } from '../data/media.js'
 import wordmarkSvg from '../assets/mgm-wordmark.svg?raw'
 
 const { project: opened } = Astro.props
 
 const pick = (slugs: string[]) => slugs.map(slug => PROJECTS.find(project => project.slug === slug)!)
 const homeProjects = pick(HOME_PROJECTS)
-const gridProjects = pick(GRID_PROJECTS)
-const categories = ['Logo animation', 'Showreel', 'Motion branding', 'Animated videos']
-  .filter(category => gridProjects.some(project => project.categories.includes(category)))
 const homeTitle = 'Mographman — Motion design by Ayush Sharma'
 const showreel = PROJECTS.find(project => project.slug === 'showreel-2025')!
 const showreelVideo = showreel.images.find(image => image.type === 'video')?.src
 
 const clips = [
   ...(showreelVideo ? [{
-    title: showreel.title, ratio: 4 / 3,
-    media: videoMedia(showreelVideo, showreel.coverImage.poster),
+    title: showreel.title, ratio: 4 / 3, image: undefined,
+    media: videoMedia(showreelVideo, showreel.coverImage.poster), tiny: tinyStyle(showreelVideo, showreel.coverImage.poster),
   }] : []),
   ...PLAY.map(clip => ({
-    title: clip.title, ratio: clip.width / clip.height,
-    media: videoMedia(`videos/play/${clip.id}.mp4`, `images/play/${clip.id}.webp`),
+    title: clip.title, ratio: clip.width / clip.height, image: clip.image && mediaSrc(clip.image),
+    media: clip.image ? {} : videoMedia(`videos/play/${clip.id}.mp4`, `images/play/${clip.id}.webp`),
+    tiny: clip.image ? tinyStyle(clip.image) : tinyStyle(`videos/play/${clip.id}.mp4`, `images/play/${clip.id}.webp`),
   })),
 ]
 
-function thumbnail(project: typeof PROJECTS[number]) {
-  return mediaSrc((project as any).thumb ?? project.coverImage.poster)
-}
-const gridThumbnail = (project: any) => project.gridCover ? mediaSrc(project.gridCover.poster) : thumbnail(project)
+const thumbnailFile = (project: typeof PROJECTS[number]): string => (project as any).thumb ?? project.coverImage.poster
+const thumbnail = (project: typeof PROJECTS[number]) => mediaSrc(thumbnailFile(project))
+// The cards on screen when Work opens: the first, and its neighbours to the right and left.
+const showsFirst = (index: number) => index < 2 || index === homeProjects.length - 1
 
-// Video covers play in the grid, except where a project has a still of its own.
-function gridVideo(project: typeof PROJECTS[number]) {
-  if ((project as any).thumb) return ''
-  if ((project as any).gridCover) return mediaSrc((project as any).gridCover.src)
-  const cover = project.coverImage
-  return cover.type === 'video' ? mediaSrc(cover.src) : ''
-}
 ---
 
 <BaseLayout
@@ -49,6 +41,7 @@ function gridVideo(project: typeof PROJECTS[number]) {
   description={opened?.description ?? opened?.shortDescription}
   bodyClass="mgm-homepage"
   lcpImage={opened ? undefined : thumbnail(homeProjects[0])}
+  firstImages={opened ? [] : homeProjects.filter((_, index) => index && showsFirst(index)).map(thumbnail)}
 >
   <header class="site-header">
     <!--
@@ -104,20 +97,7 @@ function gridVideo(project: typeof PROJECTS[number]) {
 
   <nav class="site-nav" aria-label="Main navigation">
     <a class="nav-pill" href="/#play" data-view-link="play"><span class="nav-glow" aria-hidden="true"><span class="nav-stroke"></span></span>Play</a>
-      <div class="finder">
-        <a class="nav-pill finder-link" href="/#projects" data-view-link="projects"><span class="nav-glow" aria-hidden="true"><span class="nav-stroke"></span></span><span class="finder-label"><span>Show all projects</span></span></a>
-        <form class="finder-search" role="search" inert>
-          <label class="finder-field">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></svg>
-            <span class="sr-only">Search projects by name or category</span>
-            <input type="search" placeholder="Search projects" autocomplete="off" enterkeyhint="search" />
-          </label>
-        </form>
-      </div>
-      <div class="finder-menu" role="group" aria-label="Project categories" hidden>
-        <button type="button" data-category="" aria-pressed="true">All</button>
-        {categories.map(category => <button type="button" data-category={category} aria-pressed="false">{category}</button>)}
-      </div>
+    <a class="nav-pill" href="/" data-view-link="home" aria-current={opened ? undefined : 'page'}><span class="nav-glow" aria-hidden="true"><span class="nav-stroke"></span></span>Work</a>
     <a class="nav-pill" href="/#me" data-view-link="me"><span class="nav-glow" aria-hidden="true"><span class="nav-stroke"></span></span>Me</a>
   </nav>
 
@@ -135,15 +115,18 @@ function gridVideo(project: typeof PROJECTS[number]) {
               href={`/projects/${project.slug}/`}
               aria-label={`Open ${project.title}`}
               draggable="false"
+              style={!opened && showsFirst(index) ? tinyStyle(thumbnailFile(project)) : undefined}
             >
               <img
                 src={thumbnail(project)}
                 alt=""
-                decoding="async"
-                fetchpriority={index === 0 && !opened ? 'high' : undefined}
+                decoding={showsFirst(index) ? 'sync' : 'async'}
+                fetchpriority={opened ? undefined : showsFirst(index) ? 'high' : 'low'}
                 loading="eager"
                 draggable="false"
               />
+              {PREVIEWS[project.slug] &&
+                <video class="preview" data-src={mediaSrc(PREVIEWS[project.slug])} muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>}
             </a>
           ))}
         </div>
@@ -151,35 +134,26 @@ function gridVideo(project: typeof PROJECTS[number]) {
       </div>
     </section>
 
-    <section class="projects view" id="projects" aria-labelledby="projects-title" hidden>
-      <h1 class="sr-only" id="projects-title" tabindex="-1">All projects</h1>
-      <p class="no-results" role="status"></p>
-      <div class="project-grid">
-        {gridProjects.map((project, index) => (
-          <a class="slide" data-project={project.slug} data-ratio={16 / 9} data-search={[project.title, ...project.categories].join(' | ').toLowerCase()} href={`/projects/${project.slug}/`} aria-label={`Open ${project.title}`} draggable="false">
-            {gridVideo(project)
-              ? <video data-src={gridVideo(project)} poster={gridThumbnail(project)} muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true"></video>
-              : <img src={gridThumbnail(project)} alt="" loading={index < 4 ? 'eager' : 'lazy'} decoding="async" draggable="false" />}
-          </a>
-        ))}
-      </div>
-    </section>
-
     <section class="play view" id="play" aria-labelledby="play-title" hidden>
       <h1 class="sr-only" id="play-title" tabindex="-1">Play</h1>
       <div class="wall">
-        {clips.map(clip => (
-          <div class="clip" data-ratio={clip.ratio} role="img" aria-label={clip.title}>
-            <video {...clip.media} muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
-          </div>
-        ))}
+        <div class="wall-sheet">
+          {clips.map(clip => (
+            <div class="clip" data-ratio={clip.ratio} style={clip.tiny} role="img" aria-label={clip.title}>
+              {clip.image
+                ? <img data-src={clip.image} alt="" decoding="async" draggable="false" />
+                : <video {...clip.media} muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>}
+            </div>
+          ))}
+        </div>
       </div>
+      <div class="wall-edges" aria-hidden="true"></div>
     </section>
 
     <section class="case view" id="project" aria-labelledby="project-title" hidden={!opened}>
       <h1 class="sr-only" id="project-title" tabindex="-1">{opened?.title}</h1>
       <div class="case-wall">
-        <div class="case-track" data-project={opened?.slug}>{opened && <ProjectTiles project={opened} />}</div>
+        <div class="case-track" data-project={opened?.slug}>{opened && <ProjectTiles project={opened} first />}</div>
       </div>
     </section>
 

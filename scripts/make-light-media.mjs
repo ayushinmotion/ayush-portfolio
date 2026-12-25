@@ -27,7 +27,7 @@ const list = fs.existsSync(listFile) ? JSON.parse(fs.readFileSync(listFile, 'utf
 
 const wanted = new Set()
 for (const project of PROJECTS) for (const { src } of project.images) if (src) wanted.add(src)
-for (const { id } of PLAY) wanted.add(`videos/play/${id}.mp4`)
+for (const { id } of PLAY) if (id) wanted.add(`videos/play/${id}.mp4`)
 
 const find = src => places.map(place => path.join(place, src)).find(file => fs.existsSync(file))
 const output = src => path.join(root, src)

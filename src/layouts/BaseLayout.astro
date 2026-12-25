@@ -5,6 +5,8 @@ interface Props {
   bodyClass?: string
   ogImage?: string
   lcpImage?: string
+  /** Other pictures on the first screen. */
+  firstImages?: string[]
 }
 
 const {
@@ -14,6 +16,7 @@ const {
   bodyClass = '',
   ogImage,
   lcpImage,
+  firstImages = [],
 } = Astro.props
 
 const mediaBase = (import.meta.env.PUBLIC_MEDIA_URL || '').replace(/\/$/, '')
@@ -68,13 +71,23 @@ const ogImageUrl = new URL(ogImage || '/og-image.png', siteOrigin).href
     {lcpImage && (
       <link rel="preload" as="image" href={lcpImage} fetchpriority="high" />
     )}
+    {firstImages.map(image => <link rel="preload" as="image" href={image} fetchpriority="high" />)}
 
     <link rel="preload" as="font" type="font/woff2" href="/brand/chiron-goround-tc.woff2" crossorigin />
     <link rel="stylesheet" href="/css/homepage.css" />
+    <!--
+      Work is right from the first paint, so opening it doesn't wait for the script. The other views
+      are laid out by it, so there the browser keeps the page before (on a reload, the same picture)
+      until it has run; on a reload Work waits too, which gives its stored pictures time to arrive.
+      Browsers that can't wait show nothing meanwhile: see [data-waiting] in homepage.css.
+    -->
+    <script id="site-script" src="/js/homepage.js" defer blocking="render" is:inline></script>
+    <script is:inline>
+      if (location.hash || location.pathname.startsWith('/projects/')) document.documentElement.setAttribute('data-waiting', '');
+      else if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') document.getElementById('site-script').removeAttribute('blocking');
+    </script>
   </head>
   <body class={bodyClass}>
     <slot />
-
-    <script src="/js/homepage.js" defer is:inline></script>
   </body>
 </html>

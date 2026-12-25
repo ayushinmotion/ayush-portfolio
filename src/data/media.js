@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import lightMedia from './light-media.json'
+import { TINY_THUMBS } from './tiny-thumbs.js'
 
 const mediaBase = (import.meta.env.PUBLIC_MEDIA_URL || '').replace(/\/$/, '')
 
@@ -18,6 +19,12 @@ const copies = /** @type {Record<string, any>} */ (lightMedia)
 
 // A GIF plays as a silent video: a fraction of the size, and it can be paused off screen.
 export const isGif = src => Boolean(copies[src]?.video)
+
+// A picture's tiny copy, or that of a video's still, as a style: shown until the real one arrives.
+export function tinyStyle(src, poster) {
+  const tiny = /** @type {Record<string, string>} */ (TINY_THUMBS)[copies[src]?.still ?? poster ?? src]
+  return tiny && `--tiny: url(${tiny})`
+}
 
 // A video's addresses. homepage.js picks the light one where it has every pixel the screen can
 // show, and loads neither the video nor its still before it is near.

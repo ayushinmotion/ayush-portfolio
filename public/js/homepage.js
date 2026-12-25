@@ -9,6 +9,8 @@ const slideCount = slides.length;
 const wrap = value => ((value % slideCount) + slideCount) % slideCount;
 const relativePosition = value => wrap(value + slideCount / 2) - slideCount / 2;
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+// Slow, then fast, then slow again.
+const easeBoth = at => at < .5 ? 4 * at ** 3 : 1 - (2 - 2 * at) ** 3 / 2;
 
 let geometry;
 let position = 0;
@@ -28,6 +30,7 @@ let wheelTimer;
 const sliceCount = 12;
 for (const slide of slides) {
   const image = slide.querySelector('img');
+  image.decode().then(() => slide.style.removeProperty('--tiny'), () => {});
   slide.slices = Array.from({ length: sliceCount }, (_, index) => {
     const slice = document.createElement('span');
     slice.className = 'slice';
@@ -35,6 +38,7 @@ for (const slide of slides) {
     slice.style.setProperty('--slice', index);
     const copy = image.cloneNode();
     copy.removeAttribute('fetchpriority');
+    copy.decoding = 'async';
     slice.append(copy);
     slide.append(slice);
     return slice;
@@ -53,6 +57,7 @@ function bendSlides() {
   const depth = bend * viewport * .2;
   const depthAt = x => depth * Math.min(Math.abs(x) / (viewport / 2), 1.3) ** 2;
   for (const slide of slides) {
+    if (bend && slide.previewing) copyPreview(slide);
     slide.toggleAttribute('data-bent', Boolean(bend));
     if (!bend || slide.style.visibility === 'hidden') continue;
     slide.slices.forEach((slice, index) => {
@@ -117,39 +122,161 @@ function followSpeed(now) {
   }
   if (bend || !settled || Math.abs(moved) >= .0005) bendFrame = requestAnimationFrame(followSpeed);
   else bendFrame = bendTime = 0;
+  updatePreview();
 }
+
+// Resting the mouse on a card plays its montage (user asked): it fades in over the thumbnail and out
+// again in .4s. One at a time, and only while the strip and the views are still. Touch has no hover.
+let mouse;
+let previewed;
+let previewsWanted = false;
+const canHover = matchMedia('(any-hover: hover)');
+
+function updatePreview() {
+  // As good as at rest: the last of the glide and of the bend is too slight to wait for.
+  const still = Math.abs(position - destination) < .03 && Math.abs(velocity) < .3 && Math.abs(bend) < .15
+    && !wheel && !gesture?.dragging && !motion && !home.hidden && !document.hidden;
+  // Looked up each time, as cards also move under a mouse that lies still.
+  const wanted = mouse && still && !reduceMotion.matches
+    ? document.elementFromPoint(mouse.x, mouse.y)?.closest('.slide') ?? undefined : undefined;
+  if (wanted === previewed) return;
+  if (previewed) endPreview(previewed);
+  previewed = wanted;
+  if (wanted) startPreview(wanted);
+  keepPace();
+}
+
+function startPreview(slide) {
+  const { preview } = slide;
+  if (!preview) return;
+  slide.previewing = true;
+  if (preview.error) preview.removeAttribute('src');
+  loadPreview(preview);
+  for (const slice of slide.slices) {
+    if (slice.copy) continue;
+    slice.copy = document.createElement('canvas');
+    slice.copy.className = 'preview';
+    slice.append(slice.copy);
+  }
+  preview.play().catch(() => {});
+  // Otherwise it fades in once it can play.
+  if (preview.readyState > 2) showPreview(slide);
+}
+
+// At once, except in the first seconds, while warmUp() may still hold up the screen: then the fade
+// starts as soon as frames come at full speed again, or it would jump.
+async function showPreview(slide) {
+  for (let last = 0, smooth = 0; warming && smooth < 3;) {
+    const now = await new Promise(requestAnimationFrame);
+    smooth = now - last < 25 ? smooth + 1 : 0;
+    last = now;
+  }
+  if (slide === previewed) slide.setAttribute('data-preview', '');
+}
+
+// It goes on playing while it fades out, in a view change too.
+function endPreview(slide) {
+  const { preview } = slide;
+  if (!preview) return;
+  if (slide.hasAttribute('data-preview')) slide.removeAttribute('data-preview');
+  else restPreview(slide);
+}
+
+// Out of sight: back to the first scene, ready for the next time.
+function restPreview(slide) {
+  if (slide === previewed) return;
+  slide.previewing = false;
+  slide.preview.pause();
+  if (slide.preview.currentTime) slide.preview.currentTime = 0;
+}
+
+function loadPreview(preview) {
+  if (preview.hasAttribute('src')) return;
+  preview.muted = true;
+  preview.preload = 'auto';
+  preview.src = preview.dataset.src;
+}
+
+// The slices of a bent card show the frame the montage is on, so it plays and fades there too.
+function copyPreview(slide) {
+  const { preview, slices } = slide;
+  if (!slices[0].copy || preview.readyState < 2) return;
+  const scale = preview.videoWidth / geometry.width;
+  slices.forEach((slice, index) => {
+    const { copy } = slice;
+    const wide = Math.round((geometry.width / sliceCount + (index < sliceCount - 1 ? 2 : 0)) * scale);
+    if (copy.width !== wide || copy.height !== preview.videoHeight) Object.assign(copy, { width: wide, height: preview.videoHeight });
+    copy.getContext('2d').drawImage(preview, geometry.width / sliceCount * index * scale, 0, copy.width, copy.height, 0, 0, copy.width, copy.height);
+  });
+}
+
+// The cards in view, and the next one on either side, load theirs before they are hovered, so they
+// react at once (user asked). After the page itself, and never on touch screens.
+function loadPreviews() {
+  if (!previewsWanted || !canHover.matches || reduceMotion.matches || home.hidden) return;
+  const near = slides.map((slide, index) => ({ slide, away: Math.abs(relativePosition(index - position)) }))
+    .filter(({ slide, away }) => slide.preview && away < 2.5).sort((one, other) => one.away - other.away);
+  for (const { slide } of near) loadPreview(slide.preview);
+}
+function wantPreviews() {
+  previewsWanted = true;
+  loadPreviews();
+}
+if (document.readyState === 'complete') setTimeout(wantPreviews);
+else window.addEventListener('load', wantPreviews, { once: true });
+
+for (const slide of slides) {
+  slide.preview = slide.querySelector('video.preview');
+  slide.preview?.addEventListener('playing', () => {
+    if (slide === previewed) showPreview(slide);
+  });
+  slide.preview?.addEventListener('transitionend', () => {
+    if (!slide.hasAttribute('data-preview')) restPreview(slide);
+  });
+}
+for (const type of ['pointerover', 'pointermove']) {
+  carouselWindow.addEventListener(type, event => {
+    if (event.pointerType !== 'mouse') return;
+    mouse = { x: event.clientX, y: event.clientY };
+    updatePreview();
+  });
+}
+carouselWindow.addEventListener('pointerleave', () => {
+  mouse = undefined;
+  updatePreview();
+});
+document.addEventListener('visibilitychange', updatePreview);
+reduceMotion.addEventListener('change', updatePreview);
 
 function render() {
   if (!geometry) return;
 
   placeSlides();
+  updatePreview();
   if (position !== bendFrom && !reduceMotion.matches) bendFrame ||= requestAnimationFrame(followSpeed);
 }
 
 // The logo and buttons sit midway between the cards or tiles and the screen edge.
 const pageStyle = document.documentElement.style;
-let menuRoom = 0;
 // How far the work on the view that is showing starts from the top and the bottom of the screen.
 const workEdges = { top: 0, below: 0 };
 function centreChrome() {
-  const grid = document.querySelector('.project-grid');
   // The block on whichever view is showing. Layout positions are read, not on-screen boxes,
-  // which move and shrink during the view change. The carousel window is the card plus 1px
-  // above and below.
-  const block = !home.hidden ? { element: carouselWindow, inset: 1, height: carouselWindow.offsetHeight - 2 }
-    : !grid.closest('[hidden]') && grid.block ? { element: grid, ...grid.block }
+  // which move and shrink during the view change. On Work the card is centred on the screen; its
+  // exact height gives the same places as --frame-top in the CSS, so nothing moves on loading.
+  const card = home.hidden ? 0 : parseFloat(getComputedStyle(carouselWindow, '::before').height);
+  const block = !home.hidden ? { element: home, inset: (home.offsetHeight - card) / 2, height: card }
     : !playView.hidden && wall.block ? { element: wall, ...wall.block }
     : !caseView.hidden && caseWall.block ? { element: caseWall, ...caseWall.block } : null;
   const brand = document.querySelector('.brand');
   const nav = document.querySelector('.site-nav');
-  // With no such block, on Me, they sit in the same bands the grid and Play leave (--band).
+  // With no such block, on Me, they sit in the same band Play leaves (--band).
   let top = nav.offsetHeight + 28;
   let below = top;
   if (block) {
     top = block.inset;
     for (let element = block.element; element; element = element.offsetParent) top += element.offsetTop;
-    // The open category menu has its own room, above the buttons.
-    below = innerHeight - top - block.height - (block.element === grid ? menuRoom : 0);
+    below = innerHeight - top - block.height;
   }
   Object.assign(workEdges, { top, below });
   pageStyle.setProperty('--logo-drop', (top / 2 - brand.offsetTop - brand.offsetHeight / 2) + 'px');
@@ -165,7 +292,7 @@ function measure() {
   // The strip's placeholder holds the true card size, whatever the cards themselves are doing.
   const width = Math.round(parseFloat(getComputedStyle(carouselWindow, '::before').width)) || slides[0].offsetWidth;
   const viewport = carouselWindow.clientWidth;
-  // The same gap as the rows on the grid and Play.
+  // The same gap as the rows on Play.
   const gap = parseFloat(getComputedStyle(carouselWindow).getPropertyValue('--gutter'));
   // One project along the strip, so a drag moves the cards with the finger.
   geometry = { step: width + gap, width, viewport };
@@ -212,6 +339,7 @@ function settle() {
   velocity = 0;
   render();
   markActive(destination);
+  loadPreviews();
 }
 
 function tick(now) {
@@ -381,178 +509,30 @@ reduceMotion.addEventListener('change', () => {
   else if (animation) settle();
 });
 
-carousel.setAttribute('data-ready', '');
 markActive(0);
 new ResizeObserver(measure).observe(carouselWindow);
 
 const views = [...document.querySelectorAll('.view')];
 const viewLinks = [...document.querySelectorAll('[data-view-link]')];
-const projectsView = document.querySelector('#projects');
-const originalTiles = [...document.querySelectorAll('.project-grid .slide')];
-// A set of copies, so the rows stay long enough to wrap on wide screens.
-const copyTiles = originalTiles.map(tile => {
-  const copy = tile.cloneNode(true);
-  copy.tabIndex = -1;
-  copy.setAttribute('aria-hidden', 'true');
-  tile.parentElement.append(copy);
-  copy.original = tile;
-  return copy;
-});
-const projectTiles = [...originalTiles, ...copyTiles];
-// Copies only show in the endless view of all projects.
-for (const copy of copyTiles) {
-  copy.filteredOut = reduceMotion.matches;
-  copy.toggleAttribute('data-out', copy.filteredOut);
-}
 let visibleView;
 
-const grid = projectsView.querySelector('.project-grid');
-const tileVideos = [...grid.querySelectorAll('video')];
-let scrollTarget = 0;
-let scrollFrame = 0;
-let pan;
-let ignoreTileClickUntil = 0;
-
-// Rows of one height running sideways. Every thumbnail is 16:9 (user asked), added to whichever
-// row is currently shortest.
-// Left-to-right order of the tiles. Returning tiles move to the end while filtering.
-let tileOrder = [...projectTiles];
-
-// How many rows fit, how tall they are, and the widest a tile may be. Shared with the Play wall.
+// How many rows fit on the Play wall, how tall they are, and the widest a clip may be.
 function rowSizes(area, gap) {
   const narrow = area.clientWidth <= 520;
-  const rows = area.clientHeight + (area === grid ? menuRoom : 0) < 360 ? 1 : narrow ? 3 : 2;
+  const rows = area.clientHeight < 360 ? 1 : narrow ? 3 : 2;
   const widest = area.clientWidth - gap * 2 - 24;
   const height = (area.clientHeight - gap * (rows - 1)) / rows;
-  // Never so tall that a 16:9 thumbnail would have to be trimmed.
+  // Never so tall that a 16:9 clip would have to be trimmed.
   return { rows, widest, height: Math.min(height, widest * 9 / 16) };
 }
 
-// Every project's row, place and width with nothing filtered out.
-function fullRows(rows, widest, height, gap) {
-  const places = new Map();
-  const full = Array(rows).fill(0);
-  for (const tile of originalTiles) {
-    // Very wide media is trimmed so a tile never outgrows the screen.
-    const width = Math.min(height * tile.dataset.ratio, widest);
-    const row = full.indexOf(Math.min(...full));
-    places.set(tile, { row, width, left: gap + full[row] });
-    full[row] += width + gap;
-  }
-  return { places, full };
-}
-
-function layoutGrid() {
-  if (projectsView.hidden) return;
-  const gap = parseFloat(getComputedStyle(grid).getPropertyValue('--gutter'));
-  const { rows, widest, height } = rowSizes(grid, gap);
-
-  // Every tile keeps its own row whatever is filtered out, so tiles never cross between rows.
-  const { places, full } = fullRows(rows, widest, height, gap);
-  for (const [tile, { left, width }] of places) {
-    // Which side of the screen it sits on when everything is showing.
-    tile.homeLeft = left + width / 2 < grid.clientWidth / 2;
-  }
-  for (const copy of copyTiles) {
-    places.set(copy, places.get(copy.original));
-    copy.homeLeft = false;
-  }
-
-  // The block with every project showing. Filtering doesn't move the logo or buttons.
-  const filled = full.filter(Boolean).length;
-  const blockHeight = height * filled + gap * (filled - 1);
-  grid.block = { inset: (grid.clientHeight - blockHeight) / 2, height: blockHeight, row: height };
-  centreChrome();
-
-  // Empty rows close up, so what is left stays centred.
-  const shown = tileOrder.filter(tile => !tile.filteredOut);
-  const used = [...new Set(shown.map(tile => places.get(tile).row))].sort((a, b) => a - b);
-  const top = (grid.clientHeight - height * used.length - gap * (used.length - 1)) / 2;
-  const ends = Array(rows).fill(gap);
-  for (const tile of shown) {
-    const { row, width } = places.get(tile);
-    Object.assign(tile.style, {
-      width: width + 'px',
-      height: height + 'px',
-      top: top + used.indexOf(row) * (height + gap) + 'px',
-      // `translate`, not `transform`, so a shrinking tile stays on its own spot.
-      translate: ends[row] + 'px'
-    });
-    tile.row = used.indexOf(row);
-    tile.span = width + gap;
-    ends[row] += width + gap;
-  }
-  for (const tile of shown) tile.period = ends[places.get(tile).row] - gap;
-  // Endless only when every row is long enough to wrap out of sight.
-  loopFits = shown.every(tile => tile.period >= grid.clientWidth + tile.span);
-  applyLoop();
-}
-
-// The endless view. Rows glide at different speeds and ease to a stop.
+// Play's rows glide at different speeds and ease to a stop.
 const rowSpeeds = [.8, 1, .6];
-let loopFits = false;
-let loopAt = 0;
-// Extra room either side of the screen before a row wraps, for when the grid is drawn smaller.
-let loopMargin = 0;
-let loopTo = 0;
-let loopFrame = 0;
-let loopTime = 0;
-let filtering = false;
 
-function isLooping() {
-  return loopFits && !reduceMotion.matches && !searchInput.value.trim() && !filtering;
-}
-
-// `transform` carries the scroll, on top of each tile's place in `translate`.
-function applyLoop() {
-  const looping = isLooping();
-  // Writing these on every frame would make the browser lay the page out again each time.
-  if (looping !== grid.hasAttribute('data-loop')) {
-    grid.toggleAttribute('data-loop', looping);
-    if (looping) grid.scrollLeft = 0;
-  }
-  for (const tile of projectTiles) {
-    let shift = 0;
-    if (looping && !tile.filteredOut) {
-      const base = parseFloat(tile.style.translate) || 0;
-      const lead = tile.span + loopMargin;
-      const moved = base - loopAt * rowSpeeds[tile.row % rowSpeeds.length] + lead;
-      shift = ((moved % tile.period) + tile.period) % tile.period - lead - base;
-    }
-    tile.shift = shift;
-    tile.style.transform = shift ? 'translateX(' + shift + 'px)' : '';
-  }
-}
-
-// Follows a finger closely, and settles slowly once let go. Shared with the Play wall.
+// Follows a finger closely, and settles slowly once let go.
 function glideTowards(at, to, held, elapsed) {
   const next = at + (to - at) * (1 - Math.exp(-elapsed / (held ? .06 : .25)));
   return Math.abs(to - next) < .3 ? to : next;
-}
-
-function runLoop(now) {
-  const elapsed = loopTime ? Math.min((now - loopTime) / 1000, .05) : 1 / 60;
-  loopTime = now;
-  loopAt = glideTowards(loopAt, loopTo, pan?.moved, elapsed);
-  applyLoop();
-  if (loopAt === loopTo || projectsView.hidden) {
-    loopFrame = 0;
-    loopTime = 0;
-  } else {
-    loopFrame = requestAnimationFrame(runLoop);
-  }
-}
-
-function moveLoop(to) {
-  loopTo = to;
-  loopFrame ||= requestAnimationFrame(runLoop);
-}
-
-function stopLoop() {
-  cancelAnimationFrame(loopFrame);
-  loopFrame = 0;
-  loopTime = 0;
-  loopTo = loopAt;
 }
 
 // A video that fails, or loses its connection part-way, stays frozen on one frame for good. Load it
@@ -588,10 +568,22 @@ function reviveVideo(video, resume, signal) {
 
 // A video's light copy plays only where it has a pixel for every pixel of the screen, so it looks the
 // same with far less work (user: no loss of quality). Anywhere larger gets the original.
-const lightEnough = video => (video.clientWidth || innerWidth) * devicePixelRatio <= video.dataset.smallWidth;
+const lightEnough = video => (video.clientWidth || innerWidth) * (lens.open && wall.contains(video) ? lensMost : 1) * devicePixelRatio <= video.dataset.smallWidth;
 function setPoster(video) {
-  if (video.dataset.poster) video.poster ||= video.dataset.poster;
+  if (!video.dataset.poster || video.poster) return;
+  video.poster = video.dataset.poster;
+  const still = new Image();
+  still.onload = () => dropTiny(video);
+  still.src = video.poster;
 }
+// A tile's tiny copy goes once the real picture covers it, so it can't show at an edge.
+function dropTiny(picture) {
+  const holder = picture.closest('[style*="--tiny"]');
+  if (holder) setTimeout(() => holder.style.removeProperty('--tiny'), 500);
+}
+document.addEventListener('load', event => {
+  if (event.target.matches?.('.clip img, .case-track img')) dropTiny(event.target);
+}, true);
 // After turning a phone or enlarging the window: the original, from the same moment.
 let sharpenTimer;
 window.addEventListener('resize', () => {
@@ -611,8 +603,9 @@ window.addEventListener('resize', () => {
 // that, as most here are, and scrolling stutters. A speck of black at 120 frames a second, 2px in the
 // corner, keeps it at full speed (Play went from 29 to 59). Other browsers don't need it.
 let pace;
+let warming = false;
 function keepPace() {
-  const wanted = Boolean(navigator.userAgentData) && !document.hidden && !reduceMotion.matches && clipsInView.size + caseInView.size > 0;
+  const wanted = Boolean(navigator.userAgentData) && !document.hidden && !reduceMotion.matches && (clipsInView.size + caseInView.size > 0 || Boolean(previewed) || rush?.far === playView || Boolean(rush?.playing) || warming);
   if (!wanted) return pace?.pause();
   if (!pace) {
     pace = document.createElement('video');
@@ -668,458 +661,16 @@ function unloadVideo(video) {
   videoStarted(video);
 }
 
-function loadTileVideos() {
-  for (const video of tileVideos) {
-    if (video.hasAttribute('src')) continue;
-    video.muted = true;
-    video.preload = 'metadata';
-    video.src = video.dataset.src;
-  }
-}
-if (document.readyState === 'complete') loadTileVideos();
-else window.addEventListener('load', loadTileVideos, { once: true });
-
-// Only the videos on screen play. They hold still while the view is changing: a playing video can
-// halve the browser's frame rate, which shows in a move that big.
-const videosInView = new Set();
-function playTileVideos() {
-  for (const video of tileVideos) {
-    // A tile shrunk away by the search still counts as in view to the browser.
-    const shown = videosInView.has(video) && !video.closest('.slide').filteredOut;
-    if (shown && !motion && !reduceMotion.matches) video.play().catch(() => {});
-    else video.pause();
-  }
-}
-const videoObserver = new IntersectionObserver(entries => {
-  for (const entry of entries) {
-    if (entry.isIntersecting) videosInView.add(entry.target);
-    else videosInView.delete(entry.target);
-  }
-  playTileVideos();
-}, { threshold: .1 });
-for (const video of tileVideos) {
-  videoObserver.observe(video);
-  reviveVideo(video, playTileVideos);
-}
-reduceMotion.addEventListener('change', playTileVideos);
-new ResizeObserver(() => {
-  layoutGrid();
-  // Laying out puts the tiles where they rest; a view change under way has them elsewhere.
-  if (rush) drawRush();
-}).observe(grid);
-
-function stopScroll() {
-  cancelAnimationFrame(scrollFrame);
-  scrollFrame = 0;
-}
-
-function glide() {
-  const distance = scrollTarget - grid.scrollLeft;
-  if (Math.abs(distance) < 1) {
-    grid.scrollLeft = scrollTarget;
-    scrollFrame = 0;
-    return;
-  }
-  grid.scrollLeft += Math.sign(distance) * Math.max(1, Math.abs(distance) * .18);
-  scrollFrame = requestAnimationFrame(glide);
-}
-
-function scrollGridBy(delta) {
-  const from = scrollFrame ? scrollTarget : grid.scrollLeft;
-  scrollTarget = clamp(from + delta, 0, grid.scrollWidth - grid.clientWidth);
-  if (reduceMotion.matches) grid.scrollLeft = scrollTarget;
-  else scrollFrame ||= requestAnimationFrame(glide);
-}
-
-// A normal mouse wheel moves the grid sideways. Trackpads already scroll it natively.
-window.addEventListener('wheel', event => {
-  if (projectsView.hidden || event.ctrlKey) return;
-  if (!takeOverRush()) {
-    event.preventDefault();
-    return;
-  }
-  if (isLooping()) {
-    event.preventDefault();
-    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-    moveLoop(loopTo + delta * (event.deltaMode === 1 ? 40 : 1) * 1.6);
-    return;
-  }
-  if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
-    stopScroll();
-    return;
-  }
-  event.preventDefault();
-  scrollGridBy(event.deltaY * (event.deltaMode === 1 ? 40 : 1));
-}, { passive: false });
-
-window.addEventListener('keydown', event => {
-  if (projectsView.hidden || event.altKey || event.ctrlKey || event.metaKey || event.target.closest?.('input')) return;
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-  event.preventDefault();
-  if (!takeOverRush()) return;
-  const distance = (event.key === 'ArrowLeft' ? -.6 : .6) * grid.clientWidth;
-  if (isLooping()) moveLoop(loopTo + distance);
-  else scrollGridBy(distance);
-});
-
-// Drag. The endless view handles touch as well as the mouse; otherwise touch scrolls natively.
-grid.addEventListener('pointerdown', event => {
-  if (!takeOverRush()) return;
-  stopScroll();
-  const looping = isLooping();
-  if (looping) stopLoop();
-  if (event.button !== 0 || (!looping && event.pointerType !== 'mouse')) return;
-  pan = { id: event.pointerId, x: event.clientX, left: grid.scrollLeft, from: loopAt, looping, moved: false, lastX: event.clientX, lastTime: event.timeStamp, speed: 0 };
-});
-grid.addEventListener('pointermove', event => {
-  if (event.pointerId !== pan?.id) return;
-  const distance = event.clientX - pan.x;
-  if (!pan.moved) {
-    if (Math.abs(distance) < 7) return;
-    pan.moved = true;
-    grid.setPointerCapture(event.pointerId);
-    grid.setAttribute('data-dragging', '');
-  }
-  if (!pan.looping) {
-    grid.scrollLeft = pan.left - distance;
-    return;
-  }
-  const elapsed = Math.max(1, event.timeStamp - pan.lastTime);
-  pan.speed = pan.speed * .5 + (pan.lastX - event.clientX) / elapsed * .5;
-  pan.lastX = event.clientX;
-  pan.lastTime = event.timeStamp;
-  moveLoop(pan.from - distance);
-});
-for (const type of ['pointerup', 'pointercancel']) {
-  window.addEventListener(type, event => {
-    if (event.pointerId !== pan?.id) return;
-    if (pan.moved) ignoreTileClickUntil = performance.now() + 125;
-    if (pan.moved && pan.looping && event.timeStamp - pan.lastTime < 90) {
-      moveLoop(loopTo + clamp(pan.speed, -4, 4) * 350);
-    }
-    grid.removeAttribute('data-dragging');
-    pan = undefined;
-  });
-}
-// A tile reached by keyboard is brought on screen.
-grid.addEventListener('focusin', event => {
-  const tile = event.target.closest('.slide');
-  if (!tile || !isLooping() || !tile.matches(':focus-visible')) return;
-  grid.scrollLeft = 0;
-  const x = (parseFloat(tile.style.translate) || 0) + tile.shift;
-  if (x >= 0 && x + tile.offsetWidth <= grid.clientWidth) return;
-  moveLoop(loopTo + (x - (grid.clientWidth - tile.offsetWidth) / 2) / rowSpeeds[tile.row % rowSpeeds.length]);
-});
-grid.addEventListener('click', event => {
-  if (event.detail && performance.now() < ignoreTileClickUntil) event.preventDefault();
-});
-
-// On the grid, the Show all projects pill becomes a search bar.
 const siteNav = document.querySelector('.site-nav');
-const finderLink = siteNav.querySelector('.finder-link');
-const finderSearch = siteNav.querySelector('.finder-search');
-const searchInput = finderSearch.querySelector('input');
-const finderMenu = siteNav.querySelector('.finder-menu');
-const categoryButtons = [...finderMenu.querySelectorAll('button')];
-const noResults = projectsView.querySelector('.no-results');
-let filterTimer;
-let rowMoves = [];
 
-// Tiles changing rows while filtering. `top` is set once and the move itself is a transform, so
-// the page isn't laid out again on every frame.
-function stopRowMoves() {
-  for (const move of rowMoves) move.cancel();
-  rowMoves = [];
-}
-
-const textRuler = document.createElement('canvas').getContext('2d');
-
-// A chosen category sizes the pill to its name; anything else uses the usual search width.
-function fitSearch(query) {
-  const chosen = categoryButtons.find(button => query && button.dataset.category.toLowerCase() === query);
-  if (!chosen) {
-    siteNav.style.removeProperty('--finder-width');
-    return;
-  }
-  textRuler.font = getComputedStyle(searchInput).font;
-  // Room around the name for the icon, spacing, clear button and border.
-  siteNav.style.setProperty('--finder-width', Math.ceil(textRuler.measureText(chosen.dataset.category).width) + 95 + 'px');
-}
-
-function filterProjects() {
-  const query = searchInput.value.trim().toLowerCase();
-  fitSearch(query);
-  let changed = false;
-  let found = 0;
-  const entering = [];
-  for (const tile of projectTiles) {
-    const out = tile.original ? Boolean(query) || reduceMotion.matches : !tile.dataset.search.includes(query);
-    if (tile.filteredOut && !out) entering.push(tile);
-    changed ||= Boolean(tile.filteredOut) !== out;
-    tile.filteredOut = out;
-    if (!out && !tile.original) found += 1;
-  }
-  for (const button of categoryButtons) {
-    button.setAttribute('aria-pressed', String(button.dataset.category.toLowerCase() === query));
-  }
-  noResults.textContent = found ? '' : 'No projects match that search.';
-  // Leaving while a search is still being cleared changes no tile, but still ends it.
-  if (!changed && !(filtering && projectsView.hidden)) return;
-
-  playTileVideos();
-  stopScroll();
-  clearTimeout(filterTimer);
-  // Leaving the grid resets everything without animating.
-  stopLoop();
-  if (projectsView.hidden) {
-    filtering = false;
-    loopAt = loopTo = 0;
-    tileOrder = [...projectTiles];
-    grid.removeAttribute('data-filtering');
-    for (const tile of projectTiles) tile.toggleAttribute('data-out', tile.filteredOut);
-    return;
-  }
-
-  // Turn the endless scroll into plain positions, and keep the on-screen order, so
-  // tiles that stay never have to pass each other.
-  for (const tile of projectTiles) {
-    if (tile.shift) tile.style.translate = (parseFloat(tile.style.translate) || 0) + tile.shift + 'px';
-    tile.style.transform = '';
-    tile.shift = 0;
-  }
-  loopAt = loopTo = 0;
-  tileOrder = [...tileOrder].sort((a, b) => (parseFloat(a.style.translate) || 0) - (parseFloat(b.style.translate) || 0));
-
-  filtering = true;
-  // Nothing may overlap on the way: excluded tiles shrink first, then rows move up or
-  // down, then tiles slide sideways. Returning ones join their row at the start or end,
-  // whichever side of the screen they belong to, so they never cross the others.
-  tileOrder = [
-    ...entering.filter(tile => tile.homeLeft),
-    ...tileOrder.filter(tile => !entering.includes(tile)),
-    ...entering.filter(tile => !tile.homeLeft)
-  ];
-  const read = () => projectTiles.map(tile => {
-    const { translate, top, transform } = getComputedStyle(tile);
-    // Includes a row change still under way.
-    return { x: parseFloat(translate) || 0, y: (parseFloat(top) || 0) + (transform === 'none' ? 0 : new DOMMatrix(transform).m42) };
-  });
-  const place = (tile, { x, y }) => {
-    tile.style.translate = x + 'px';
-    tile.style.top = y + 'px';
-  };
-  const from = read();
-  stopRowMoves();
-  projectTiles.forEach((tile, index) => {
-    tile.style.transition = 'none';
-    place(tile, from[index]);
-  });
-  for (const tile of entering) tile.removeAttribute('data-out');
-  layoutGrid();
-  const to = read();
-
-  const kept = projectTiles.map((tile, index) => index)
-    .filter(index => !projectTiles[index].filteredOut && !entering.includes(projectTiles[index]));
-  // A returning tile comes from the edge on its side. In a row with nothing staying,
-  // that is simply the half of the screen where it lands.
-  const sides = new Map(entering.map(tile => {
-    const index = projectTiles.indexOf(tile);
-    const rowStays = kept.some(other => Math.abs(to[other].y - to[index].y) < 1);
-    const lands = to[index].x + tile.offsetWidth / 2 < grid.clientWidth / 2;
-    return [tile, (rowStays ? tile.homeLeft : lands) ? -1 : 1];
-  }));
-  // Each side's tiles start together, past the screen edge and past every tile that stays.
-  const margin = grid.clientWidth * .05;
-  const stayLeft = Math.min(grid.scrollLeft, ...kept.map(index => from[index].x));
-  const stayRight = Math.max(grid.scrollLeft + grid.clientWidth,
-    ...kept.map(index => from[index].x + projectTiles[index].offsetWidth));
-  const offsets = { '-1': 0, 1: 0 };
-  for (const [tile, side] of sides) {
-    const { x } = to[projectTiles.indexOf(tile)];
-    const needed = side < 0 ? x + tile.offsetWidth - stayLeft : stayRight - x;
-    offsets[side] = Math.max(offsets[side], needed + margin);
-  }
-  projectTiles.forEach((tile, index) => {
-    const side = sides.get(tile);
-    if (side) place(tile, { x: to[index].x + side * offsets[side], y: to[index].y });
-    else place(tile, from[index]);
-  });
-  const rowsMove = kept.some(index => Math.abs(to[index].y - from[index].y) > 1);
-  grid.style.setProperty('--slide-delay', rowsMove ? '.4s' : '.2s');
-  void grid.offsetWidth;
-
-  grid.setAttribute('data-filtering', '');
-  projectTiles.forEach((tile, index) => {
-    tile.style.transition = '';
-    tile.toggleAttribute('data-out', tile.filteredOut);
-    if (tile.filteredOut) return;
-    place(tile, to[index]);
-    const rise = from[index].y - to[index].y;
-    if (sides.has(tile) || Math.abs(rise) < .5 || reduceMotion.matches) return;
-    rowMoves.push(tile.animate([{ transform: 'translateY(' + rise + 'px)' }, { transform: 'translateY(0px)' }],
-      { delay: 200, duration: 200, easing: 'cubic-bezier(.65, 0, .35, 1)', fill: 'backwards' }));
-  });
-  if (grid.scrollLeft) grid.scrollTo({ left: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
-  filterTimer = setTimeout(endFilter, 800);
-}
-
-function endFilter() {
-  grid.removeAttribute('data-filtering');
-  // Park the invisible tiles so they can't stretch the scroll area.
-  for (const tile of projectTiles) {
-    if (tile.filteredOut) tile.style.translate = '0px';
-  }
-  filtering = false;
-  applyLoop();
-  makeRoom();
-}
-
-// Leaving part-way through a search: the tiles hold where they are, and leave from there.
-function holdFilter() {
-  if (!filtering) return [];
-  clearTimeout(filterTimer);
-  const held = projectTiles.filter(tile => !tile.filteredOut).map(tile => {
-    const { translate, top, transform } = getComputedStyle(tile);
-    return { tile, translate, top: (parseFloat(top) || 0) + (transform === 'none' ? 0 : new DOMMatrix(transform).m42) + 'px' };
-  });
-  stopRowMoves();
-  for (const { tile, translate, top } of held) Object.assign(tile.style, { transition: 'none', translate, top });
-  return held;
-}
-
-// With reduced motion the grid scrolls normally, without the copies.
-reduceMotion.addEventListener('change', () => {
-  filterProjects();
-  layoutGrid();
-});
-
-function hideSearchBar(hide = true) {
-  siteNav.classList.toggle('searching', !hide);
-  finderSearch.inert = hide;
-  finderLink.tabIndex = hide ? 0 : -1;
-  finderLink.toggleAttribute('aria-hidden', !hide);
-  if (hide) setMenu(false);
-}
-
-function showSearch(on) {
-  hideSearchBar(!on);
-  if (on) return;
-  searchInput.value = '';
-  searchInput.blur();
-  filterProjects();
-}
-
-// The categories sit above the search bar. The thumbnails draw in to make room, so nothing is covered.
-let resizing = [];
-function setMenu(open) {
-  if (open && finderMenu.hidden) {
-    finderMenu.hidden = false;
-    makeRoom();
-  } else if (!open && !finderMenu.hidden) {
-    finderMenu.hidden = true;
-    makeRoom();
-  }
-}
-
-function makeRoom() {
-  // A search or view change in progress finishes first; it calls this again when done.
-  if ((filtering && !projectsView.hidden) || motion) return;
-  const gap = parseFloat(getComputedStyle(grid).getPropertyValue('--gutter'));
-  const room = finderMenu.hidden ? 0 : finderMenu.offsetHeight + gap;
-  if (room === menuRoom) return;
-  const shown = projectTiles.filter(tile => !tile.filteredOut);
-  const before = shown.map(tile => tile.getBoundingClientRect());
-  stopResizing();
-  const was = parseFloat(shown[0]?.style.height);
-  menuRoom = room;
-  projectsView.style.setProperty('--menu-room', room + 'px');
-  if (projectsView.hidden) return;
-  layoutGrid();
-  if (was && isLooping()) {
-    // Keep the same projects in view.
-    const change = parseFloat(shown[0].style.height) / was;
-    loopAt *= change;
-    loopTo *= change;
-    applyLoop();
-  }
-  if (reduceMotion.matches) return;
-  const after = shown.map(tile => tile.getBoundingClientRect());
-  shown.forEach((tile, index) => {
-    const from = before[index];
-    const to = after[index];
-    const moved = from.left + from.width / 2 - to.left - to.width / 2;
-    if (!from.width || Math.abs(moved) > innerWidth / 2) return;
-    const across = from.width / to.width;
-    // Scaling also scales the scroll offset in `transform`, so allow for it.
-    settleTile(tile, [
-      { translate: moved + (tile.shift || 0) * (1 - across) + 'px ' + (from.top + from.height / 2 - to.top - to.height / 2) + 'px', scale: across + ' ' + from.height / to.height },
-      { translate: '0px 0px', scale: '1 1' }
-    ]);
-  });
-}
-
-// The categories wrap onto more rows when the window narrows or a phone turns.
-new ResizeObserver(makeRoom).observe(finderMenu);
-
-// Added on top of wherever the thumbnail is, so it can carry on through a view change.
-function settleTile(tile, frames) {
-  const move = tile.animate(frames, { duration: 250, easing: 'cubic-bezier(.23, 1, .32, 1)', composite: 'add' });
-  resizing.push(move);
-}
-
-function stopResizing() {
-  for (const move of resizing) move.cancel();
-  resizing = [];
-}
-
-const openMenu = () => setMenu(true);
-searchInput.addEventListener('focus', openMenu);
-searchInput.addEventListener('click', openMenu);
-searchInput.addEventListener('input', () => { openMenu(); filterProjects(); });
-finderSearch.addEventListener('submit', event => {
-  event.preventDefault();
-  setMenu(false);
-  searchInput.blur();
-});
-// Keep focus in the field while a category is pressed.
-finderMenu.addEventListener('mousedown', event => event.preventDefault());
-finderMenu.addEventListener('click', event => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  searchInput.value = button.dataset.category;
-  filterProjects();
-  setMenu(false);
-  searchInput.blur();
-});
-siteNav.addEventListener('focusout', event => {
-  if (!siteNav.contains(event.relatedTarget)) setMenu(false);
-});
-siteNav.addEventListener('keydown', event => {
-  if (event.key !== 'Escape') return;
-  event.preventDefault();
-  setMenu(false);
-  searchInput.blur();
-});
-
-// Phone keyboards cover the bottom of the page without resizing it, so move the bar above them.
-const visible = window.visualViewport;
-function liftAboveKeyboard() {
-  const covered = document.activeElement === searchInput ? innerHeight - visible.height - visible.offsetTop : 0;
-  siteNav.style.setProperty('--keyboard', Math.max(0, covered) + 'px');
-}
-if (visible) {
-  visible.addEventListener('resize', liftAboveKeyboard);
-  visible.addEventListener('scroll', liftAboveKeyboard);
-  searchInput.addEventListener('blur', () => siteNav.style.removeProperty('--keyboard'));
-}
-
-
-// The Play wall: laid out and scrolled like the project grid, with its row sizes, speeds
-// and easing. There are enough clips for the rows to wrap without copies.
+// The Play wall: rows of one height running sideways, each at its own speed, without end.
 const playView = document.querySelector('#play');
 const wall = playView.querySelector('.wall');
 const clips = [...wall.querySelectorAll('.clip')];
-const wallVideos = clips.map(clip => clip.querySelector('video'));
+// Some are still pictures, which only move along with the rows.
+const videoClips = clips.filter(clip => clip.querySelector('video'));
+const wallVideos = videoClips.map(clip => clip.querySelector('video'));
+const wallPictures = [...wall.querySelectorAll('.clip img')];
 let wallFits = false;
 // Extra room off both sides, for when the wall is drawn smaller than the screen.
 let wallMargin = 0;
@@ -1150,9 +701,16 @@ function layoutWall() {
   }
   for (const clip of clips) clip.period = ends[clip.row] - gap;
   wall.block = { inset, height: wall.clientHeight - inset * 2, row: height };
+  playView.style.setProperty('--wall-inset', inset + 'px');
   // Endless only when every row is long enough to wrap out of sight.
   wallFits = clips.every(clip => clip.period >= wall.clientWidth + clip.span);
   applyWall();
+  if (lens.clock) {
+    lens.x = Math.min(lens.x, wall.clientWidth);
+    lens.y = withinRows(lens.y);
+    lens.yTo = withinRows(lens.yTo);
+    drawLens();
+  }
   centreChrome();
 }
 
@@ -1167,7 +725,7 @@ function applyWall() {
     let shift = 0;
     if (looping) {
       const lead = clip.span + wallMargin;
-      const moved = clip.base - wallAt * rowSpeeds[clip.row % rowSpeeds.length] + lead;
+      const moved = clip.base - wallAt * rowSpeeds[clip.row % rowSpeeds.length] - lens.side + lead;
       shift = ((moved % clip.period) + clip.period) % clip.period - lead - clip.base;
     }
     clip.shift = shift;
@@ -1195,12 +753,204 @@ function stopWall() {
   wallTo = wallAt;
 }
 
+// A click on the wall enlarges it to twice its size around the pointer, another brings it back
+// (user asked). Enlarged, it is dragged any way: up and down as far as the rows reach, and sideways
+// without end, all rows together. `x` and `y` are the spot on the wall that stays put, `side` how far
+// the rows have been dragged sideways. It keeps to the area the rows fill, off the logo and buttons.
+const lensMost = 2;
+const lensTime = 800;
+const sheet = wall.querySelector('.wall-sheet');
+const wallEdges = playView.querySelector('.wall-edges');
+// `rest` is where the clock stops when open: at its end, or wherever a pinch left it.
+const lens = { open: false, clock: 0, rest: lensTime, rate: 0, x: 0, y: 0, yTo: 0, side: 0, sideTo: 0, frame: 0, time: 0 };
+const lensShare = () => easeBoth(lens.clock / lensTime);
+const lensZoom = () => lensMost ** lensShare();
+const lensRestZoom = () => lensMost ** easeBoth(lens.rest / lensTime);
+// The top and bottom of the rows stay where they are at rest, so the space around them does too.
+const withinRows = (y, past = 0) => clamp(y, wall.block.inset - past, wall.clientHeight - wall.block.inset + past);
+// Dragged, they go on past that by the depth of the soft edge, so their ends can be seen whole (user asked).
+const lensPast = () => Math.min(innerWidth, innerHeight) * .2;
+
+function drawLens() {
+  const zoom = lensZoom();
+  wall.toggleAttribute('data-zoomed', lens.clock > 0);
+  wall.toggleAttribute('data-zoom-open', lens.open);
+  sheet.style.transform = lens.clock ? 'translate(' + lens.x * (1 - zoom) + 'px, ' + lens.y * (1 - zoom) + 'px) scale(' + zoom + ')' : '';
+  // The blur itself grows with the zoom. Fading it in with opacity would make the browser skip it on the way.
+  wallEdges.style.setProperty('--zoomed', lensShare());
+  wall.style.setProperty('--fade', lensShare());
+  wallEdges.style.visibility = lens.clock ? 'visible' : '';
+}
+
+function runLens(now) {
+  const elapsed = lens.time ? Math.min((now - lens.time) / 1000, .05) : 1 / 60;
+  lens.time = now;
+  // Clicked again part-way, it eases over to going the other way.
+  const way = lens.open ? 1 : -1;
+  lens.rate += clamp(way - lens.rate, -11 * elapsed, 11 * elapsed);
+  lens.clock = clamp(lens.clock + elapsed * 1000 * lens.rate, 0, lens.open ? lens.rest : lensTime);
+  if (lens.side !== lens.sideTo) {
+    lens.side = glideTowards(lens.side, lens.sideTo, wallPan?.moved, elapsed);
+    applyWall();
+  }
+  lens.y = glideTowards(lens.y, lens.yTo, wallPan?.moved, elapsed);
+  drawLens();
+  const landed = lens.clock === (lens.open ? lens.rest : 0);
+  if (landed) sharpenClips();
+  if (landed && lens.side === lens.sideTo && lens.y === lens.yTo) lens.frame = lens.time = 0;
+  else lens.frame = requestAnimationFrame(runLens);
+}
+
+function moveLens(side, y) {
+  lens.sideTo = side;
+  lens.yTo = withinRows(y, lensPast());
+  lens.frame ||= requestAnimationFrame(runLens);
+}
+
+// Enlarges or brings back, around this spot of the wall's box.
+function toggleLens(x = wall.clientWidth / 2, y = wall.clientHeight / 2) {
+  const zoom = lensZoom();
+  dropPinch();
+  lens.open = !lens.open;
+  if (lens.open) lens.rest = lensTime;
+  if (!wallLoops()) {
+    // Reduced motion: at once, and the wall scrolls both ways by itself.
+    const grown = lens.open ? lensMost : 1 / lensMost;
+    const left = (wall.scrollLeft + x) * grown - x;
+    const past = lensPast();
+    const top = lens.open ? (wall.scrollTop + y) * grown - y + past : (wall.scrollTop + y - past) * grown - y;
+    lens.x = 0;
+    // Room above the rows; the stylesheet adds as much below them.
+    lens.y = lens.yTo = lens.open ? -past : 0;
+    lens.clock = lens.open ? lensTime : 0;
+    drawLens();
+    wall.scrollTo(left, top);
+    return;
+  }
+  // The spot can move sideways without a jump, as the rows make up for it.
+  lens.side += (x - lens.x) * (1 - zoom) / zoom;
+  lens.x = x;
+  if (!lens.clock) lens.y = withinRows(y);
+  if (!lens.frame) lens.rate = lens.open ? 1 : -1;
+  applyWall();
+  moveLens(lens.side, lens.y);
+  drawLens();
+}
+
+function resetLens() {
+  dropPinch();
+  cancelAnimationFrame(lens.frame);
+  Object.assign(lens, { open: false, clock: 0, rest: lensTime, frame: 0, time: 0, sideTo: lens.side });
+  drawLens();
+  sharpenClips();
+}
+
+// Two fingers do the same by hand (user asked): the wall grows and moves with them, up to the same 200%,
+// and stays at the size they leave it.
+const touches = new Map();
+let pinch;
+function dropPinch() {
+  if (pinch) cancelAnimationFrame(pinch.frame);
+  pinch = undefined;
+}
+function readPinch() {
+  const [one, other] = pinch.ids.map(id => touches.get(id));
+  const box = wall.getBoundingClientRect();
+  return {
+    x: clamp((one.x + other.x) / 2 - box.left, 0, wall.clientWidth), y: (one.y + other.y) / 2 - box.top,
+    apart: Math.max(30, Math.hypot(one.x - other.x, one.y - other.y))
+  };
+}
+function startPinch() {
+  stopWall();
+  cancelAnimationFrame(lens.frame);
+  lens.frame = lens.time = 0;
+  wallPan = undefined;
+  wall.removeAttribute('data-dragging');
+  pinch = { ids: [...touches.keys()].slice(0, 2), frame: 0 };
+  const { x, y, apart } = readPinch();
+  const zoom = lensZoom();
+  // The spot of the rows between the fingers.
+  Object.assign(pinch, { zoom, apart, across: (x - lens.x * (1 - zoom)) / zoom + lens.side, down: (y - lens.y * (1 - zoom)) / zoom });
+}
+function drawPinch() {
+  pinch.frame = 0;
+  const { x, y, apart } = readPinch();
+  const zoom = clamp(pinch.zoom * apart / pinch.apart, 1, lensMost);
+  const share = Math.log2(zoom) / Math.log2(lensMost);
+  // easeBoth() the other way round.
+  lens.clock = lensTime * (share < .5 ? Math.cbrt(share / 4) : 1 - Math.cbrt(2 * (1 - share)) / 2);
+  lens.open = zoom > 1;
+  // That spot stays between them.
+  lens.x = x;
+  lens.side = lens.sideTo = pinch.across - x;
+  if (zoom > 1) lens.y = lens.yTo = withinRows((y - pinch.down * zoom) / (1 - zoom), lensPast());
+  applyWall();
+  drawLens();
+}
+// One finger is lifted: the other one, if still down, goes on dragging.
+function endPinch(time) {
+  if (pinch.frame) {
+    cancelAnimationFrame(pinch.frame);
+    drawPinch();
+  }
+  const left = pinch.ids.find(id => touches.has(id));
+  dropPinch();
+  // Close to either end it goes all the way.
+  const zoom = lensZoom();
+  lens.open = zoom > 1.12;
+  lens.rest = lens.open && zoom < 1.85 ? lens.clock : lensTime;
+  lens.rate = lens.open ? 1 : -1;
+  moveLens(lens.side, lens.y);
+  if (left === undefined) return;
+  const { x, y } = touches.get(left);
+  startPan(left, x, y, time);
+  wallPan.moved = true;
+}
+
+// Enlarged, a light copy has too few pixels. The original loads on top of it and shows once it runs
+// in step, so nothing blinks. It goes when the clip leaves the screen or the wall is small again.
+function sharpenClips() {
+  for (const clip of videoClips) {
+    const video = clip.querySelector('video');
+    const wanted = clipsInView.has(video) && !reduceMotion.matches
+      && (clip.sharp ? lens.clock > 0 : lens.open && !pinch && lens.clock === lens.rest && video.dataset.small && video.getAttribute('src') === video.dataset.small && !lightEnough(video));
+    if (wanted && !clip.sharp) sharpenClip(clip, video);
+    else if (!wanted && clip.sharp) {
+      clip.sharp.remove();
+      clip.sharp.removeAttribute('src');
+      clip.sharp.load();
+      clip.sharp = undefined;
+    }
+  }
+}
+function sharpenClip(clip, video) {
+  const sharp = clip.sharp = document.createElement('video');
+  Object.assign(sharp, { className: 'sharp', muted: true, loop: true, playsInline: true, disablePictureInPicture: true, tabIndex: -1, preload: 'auto' });
+  sharp.setAttribute('aria-hidden', 'true');
+  sharp.addEventListener('loadedmetadata', () => { sharp.currentTime = (video.currentTime + .3) % sharp.duration; }, { once: true });
+  sharp.addEventListener('canplay', () => {
+    const start = performance.now();
+    // Waits there for the light copy to catch up.
+    const meet = () => {
+      if (clip.sharp !== sharp) return;
+      const ahead = sharp.currentTime - video.currentTime;
+      if ((ahead > 0 || ahead < -.5) && performance.now() - start < 1000) return requestAnimationFrame(meet);
+      sharp.play().then(() => sharp.setAttribute('data-ready', ''), () => {});
+    };
+    meet();
+  }, { once: true });
+  sharp.src = video.dataset.src;
+  clip.append(sharp);
+}
+
 new ResizeObserver(layoutWall).observe(wall);
-reduceMotion.addEventListener('change', () => { stopWall(); layoutWall(); playWallVideos(); });
+reduceMotion.addEventListener('change', () => { resetLens(); stopWall(); layoutWall(); playWallVideos(); });
 
 // Stills load once the page is done, clips when they come near, and only those on screen play.
 function loadStills() {
-  for (const video of wallVideos) video.poster ||= video.dataset.poster;
+  for (const video of wallVideos) setPoster(video);
+  for (const picture of wallPictures) if (!picture.hasAttribute('src')) picture.src = picture.dataset.src;
 }
 if (document.readyState === 'complete') loadStills();
 else window.addEventListener('load', loadStills, { once: true });
@@ -1209,12 +959,14 @@ const clipsInView = new Set();
 function playWallVideos() {
   keepPace();
   for (const video of wallVideos) {
-    if (clipsInView.has(video) && !motion && !reduceMotion.matches) {
+    if (clipsInView.has(video) && (!motion || rush?.far === playView) && !reduceMotion.matches) {
       // One still waiting for its turn to load plays when that comes.
       if (video.hasAttribute('src')) video.play().catch(() => {});
-      else queueVideo(video);
+      // Those only rushing past in a view change aren't loaded for that.
+      else if (!motion) queueVideo(video);
     } else video.pause();
   }
+  for (const { sharp } of videoClips) if (sharp?.hasAttribute('data-ready')) sharp.play().catch(() => {});
 }
 // Phones allow a page only so many open videos (40 in Chrome when that came in), fewer than there
 // are here. Past this many, the clips loaded longest ago are let go, unless they are close by.
@@ -1264,9 +1016,10 @@ const clipWatcher = new IntersectionObserver(entries => {
     if (isIntersecting) clipsInView.add(video);
     else clipsInView.delete(video);
   }
+  sharpenClips();
   playWallVideos();
 }, { root: wall, threshold: .1 });
-for (const clip of clips) {
+for (const clip of videoClips) {
   clipLoader.observe(clip);
   clipWatcher.observe(clip);
   reviveVideo(clip.querySelector('video'), playWallVideos);
@@ -1276,7 +1029,8 @@ for (const clip of clips) {
 // scrolling area, without the glide.
 function shiftWall(distance) {
   if (!takeOverRush()) return;
-  if (wallLoops()) moveWall(wallTo + distance);
+  if (wallLoops() && lens.open) moveLens(lens.sideTo + distance / lensRestZoom(), lens.yTo);
+  else if (wallLoops()) moveWall(wallTo + distance);
   else wall.scrollLeft += distance;
 }
 
@@ -1289,40 +1043,88 @@ window.addEventListener('wheel', event => {
 
 window.addEventListener('keydown', event => {
   if (playView.hidden || event.altKey || event.ctrlKey || event.metaKey) return;
+  // The keyboard's way to enlarge, look up and down, and come back.
+  if (!rush && (lens.open ? ['-', 'Escape'] : ['+', '=']).includes(event.key)) return toggleLens();
+  const down = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+  if (down && lens.open) {
+    event.preventDefault();
+    if (wallLoops()) moveLens(lens.sideTo, lens.yTo + down * .4 * wall.clientHeight);
+    else wall.scrollTop += down * .4 * wall.clientHeight;
+    return;
+  }
   const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
   if (!direction) return;
   event.preventDefault();
   shiftWall(direction * .6 * wall.clientWidth);
 });
 
-wall.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || !event.isPrimary || !wallLoops() || !takeOverRush()) return;
+function startPan(id, x, y, time) {
   stopWall();
-  wallPan = { id: event.pointerId, x: event.clientX, from: wallAt, moved: false, lastX: event.clientX, lastTime: event.timeStamp, speed: 0 };
+  Object.assign(lens, { sideTo: lens.side, yTo: lens.y });
+  wallPan = {
+    id, x, y, moved: false,
+    from: wallAt, side: lens.side, down: lens.y, left: wall.scrollLeft, top: wall.scrollTop, zoomed: lens.open,
+    lastX: x, lastY: y, lastTime: time, speed: 0, speedDown: 0
+  };
+}
+wall.addEventListener('pointerdown', event => {
+  if (event.pointerType === 'touch') {
+    // The first finger down: whatever was missed of an earlier one no longer counts.
+    if (event.isPrimary) touches.clear();
+    touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    // With reduced motion the browser does its own zooming.
+    if (touches.size === 2 && !pinch && wallLoops() && takeOverRush()) return startPinch();
+  }
+  if (event.button !== 0 || !event.isPrimary || !takeOverRush()) return;
+  startPan(event.pointerId, event.clientX, event.clientY, event.timeStamp);
 });
 wall.addEventListener('pointermove', event => {
+  if (touches.has(event.pointerId)) touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (pinch) {
+    if (pinch.ids.includes(event.pointerId)) pinch.frame ||= requestAnimationFrame(drawPinch);
+    return;
+  }
   if (event.pointerId !== wallPan?.id) return;
-  const distance = event.clientX - wallPan.x;
+  const across = event.clientX - wallPan.x;
+  const down = event.clientY - wallPan.y;
   if (!wallPan.moved) {
-    if (Math.abs(distance) < 7) return;
+    if (Math.hypot(across, down) < 7) return;
     wallPan.moved = true;
     wall.setPointerCapture(event.pointerId);
     wall.setAttribute('data-dragging', '');
   }
+  if (!wallLoops()) {
+    // A finger scrolls it by itself.
+    if (event.pointerType === 'mouse') wall.scrollTo(wallPan.left - across, wallPan.top - down);
+    return;
+  }
   const elapsed = Math.max(1, event.timeStamp - wallPan.lastTime);
   wallPan.speed = wallPan.speed * .5 + (wallPan.lastX - event.clientX) / elapsed * .5;
+  wallPan.speedDown = wallPan.speedDown * .5 + (wallPan.lastY - event.clientY) / elapsed * .5;
   wallPan.lastX = event.clientX;
+  wallPan.lastY = event.clientY;
   wallPan.lastTime = event.timeStamp;
-  moveWall(wallPan.from - distance);
+  // Enlarged, the picture stays under the pointer both ways.
+  if (wallPan.zoomed) moveLens(wallPan.side - across / lensRestZoom(), wallPan.down - down / (lensRestZoom() - 1));
+  else moveWall(wallPan.from - across);
 });
 for (const type of ['pointerup', 'pointercancel']) {
   window.addEventListener(type, event => {
+    touches.delete(event.pointerId);
+    if (pinch?.ids.includes(event.pointerId)) return endPinch(event.timeStamp);
     if (event.pointerId !== wallPan?.id) return;
-    if (wallPan.moved) {
-      if (event.timeStamp - wallPan.lastTime < 90) moveWall(wallTo + clamp(wallPan.speed, -4, 4) * 350);
-    }
-    wall.removeAttribute('data-dragging');
+    const pan = wallPan;
     wallPan = undefined;
+    wall.removeAttribute('data-dragging');
+    if (!pan.moved) {
+      if (type === 'pointercancel' || rush || playView.hidden || !wall.contains(event.target)) return;
+      const box = wall.getBoundingClientRect();
+      toggleLens(event.clientX - box.left, event.clientY - box.top);
+    } else if (wallLoops() && event.timeStamp - pan.lastTime < 90) {
+      const on = speed => clamp(speed, -4, 4) * 350;
+      if (pan.zoomed) moveLens(lens.sideTo + on(pan.speed) / lensRestZoom(), lens.yTo + on(pan.speedDown) / (lensRestZoom() - 1));
+      else moveWall(wallTo + on(pan.speed));
+    }
   });
 }
 
@@ -1331,6 +1133,11 @@ for (const type of ['pointerup', 'pointercancel']) {
 const caseView = document.querySelector('#project');
 const caseWall = caseView.querySelector('.case-wall');
 const caseTrack = caseWall.querySelector('.case-track');
+// A video without a still covers it with its first frame.
+caseTrack.addEventListener('loadeddata', event => {
+  if (!event.target.poster) dropTiny(event.target);
+}, true);
+for (const picture of caseTrack.querySelectorAll('img')) if (picture.complete && picture.naturalWidth) dropTiny(picture);
 const caseTemplate = slug => document.querySelector('template[data-project="' + CSS.escape(slug) + '"]');
 let caseShown;
 let caseTiles = [];
@@ -1390,8 +1197,10 @@ function playCaseVideos() {
   for (const tile of caseTiles) {
     const { video } = tile;
     if (!video) continue;
+    // On the way out of a project, what was playing goes on until it is out of sight (user asked).
+    const inView = rush?.playing ? rush.onFar && rush.playing.has(video) : caseInView.has(video) && !motion;
     // A reel does what its own button last said.
-    if (caseInView.has(video) && !motion && (tile.wanted ?? !reduceMotion.matches)) {
+    if (inView && (tile.wanted ?? !reduceMotion.matches)) {
       // Its address first: setting it after play() would cancel the playing.
       loadCaseVideo(tile);
       if (!video.hasAttribute('src')) continue;
@@ -1438,8 +1247,8 @@ const caseWatcher = new IntersectionObserver(entries => {
     if (isIntersecting) caseInView.add(target.video);
     else {
       caseInView.delete(target.video);
-      // A reel that has gone off screen comes back silent.
-      target.video.muted = true;
+      // A reel that has gone off screen comes back silent. During a move the tiles only shift about.
+      if (!rush) target.video.muted = true;
     }
   }
   playCaseVideos();
@@ -1542,11 +1351,34 @@ window.addEventListener('keydown', event => {
 caseWall.addEventListener('click', event => {
   if (event.target.closest('.reel-film') && !event.target.closest('.reel-controls')) event.target.closest('.reel').toggle();
 });
+// The rest of a long description opens and closes smoothly, fading as it goes (user asked). A second
+// click part-way turns it round from where it is. With reduced motion it just opens, as it does without this.
+caseWall.addEventListener('click', event => {
+  const summary = event.target.closest('.case-more summary');
+  if (!summary || reduceMotion.matches) return;
+  event.preventDefault();
+  const details = summary.parentElement;
+  const rest = details.querySelector('.case-rest');
+  const opening = !details.open || details.hasAttribute('data-closing');
+  const from = details.open ? { height: rest.offsetHeight + 'px', opacity: getComputedStyle(rest).opacity } : { height: '0px', opacity: 0 };
+  for (const move of rest.getAnimations()) move.cancel();
+  details.open = true;
+  details.toggleAttribute('data-closing', !opening);
+  const height = opening ? rest.offsetHeight + 'px' : '0px';
+  const easing = 'cubic-bezier(.45, 0, .15, 1)';
+  const move = rest.animate({ height: [from.height, height] }, { duration: 600, easing, fill: 'forwards' });
+  // The words come in once there is room for them, and are gone before it closes.
+  rest.animate({ opacity: [from.opacity, opening ? 1 : 0] }, { duration: opening ? 500 : 350, delay: opening ? 100 : 0, easing: 'ease-in-out', fill: 'both' });
+  move.onfinish = () => {
+    if (!opening) details.open = false;
+    details.removeAttribute('data-closing');
+    for (const done of rest.getAnimations()) done.cancel();
+  };
+});
 // Phones can stop videos while the page is in the background, and not start them again.
 function resumeVideos() {
   keepPace();
   if (document.hidden) return;
-  playTileVideos();
   playWallVideos();
   playCaseVideos();
 }
@@ -1573,15 +1405,10 @@ function showView(moveFocus = false, selected = requestedView()) {
   visibleView = selected;
   for (const view of views) view.hidden = view !== selected;
   centreChrome();
-  showSearch(selected === projectsView);
-  if (selected === projectsView) {
-    stopScroll();
-    layoutGrid();
-  }
   if (selected === playView) {
     loadStills();
     layoutWall();
-  }
+  } else resetLens();
   if (selected === caseView) {
     layoutCase();
     // A phone's limit on open videos goes to the project; Play's clips load again when it is shown.
@@ -1607,8 +1434,8 @@ function showView(moveFocus = false, selected = requestedView()) {
   }
 }
 
-// Home, the grid and Play change into one another in one continuous move each. The way back undoes
-// it, and either can be turned round part-way from wherever it has got to.
+// Home and Play change into one another in one continuous move. The way back undoes it,
+// and either can be turned round part-way from wherever it has got to.
 const header = document.querySelector('.site-header');
 const chrome = [header, siteNav];
 let motion;
@@ -1656,7 +1483,6 @@ function stopViewMotion() {
   motion = undefined;
   stopped?.stop();
   if (stopped) {
-    playTileVideos();
     playCaseVideos();
   }
   for (const element of chrome) {
@@ -1671,17 +1497,11 @@ function finishMotion(view) {
   // They are already in place, so their own short glide must not start again.
   for (const element of chrome) element.style.transition = 'none';
   markLinks(view);
-  showSearch(view === projectsView);
   centreChrome();
   void siteNav.offsetWidth;
   for (const element of chrome) element.style.transition = '';
-  // Turned back before a search had finished moving things.
-  if (filtering) {
-    layoutGrid();
-    endFilter();
-  }
-  // Give back the category menu's room, if it was left waiting. The logo and buttons glide with it.
-  makeRoom();
+  loadPreviews();
+  updatePreview();
 }
 
 // Every view change turns the logo's disc the other way: it spins up in the new direction, eases
@@ -1739,29 +1559,26 @@ function spinWithView() {
   });
 }
 
-// Home, the grid and Play change into one another in one sideways rush. The work on the first view
+// Home and Play change into one another in one sideways rush. The work on the first view
 // gathers speed and grows until it is at its fastest and slightly blurred; there it cuts to the
 // next view's, which carries on at the same speed, in the same direction and still growing, and
 // glides to a stop. `near` is the view nearer home and `far` the other; `opening` goes from near to
-// far, and the way back shrinks instead. Between the grid and Play nothing changes size: the rows
-// are the same height on both, and only travel sideways (user asked).
-// Home to Play and the grid to Play run right to left, and back left to right. Home to the grid
-// runs left to right both ways (user asked).
+// far, and the way back shrinks instead. Home to Play runs right to left, and back left to right.
 // Opening a project is the same move turned upright (user asked): same timing, easing and blur,
 // bottom to top, and top to bottom on the way back. Nothing goes past in between and nothing changes
 // size (user asked): the one view leaves, and the project comes in right behind it.
 // A card opened from the side of the strip glides to the middle first (user asked): `lead` of its
 // `glide` passes before the strip starts to rise, and the rest while it is still slow.
 const rushTiming = { near: 800, far: 900, lead: 250, glide: 500 };
-const rushBox = view => view === home ? carouselWindow : view === projectsView ? grid : view === playView ? wall : caseWall;
+// At the cut (user asked for more than the 8px it was).
+const rushBlur = () => Math.min(16, innerWidth * .024);
+const rushBox = view => view === home ? carouselWindow : view === playView ? wall : caseWall;
 let rush;
 
 function startRush(opening, near, far) {
   stopAnimation();
   clearWheel();
   stopWall();
-  stopLoop();
-  stopScroll();
   const upright = far === caseView;
   // Read before the peeks, which hide the views and so lose their place.
   const caseSpot = opening ? 0 : caseWall.scrollTop;
@@ -1769,21 +1586,13 @@ function startRush(opening, near, far) {
   for (const element of chrome) element.style.transition = 'none';
   const heading = opening ? far : near;
   const leaving = opening ? near : far;
-  const between = [near, far];
   markLinks(heading);
-  if (between.includes(projectsView)) hideSearchBar(heading !== projectsView);
   if (far === playView) loadStills();
-  // Thumbnails wait until the grid is shown to load; have them ready for the cut.
-  if (heading === projectsView) for (const image of grid.querySelectorAll('img')) image.loading = 'eager';
 
-  // Before the peeks, which hide the grid and so end any search still moving the thumbnails.
-  const held = leaving === projectsView ? holdFilter() : [];
   const homeChrome = peekAt(home, () => { measure(); return readChrome(); });
-  const [nearChrome, farChrome] = between.map(view => view === home ? homeChrome : peekAt(view, () => {
+  const [nearChrome, farChrome] = [near, far].map(view => view === home ? homeChrome : peekAt(view, () => {
     if (view === playView) layoutWall();
-    else if (view === leaving) centreChrome();
-    else if (view === caseView) layoutCase();
-    else layoutGrid();
+    else layoutCase();
     return readChrome();
   }));
   const resting = opening ? nearChrome : farChrome;
@@ -1803,22 +1612,29 @@ function startRush(opening, near, far) {
   const toCard = card < 0 ? 0 : relativePosition(card - position);
   const glide = Math.abs(toCard) > .001 ? { from: position, by: toCard, time: 0 } : undefined;
 
+  // The logo and buttons move with the work's scale on both sides of the cut (user asked). This is the
+  // share of their way they cover on the near side: about half, or more where the strip grows so tall
+  // that they would otherwise be too close to it.
+  const stripEdge = nearChrome.top - cardHeight * (nearZoom - 1) / 2;
+  const closest = stripEdge - siteNav.offsetHeight / 2 - 10;
+  const travel = (nearChrome.top - farChrome.top) / 2;
+  const chromeShare = upright || travel < 1 ? .55 : clamp((nearChrome.top / 2 - closest) / travel, .55, 1);
+
   rush = {
-    side: 0, glide,
-    near, far, heading, leaving, held, nearChrome, farChrome, nearZoom, farZoom,
-    // 1 has the work moving left as the clock runs forwards, and -1 moving right.
-    way: near === home && far === projectsView && opening ? -1 : 1,
+    side: 0, glide, chromeShare,
+    near, far, heading, leaving, nearChrome, farChrome, nearZoom, farZoom,
     // Home's end of the move is a strip at rest; it may have been caught between two cards.
     stripSpot: opening ? position + (glide?.by ?? 0) : Math.round(position),
-    gridSpot: loopAt,
     wallSpot: wallAt,
     upright, caseSpot,
-    // Sideways, rows run at .6 to 1 of the grid's or wall's own.
+    // Sideways, rows run at .6 to 1 of the wall's own.
     nearSpeed: upright ? rise * 3000 / rushTiming.near : speed / (near === home ? geometry.step : .9) / nearZoom,
     farSpeed: upright ? innerHeight * 3.75 : speed / .9 / farZoom,
-    // Where the logo and buttons were caught, if not at rest: the category menu was open, say.
+    // Where the logo and buttons were caught, if not at rest.
     caught: { logo: seen.logo - resting.logo, nav: seen.nav - resting.nav, at: performance.now() },
-    blur: Math.min(8, innerWidth * .012),
+    playing: leaving === caseView ? new Set(caseInView) : undefined,
+    // In and out of a project it stays as it was (user).
+    blur: upright ? rushBlur() / 2 : rushBlur(),
     // The clock runs from the near view, at 0, to the far one. Going back it runs backwards.
     clock: opening ? (glide ? -rushTiming.lead : 0) : rushTiming.near + rushTiming.far,
     rate: opening ? 1 : -1,
@@ -1834,20 +1650,19 @@ function startRush(opening, near, far) {
     turn() {
       [rush.heading, rush.leaving] = [rush.leaving, rush.heading];
       markLinks(rush.heading);
-      if (between.includes(projectsView)) hideSearchBar(rush.heading !== projectsView);
       const turning = rush;
       turnRound(rush.rate, rate => rush === turning && void (rush.rate = rate));
     },
     stop: endRush
   };
   motion = rush;
+  updatePreview();
+  // The clips on Play go on playing all through the move, both ways (user asked).
   playWallVideos();
-  playTileVideos();
   playCaseVideos();
-  if (between.includes(projectsView)) projectsView.setAttribute('data-rush', '');
   if (far === playView) {
     // The clips it will land on load on the way, to play as it lands.
-    const landing = clips.filter(clip => {
+    const landing = videoClips.filter(clip => {
       const x = clip.base + clip.shift;
       return x + clip.span > 0 && x < innerWidth;
     });
@@ -1860,7 +1675,6 @@ function startRush(opening, near, far) {
     });
   }
   if (upright && leaving === near) keepSide(near);
-  else if (leaving === projectsView) fillGridRush();
   openEdges(leaving);
   centreChrome();
   drawRush();
@@ -1869,13 +1683,12 @@ function startRush(opening, near, far) {
 
 // Rows reach a little past both edges of the screen, so the blur doesn't darken them there, and
 // further where they are drawn smaller for a while.
-const pastEdge = () => innerWidth * (1 / rush.farZoom - 1) / 2 + 20;
+const pastEdge = () => innerWidth * (1 / rush.farZoom - 1) / 2 + 2.5 * rush.blur;
 function openEdges(view) {
   if (view === home) return;
   rushBox(view).setAttribute('data-rush', '');
   if (view === caseView) caseWall.scrollTop = 0;
   if (view === playView) wallMargin = pastEdge();
-  else if (view === projectsView) loopMargin = pastEdge();
 }
 
 // How far down the screen a view's work reaches.
@@ -1895,8 +1708,7 @@ function glideToCard(elapsed) {
   const { glide } = rush;
   glide.time += elapsed;
   const at = clamp(glide.time / rushTiming.glide, 0, 1);
-  const eased = at < .5 ? 4 * at ** 3 : 1 - (2 - 2 * at) ** 3 / 2;
-  placeStrip(glide.from + glide.by * eased);
+  placeStrip(glide.from + glide.by * easeBoth(at));
   if (at === 1) rush.glide = undefined;
 }
 
@@ -1907,96 +1719,40 @@ function keepSide(view) {
   if (box.scrollLeft) rush.side = box.scrollLeft;
 }
 
-// The rows wrap round for as long as the rush needs. When they don't (a search is on, or the screen
-// is very wide), stills of every project follow in from behind, just out of sight at the start.
-function fillGridRush() {
-  const { near, far, way } = rush;
-  const margin = pastEdge();
-  const shown = projectTiles.filter(tile => !tile.filteredOut);
-  if (isLooping() && shown.every(tile => tile.period >= grid.clientWidth + margin * 2 + tile.span)) return;
-  const gap = parseFloat(getComputedStyle(grid).getPropertyValue('--gutter'));
-  const { rows, widest, height } = rowSizes(grid, gap);
-  const { places, full } = fullRows(rows, widest, height, gap);
-  const starts = shown.map(tile => (parseFloat(tile.style.translate) || 0) + (tile.shift || 0));
-  const ends = shown.map((tile, index) => starts[index] + tile.offsetWidth);
-  const scrolled = grid.scrollLeft;
-  const reach = margin + (near === projectsView ? rush.nearSpeed * rushTiming.near / 3000 : rush.farSpeed * rushTiming.far / 4000);
-  // Behind is on the right, unless this is the grid leaving for home.
-  const fromLeft = far === projectsView && way > 0;
-  const from = fromLeft ? Math.min(scrolled + gap, ...starts) : Math.max(scrolled + grid.clientWidth, ...ends);
-  const until = fromLeft ? scrolled - reach : scrolled + grid.clientWidth + reach;
-  const stills = [];
-  for (const [tile, { row, width, left }] of places) {
-    const media = tile.querySelector('img, video');
-    const step = fromLeft ? -full[row] : full[row];
-    for (let x = from + left + (fromLeft ? step - gap : 0); fromLeft ? x + width > until : x < until; x += step) {
-      const still = document.createElement('div');
-      still.className = 'slide';
-      still.setAttribute('aria-hidden', 'true');
-      Object.assign(still.style, {
-        transition: 'none', width: width + 'px', height: height + 'px',
-        top: grid.block.inset + row * (height + gap) + 'px', translate: x + 'px'
-      });
-      const image = new Image();
-      image.alt = '';
-      image.src = media.poster || media.currentSrc || media.src;
-      still.append(image);
-      stills.push(still);
-    }
-  }
-  grid.append(...stills);
-  rush.followed = { stills, shown, scrolled };
-}
-
-function emptyGridRush() {
-  for (const still of rush?.followed?.stills ?? []) still.remove();
-  if (rush) rush.followed = undefined;
-}
-
 // Puts a view's work this far along from where it was left. Further along is further left on screen.
-function runAlong(view, distance, zoom) {
+function runAlong(view, distance) {
   if (view === home) {
     position = rush.stripSpot + distance;
     render();
-  } else if (view === playView) {
+  } else {
     wallAt = wallTo = rush.wallSpot + distance;
     applyWall();
-  } else if (rush.followed) {
-    // All at one speed, so none catches up with another. Opening the edges undoes any scrolling.
-    const { stills, shown, scrolled } = rush.followed;
-    const along = distance + scrolled;
-    for (const tile of stills) tile.style.transform = 'translateX(' + -along + 'px)';
-    for (const tile of shown) tile.style.transform = 'translateX(' + ((tile.shift || 0) - along) + 'px)';
-    // The "no projects" line sits outside the rows, so it keeps ahead of them on its own.
-    noResults.style.transform = 'translateX(' + -distance * zoom + 'px)';
-  } else {
-    loopAt = loopTo = rush.gridSpot + distance;
-    applyLoop();
   }
 }
 
 function drawRush() {
-  const { near, far, way, nearChrome, farChrome, caught, onFar, clock } = rush;
+  const { near, far, nearChrome, farChrome, caught, onFar, clock, chromeShare } = rush;
   // How far the logo and buttons have gone from their places on the near view to those on the far one.
   let settled;
   if (!onFar) {
     const at = clamp(clock / rushTiming.near, 0, 1);
     const grown = at ** 2.5;
     const zoom = mix(1, rush.nearZoom, grown);
-    settled = near === home ? grown : 0;
-    const distance = way * rush.nearSpeed * rushTiming.near / 1000 * at ** 3 / 3;
-    if (!rush.handed && !rush.upright) runAlong(near, distance, zoom);
+    settled = chromeShare * grown;
+    const distance = rush.nearSpeed * rushTiming.near / 1000 * at ** 3 / 3;
+    if (!rush.handed && !rush.upright) runAlong(near, distance);
     dress(rushBox(near), zoom, Math.max(0, (at - .6) / .4), rush.upright ? distance * zoom : 0, rush.side);
   } else {
     const left = clamp(1 - (clock - rushTiming.near) / rushTiming.far, 0, 1);
     const zoom = mix(1, rush.farZoom, left ** 3);
-    settled = near === home ? 1 : 1 - left ** 3;
-    const distance = -way * rush.farSpeed * rushTiming.far / 1000 * left ** 4 / 4;
-    if (!rush.handed && !rush.upright) runAlong(far, distance, zoom);
+    settled = 1 - (1 - chromeShare) * left ** 3;
+    const distance = -rush.farSpeed * rushTiming.far / 1000 * left ** 4 / 4;
+    if (!rush.handed && !rush.upright) runAlong(far, distance);
     dress(rushBox(far), zoom, Math.max(0, (left - .6) / .4), rush.upright ? (rush.caseSpot + distance) * zoom : 0);
+    // A reel's sound goes with it.
+    if (rush.playing) for (const video of rush.playing) video.volume = 1 - left;
   }
-  // They stay midway between the work and the screen edge as the strip grows. The grid doesn't grow,
-  // so from there they wait for the cut: a search may have left its rows too close to move sooner.
+  // `settled` follows the scale exactly, so they start, move and stop with it, both ways.
   const caughtLeft = (1 - clamp((performance.now() - caught.at) / 250, 0, 1)) ** 3;
   header.style.translate = '0px ' + (mix(nearChrome.logo, farChrome.logo, settled) + caught.logo * caughtLeft) + 'px';
   siteNav.style.translate = '0px ' + (mix(nearChrome.nav, farChrome.nav, settled) + caught.nav * caughtLeft) + 'px';
@@ -2034,35 +1790,33 @@ function runRush(now) {
 
 function crossCut(onFar) {
   rush.onFar = onFar;
+  if (rush.playing) playCaseVideos();
   const view = onFar ? rush.far : rush.near;
-  emptyGridRush();
   openEdges(view);
   // The heading view is set by the address, but a move turned round passes back through here.
   showView(true, view);
-  if (view === projectsView && !rush.upright) fillGridRush();
   if (view === home) jumpTo(Math.round(rush.stripSpot));
   if (rush.upright && view === rush.near) keepSide(view);
   if (view !== home || rush.upright) return;
   // Already moving at full speed, so already bent.
-  bend = -rush.way;
+  bend = -1;
 }
 
 // Once past the cut, a wheel or drag takes over from the glide.
 function takeOverRush() {
   if (!rush) return true;
   if (rush.upright) return false;
-  if (visibleView !== rush.heading || rush.onFar !== rush.rate > 0 || rush.followed) return false;
+  if (visibleView !== rush.heading || rush.onFar !== rush.rate > 0) return false;
   if (!rush.handed && visibleView === playView) wallTo = rush.wallSpot;
-  if (!rush.handed && visibleView === projectsView) loopTo = rush.gridSpot;
   rush.handed = true;
   return true;
 }
 
 function endRush() {
-  const { near, far, stripSpot, gridSpot, wallSpot, caseSpot, side, held, followed, frame, handed, onFar } = this;
+  const { near, far, stripSpot, wallSpot, caseSpot, frame, handed, onFar, playing } = this;
   cancelAnimationFrame(frame);
-  emptyGridRush();
   rush = undefined;
+  for (const video of playing ?? []) video.volume = 1;
   for (const view of [near, far]) {
     const box = rushBox(view);
     box.style.transform = '';
@@ -2070,9 +1824,7 @@ function endRush() {
     box.removeAttribute('data-rush');
     view.style.clipPath = '';
   }
-  projectsView.removeAttribute('data-rush');
-  noResults.style.transform = '';
-  wallMargin = loopMargin = 0;
+  wallMargin = 0;
   // Both views come to rest where they were left, unless someone has moved them on.
   const moved = handed && (onFar ? far : near);
   if (near === home && moved !== home) {
@@ -2080,12 +1832,6 @@ function endRush() {
     velocity = 0;
     render();
     markActive(destination);
-  }
-  if (near === projectsView || far === projectsView) {
-    if (moved !== projectsView) loopAt = loopTo = gridSpot;
-    applyLoop();
-    if (followed?.scrolled || side) grid.scrollLeft = followed?.scrolled || side;
-    for (const { tile } of held) tile.style.transition = '';
   }
   if (far === caseView) {
     caseWall.scrollTop = caseSpot;
@@ -2095,7 +1841,7 @@ function endRush() {
   if (moved !== playView) wallAt = wallTo = wallSpot;
   applyWall();
   // Look again at which clips are near, as they were passed over.
-  for (const clip of clips) {
+  for (const clip of videoClips) {
     clipLoader.unobserve(clip);
     clipLoader.observe(clip);
   }
@@ -2115,6 +1861,8 @@ function changeView() {
     }
   }
   stopViewMotion();
+  // Play comes back to its own size on the way out.
+  if (selected !== playView && lens.open) toggleLens();
   // From one project straight to another, by the back button, is a plain switch.
   const changes = selected !== visibleView || another;
   if (another) fillCase(project);
@@ -2125,7 +1873,7 @@ function changeView() {
   }
   const moves = changes && !reduceMotion.matches;
   // From nearest home to furthest. Me has no work to move.
-  const order = [home, projectsView, playView, caseView];
+  const order = [home, playView, caseView];
   const from = order.indexOf(visibleView);
   const to = order.indexOf(selected);
   if (moves && from >= 0 && to >= 0 && from !== to) startRush(to > from, order[Math.min(from, to)], order[Math.max(from, to)]);
@@ -2152,11 +1900,11 @@ document.addEventListener('click', event => {
 window.addEventListener('popstate', changeView);
 if (requestedView() === caseView) fillCase(projectAt(location));
 showView();
+document.documentElement.removeAttribute('data-waiting');
 // Glide between positions on later view changes, not on first load.
 requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.setAttribute('data-settled', '')));
 
-document.querySelector('.site-nav').addEventListener('click', event => {
-  const stroke = event.target.closest('.nav-pill')?.querySelector('.nav-stroke');
+function flashStroke(stroke) {
   if (typeof stroke?.animate !== 'function') return;
 
   for (const animation of stroke.getAnimations()) animation.cancel();
@@ -2169,7 +1917,124 @@ document.querySelector('.site-nav').addEventListener('click', event => {
     { opacity: .9, offset: .32, easing: 'ease-in-out' },
     { opacity: 0 }
   ], { duration: 1000 });
+}
+document.querySelector('.site-nav').addEventListener('click', event => {
+  flashStroke(event.target.closest('.nav-pill')?.querySelector('.nav-stroke'));
 });
+
+// The first time an effect is drawn, the browser has to build the graphics programs for it, and the
+// page stands still meanwhile: the first move to Play lost most of its frames to that. So everything
+// the move draws (the click's stroke and glow, the logo's glow, the bent strip and the wall, growing
+// and blurred) is drawn once ahead of time, on copies too faint to see, right after the page has loaded.
+const warmClip = '/play/web1.mp4';
+async function warmUp() {
+  // Opened on Play, only the enlarging is left to warm up for.
+  const fromHome = !home.hidden;
+  if ((!fromHome && playView.hidden) || motion || reduceMotion.matches || document.hidden) return;
+  const stage = document.createElement('div');
+  stage.className = 'warm-up';
+  stage.inert = true;
+  stage.setAttribute('aria-hidden', 'true');
+  document.body.append(stage);
+  warming = true;
+  keepPace();
+  // Stands aside while a preview fades or the strip moves, and gives way at once when a move starts.
+  const busy = () => animation || bendFrame || gesture || wallFrame || lens.frame || wallPan || pinch
+    || (previewed?.preview?.readyState > 2 && !previewed.hasAttribute('data-preview')) || slides.some(slide => slide.preview?.getAnimations().length);
+  const frames = async (count, draw) => {
+    for (let index = 0; index < count && !motion; index += 1) {
+      while (busy() && !motion) await new Promise(requestAnimationFrame);
+      draw?.(index / (count - 1));
+      await new Promise(requestAnimationFrame);
+    }
+    return !motion;
+  };
+  const soften = (element, zoom, blur) => {
+    element.style.transform = 'scale(' + zoom + ')';
+    element.style.filter = blur > .1 ? 'blur(' + blur + 'px)' : '';
+  };
+
+  const nav = siteNav.cloneNode(true);
+  const top = header.cloneNode(true);
+  top.querySelector('.glow-defs').remove();
+  if (fromHome) {
+    stage.append(nav, top);
+    flashStroke(nav.querySelector('.nav-stroke'));
+  }
+  let going = await frames(4);
+  top.querySelector('.brand').setAttribute('data-spinning', '');
+  const shift = at => { for (const element of [nav, top]) element.style.translate = '0px ' + 20.3 * at + 'px'; };
+  // The buttons are redrawn as the page they stand for changes.
+  for (const link of nav.querySelectorAll('.nav-pill')) link.toggleAttribute('aria-current', false);
+  nav.querySelector('.nav-pill').setAttribute('aria-current', 'page');
+
+  if (going && fromHome) {
+    const strip = carousel.cloneNode(true);
+    for (const extra of strip.querySelectorAll('.preview')) extra.remove();
+    stage.append(strip);
+    const box = strip.querySelector('.carousel-window');
+    for (const slide of box.querySelectorAll('.slide')) {
+      if (slide.style.visibility === 'hidden') { slide.remove(); continue; }
+      slide.setAttribute('data-bent', '');
+      slide.querySelectorAll('.slice').forEach((slice, index) => {
+        slice.style.transform = 'translateZ(' + -4 * index + 'px) rotateY(' + (index - 6) / 60 + 'rad) scaleX(1.01)';
+      });
+    }
+    going = await frames(20, at => {
+      soften(box, 1 + at, rushBlur() * Math.max(0, (at - .4) / .6) ** 2);
+      shift(at);
+    });
+    strip.remove();
+  }
+
+  if (going) {
+    const rows = document.createElement('div');
+    rows.className = 'wall';
+    // A real clip, the lightest there is, as the browser draws small stand-ins in another way.
+    const lightest = videoClips.find(clip => clip.querySelector('video').dataset.src.includes(warmClip)) ?? videoClips[0];
+    const still = videoClips.find(clip => clip !== lightest);
+    const copies = [lightest, lightest, lightest, still, clips.find(clip => clip.querySelector('img')) ?? still].map((clip, index) => {
+      const copy = clip.cloneNode(true);
+      copy.style.cssText = 'left:' + index * 19 + '%;top:10%;width:18%;height:60%';
+      const video = copy.querySelector('video');
+      if (index < 3) {
+        Object.assign(video, { muted: true, loop: true, preload: 'auto', src: index < 2 ? video.dataset.src : '/brand/pace.mp4' });
+        video.play().catch(() => {});
+      }
+      rows.append(copy);
+      return copy;
+    });
+    stage.append(rows);
+    const [video] = rows.querySelectorAll('video');
+    for (let wait = 0; wait < 180 && video.readyState < 3 && !motion; wait += 1) await frames(1);
+    await frames(24, at => {
+      soften(rows, .7 + .3 * at, rushBlur() * Math.max(0, (.6 - at) / .6) ** 2);
+      shift(1 - at);
+      for (const copy of copies) copy.style.transform = 'translateX(' + 200.3 * (1 - at) + 'px)';
+    });
+    await frames(2, () => soften(rows, 1, 0));
+    // Enlarging Play, with the blur along its edges and the fade at the top and bottom.
+    const edges = wallEdges.cloneNode();
+    edges.style.visibility = 'visible';
+    stage.append(edges);
+    for (const name of ['data-loop', 'data-zoomed']) rows.setAttribute(name, '');
+    rows.style.setProperty('--wall-inset', '68px');
+    await frames(16, at => {
+      soften(rows, 1 + at, 0);
+      edges.style.setProperty('--zoomed', at);
+      rows.style.setProperty('--fade', at);
+    });
+    for (const one of rows.querySelectorAll('video')) {
+      one.removeAttribute('src');
+      one.load();
+    }
+  }
+  stage.remove();
+  warming = false;
+  keepPace();
+}
+if (document.readyState === 'complete') warmUp();
+else window.addEventListener('load', () => warmUp(), { once: true });
 
 reduceMotion.addEventListener('change', () => {
   if (!reduceMotion.matches) return;

@@ -2,7 +2,7 @@
 
 Record one consolidated entry when a work session wraps up. Group changes by page and include verification, release status, and any open work. Keep earlier entries as a record of decisions and progress.
 
-## Start here · current state (2026-12-25)
+## Start here · current state (2026-12-26)
 
 Read this section first. The dated entries below are history, and later entries replace earlier ones. When work changes anything here, update this section and add a dated entry at the end.
 
@@ -10,8 +10,8 @@ Read this section first. The dated entries below are history, and later entries 
 
 - Site code: `F:\website revamp codex\ayush-portfolio-review` (Astro; GitHub, Vercel, media on Cloudflare R2).
 - Run locally: start the `mographman` config in `F:\mographman webiste revamp\.claude\launch.json` (port 4321). The gitignored `.env` holds `PUBLIC_MEDIA_URL`.
-- Standing rule: everything must work on desktop, tablet and phone.
-- Branch `revamp/design-pass-02`, pushed to GitHub with all work up to and including 2026-12-25. Not merged into `main` or published: **mographman.com is still the old site and must stay as it is until the user says to publish** (user, 2026-12-25). GitHub, R2 and Vercel are to be kept in step with this folder (user, 2026-12-25): R2 first, then the push. Vercel builds a preview of each push.
+- Standing rule: everything must work on desktop, tablet and phone. Check all three sizes only for big changes that can affect the responsive layout or other elements, not for small ones such as a thumbnail swap (user, 2026-12-26).
+- Branch `revamp/design-pass-02`, pushed to GitHub with all work up to and including 2026-12-25. The work of 2026-12-26 is committed on it but not pushed, and its new media is not to be taken as uploaded unless its entry says so. Not merged into `main` or published: **mographman.com is still the old site and must stay as it is until the user says to publish** (user, 2026-12-25). GitHub, R2 and Vercel are to be kept in step with this folder (user, 2026-12-25): R2 first, then the push. Vercel builds a preview of each push.
 
 ### What the site does now
 
@@ -19,47 +19,50 @@ Read this section first. The dated entries below are history, and later entries 
 - Logo, top center: on hover or keyboard focus, seven symbols scramble, drop to three, then become MGM (1230 ms). On touch, a tap plays it and folds back after 0.9s; holding keeps it open. Glow filter `#logo-glow`, exposure 0.10, only while hovered (or tapped, or keyboard focused) or while the disc spins with a view change (`data-spinning`); none at rest. The disc's glow is a second copy (`.brand-idle::after`) that fades in and out; on hover `brand-motion.js` fades the filter's `k3`.
 - Sizes (2026-12-23): logo and buttons are 25% larger than before (buttons 39px, 55px on touch). The space above and below the work is `--band` (button height + 28px); use it, never fixed paddings.
 - Spacing: every gap between cards, thumbnails, clips, buttons and social links is `--gutter` (10px), and the logo and buttons sit midway between the work and the screen edge on every view (`centreChrome()`; on Me they use the same band). Me is centred on the screen. Nothing may overlap, at rest or in motion (user, 2026-12-24).
-- Logo disc and view changes (user, 2026-12-24): each view change flips the disc's direction once. It speeds up in the new direction (to 6 turns a second), eases down to idle speed and keeps that direction, hover included, until the next change (`spinDisc()`, `spinWithView()`). Between home, the grid and Play its speed follows the scroll's own easing; to and from Me it is a fixed .7s spin. Going back part-way keeps the current direction, as it is the same move reversed. A page load starts anticlockwise.
+- Logo disc and view changes (user, 2026-12-24): each view change flips the disc's direction once. It speeds up in the new direction (to 6 turns a second), eases down to idle speed and keeps that direction, hover included, until the next change (`spinDisc()`, `spinWithView()`). Between Work and Play its speed follows the scroll's own easing; to and from Me it is a fixed .7s spin. Going back part-way keeps the current direction, as it is the same move reversed. A page load starts anticlockwise.
 - Button shape (user, 2026-12-24): plain round ends (`border-radius: 999px`). Apple-style smooth corners were tried and turned down; do not bring them back.
-- Bottom bar: Play, Show all projects, Me. A click flashes a glowing gradient stroke for 1 second (one full turn). The glow is its own filter, `#nav-glow` (exposure 0.7), brighter than the logo's.
+- Bottom bar: Play, Work, Me. **Work is the home page** (user, 2026-12-25): the site opens on it, with its button filled. There is no Show all projects section, search or filter any more; do not bring them back. An old `/#projects` link opens Work. A click flashes a glowing gradient stroke for 1 second (one full turn). The glow is its own filter, `#nav-glow` (exposure 0.7), brighter than the logo's.
 - Background: no colour glow or blur (`glow` colours in `src/data/projects.js` are unused). A fine film grain (`public/grain.png`) sits on the black on every page, behind all content; it also hides banding in the glows. It moves in 8 jumps every .667s (`film-grain`, on `:root::after` / `html.dark::after`); still when reduced motion is on. Strength is halved with `opacity: .5`. Movement and strength approved (2026-12-23).
-- Glows: `#logo-glow` (logo, exposure .10), `#button-glow` (buttons and search field, only while hovered or pressed, .075), `#nav-glow` (button click). Nothing glows at rest, the current page's filled button included (user, 2026-12-24). All mixed in sRGB.
-- Carousel: a flat horizontal strip of 16:9 rounded cards. It bends while moving (`bendSlides()`, 12 slices a card), and each card follows the scroll with a slight delay (`driftSlides()`): gaps open by up to about 6% of a card width per place from the middle, the outer cards settling last. Neither with reduced motion.
-- View changes (2026-12-24): home to the grid, home to Play and the grid to Play are the same move (`startRush()`, 1.7s), and so are the ways back, which shrink instead of grow. The grid to Play and back doesn't change size at all (user asked). Changes to or from Me are a plain switch. Pressing back or another view's button part-way turns it round from where it is (`motion`, `turn()`, `turnRound()`). Only translate, scale and a short blur are animated; the logo and buttons move on the cards' clock, starting from wherever they are (between the grid and Play they hold until the cut). Videos hold still during a move and start on landing, because a playing video halved the frame rate. The home strip returns to where it was left, with no nudge (user asked).
-- Home to the grid (user asked, replaces each card becoming its own thumbnail): the home to Play move, but left to right, both going and coming back (`rush.way`). The grid returns to where it was left.
-- Home to Play (user asked, replaces the dissolve): the bent strip speeds up right to left and grows; at top speed, slightly blurred (8px at most), it cuts to the clips, which carry on at the same speed, direction and rate of growth and glide to a stop. Going home runs left to right. Once past the cut, a wheel or drag takes over from the glide.
-- Show all projects to Play (user asked): straight sideways at full size, no growing or shrinking; do not add it back. Otherwise the home to Play move (`startRush()`), with the grid's rows in place of the strip (`rush.near`), and the same in reverse. The rows are the same height on both pages, so they line up across the cut. With a search on, stills of every project follow in from behind (`fillGridRush()`), as the results alone would run out; the same on very wide screens.
+- Glows: `#logo-glow` (logo, exposure .10), `#button-glow` (buttons, only while hovered or pressed, .075), `#nav-glow` (button click). Nothing glows at rest, the current page's filled button included (user, 2026-12-24). All mixed in sRGB.
+- Carousel: a flat horizontal strip of 16:9 rounded cards. From 700px wide, **exactly half of the project on either side shows** (user, 2026-12-26): card width `50vw - var(--gutter)`; phones 78vw. Corners of every thumbnail, picture and video on the site are `--corner`, 15px (user, 2026-12-26). It bends while moving (`bendSlides()`, 12 slices a card), and each card follows the scroll with a slight delay (`driftSlides()`): gaps open by up to about 6% of a card width per place from the middle, the outer cards settling last. Neither with reduced motion.
+- View changes: Work to Play is one move (`startRush()`, 1.7s), and the way back undoes it, shrinking instead of growing. Changes to or from Me are a plain switch. Pressing back or another view's button part-way turns it round from where it is (`motion`, `turn()`, `turnRound()`). Only translate, scale and a short blur are animated. **The logo and buttons start, move and stop with the work's scale, on both sides of the cut and both ways** (user, 2026-12-25; `chromeShare` in `startRush()`, `settled` in `drawRush()`). The clips on Play go on playing all through a move to or from Play, both ways (user, 2026-12-26); `keepPace()` keeps that at 60 frames a second. A project's videos hold still during its move and start on landing. The home strip returns to where it was left, with no nudge (user asked).
+- Home to Play (user asked, replaces the dissolve): the bent strip speeds up right to left and grows; at top speed, blurred (16px at most, 9px on a phone; `rushBlur()`; doubled on 2026-12-26, user asked for more; an even blur, not a directional one), it cuts to the clips, which carry on at the same speed, direction and rate of growth and glide to a stop. Going home runs left to right. Once past the cut, a wheel or drag takes over from the glide.
 - The bottom bar is centred by its margins and moved up and down with `translate` alone, in plain pixels. Do not move it with `bottom` or a `-50%` translate during a view change: the browser then paints it in the next view's place, over the thumbnails.
-- Content (user, 2026-12-24, replaces the client-only split): Show all projects has exactly these 8, in this order (`GRID_PROJECTS` in `src/data/projects.js`): Berger Paints, Dropbox, Showreel 2025, Space, Animated reels, Karan showreel, Trisecure, Logo animations (user, 2026-12-25: one card for all logo animations; Adrush, Livsain and M11 Studio play inside it, their own pages open from home). Home has exactly these 11 (`HOME_PROJECTS`; user, 2026-12-25): Showreel 2025, Dropbox, Space, Berger Paints, Animated reels, Karan showreel, Adrush, Livsain, Trisecure, M11 Studio, Logo animations. Cred and Exploration have pages that nothing links to.
+- Content: Work has exactly these 11 (`HOME_PROJECTS`; user, 2026-12-25): Showreel 2025, Dropbox, Space, Berger Paints, Animated reels, Karan showreel, Adrush, Livsain, Trisecure, M11 Studio, Logo animations. Cred and Exploration have pages that nothing links to.
 - Opening a card from the side of the home strip (user, 2026-12-25): it glides to the middle while the upright move begins (`rush.glide`, `rushTiming.lead` and `.glide` in `homepage.js`).
-- A project (user, 2026-12-25, replaces the side-scrolling blocks): opens in the same page, from any card, and **scrolls down**, like Behance. Everywhere else still scrolls sideways. `.case-wall` is a native scroller between the logo and the buttons, so nothing passes under them; the layout is all CSS (`.case-*`), one centred column with `half` items in pairs. The wheel and keys work wherever the pointer is (`scrollCase()`). Nothing opens a pop-up (user, 2026-12-25). Between the media, `images` can hold `{ intro: true }`, `{ heading, text }` (with `links` for words that link), `{ quote }`, `{ row }` and `{ text }` (a short title).
-- Into and out of a project (user, 2026-12-25): the same move as the others (1.7s, same easing, growth, blur and disc spin) turned upright: work rises going in and comes down going back. `rush.upright` in `startRush()`; the view being left rises out of the way and the project rises in behind it. **No other thumbnails may show in between** (user); the old fillers (`stackBelow()`, `sendAhead()`) are gone, do not bring them back. A `clip-path` window keeps the work off the logo and buttons. No wheel takeover from the view being left; during the landing the wheel moves the landing place. Home, grid and Play moves between each other stay sideways. Addresses are still `/projects/<name>/`; direct links, back and forward work.
-- Animated reels (user, 2026-12-25): no GIFs, no packed grid, no pop-up. An open introduction, then ten numbered reels, **two side by side** with the pair in the middle (user, 2026-12-25; one per row on phones) and one space of 40px between them, under them and between text and film (`--reel-gap`, 32px on phones; wider than `--gutter` on purpose), each with only its title, description and main video, then the client's quote. `reel()` in `src/data/projects.js`, `ProjectTiles.astro`, `setUpReel()` in `homepage.js`, `.reel-*` in `homepage.css`.
-- Logo Animations (user, 2026-12-25): a wall from side to side, Pinterest style, `--gutter` everywhere including the page edges: 2 columns, 3 from 1000px, 4 from 2200px. `wall: true` on the project; `wall()` in `ProjectTiles.astro` works out the places at build time, `.case-brick` in `homepage.css` uses them, no script. It has 38 logo animations: all 34 of the six Behance volumes and 4 more, each logo once. Items may be put in any order or added, the columns still end level: `wall()` moves items between columns until they nearly do, and the last one or two take up the rest.
-- Thumbnails (user, 2026-12-25): each project on home and in Show all projects has its own Behance cover, **shown whole at full height, in the middle, never cropped**, with only the background at the sides carried on to make 1920 x 1080. **Never stretch or draw in a person** (user): Livsain, whose arms reach the edges, is the original cover scaled to fill instead (`thumb: 'images/home-posters/<slug>-thumb.webp'`), except Berger Paints, Space and Dropbox (the user's own choices) and Logo Animations (the blue Volume 003 cover, redrawn to say LOGO ANIMATIONS, with nothing else on it: no number, sticker, hashtag or year).
+- A project (user, 2026-12-25, replaces the side-scrolling blocks): opens in the same page, from any card, and **scrolls down**, like Behance. Everywhere else still scrolls sideways. `.case-wall` is a native scroller between the logo and the buttons, so nothing passes under them; the layout is all CSS (`.case-*`), one centred column with `half` items in pairs. The wheel and keys work wherever the pointer is (`scrollCase()`). Nothing opens a pop-up (user, 2026-12-25). **No blur or fade at its top and bottom edges, in any project** (user, 2026-12-26: tried and turned down). Between the media, `images` can hold `{ intro: true }`, `{ heading, text }` (with `links` for words that link), `{ quote }`, `{ row }` and `{ text }` (a short title).
+- Into and out of a project (user, 2026-12-25): the same move as the others (1.7s, same easing and disc spin; blur 8px at most, half of the sideways moves') turned upright: work rises going in and comes down going back. `rush.upright` in `startRush()`; the view being left rises out of the way and the project rises in behind it. **No other thumbnails may show in between** (user); the old fillers (`stackBelow()`, `sendAhead()`) are gone, do not bring them back. A `clip-path` window keeps the work off the logo and buttons, cut off straight: **melting or blurring those edges during the move was tried and turned down as ugly** (user, 2026-12-26). Loops playing in the project go on until it is out of sight, on all projects (user; `rush.playing`), and a reel's sound fades with it. No wheel takeover from the view being left; during the landing the wheel moves the landing place. Work and Play moves between each other stay sideways. Addresses are still `/projects/<name>/`; direct links, back and forward work.
+- Animated reels (user, 2026-12-25): no GIFs, no packed grid, no pop-up. An open introduction, then ten numbered reels, **two side by side** with the pair in the middle (user, 2026-12-25; one per row on phones) 40px apart (`--reel-gap`). **Each title sits right on its own film and far from the one above** (user, 2026-12-25), so it is plain whose they are: 20px to its own (`--reel-near`, 16px on phones), at least 120px from the film before (`--reel-far`, 96px on phones), each with only its number and title on one line, as "7. Money balance", and its main video: **no description and no big number** (user, 2026-12-25). Then the client's quote. `reel()` in `src/data/projects.js`, `ProjectTiles.astro`, `setUpReel()` in `homepage.js`, `.reel-*` in `homepage.css`.
+- Logo Animations (user, 2026-12-25): a wall from side to side, Pinterest style, `--gutter` everywhere including the page edges: 2 columns, 3 from 1000px, 4 from 2200px. `wall: true` on the project; `wall()` in `ProjectTiles.astro` works out the places at build time, items with `top: true` (listed first) keep the top rows, `.case-brick` in `homepage.css` uses them, no script. It has 38 logo animations: all 34 of the six Behance volumes and 4 more, each logo once. Items may be put in any order or added, the columns still end level: `wall()` moves items between columns until they nearly do, and the last one or two take up the rest.
+- Order on Work (`HOME_PROJECTS` in `src/data/projects.js`): **Dropbox is in the middle whenever the site opens** (user, 2026-12-26), so it stands first in the list; the strip is a loop, with Showreel 2025, last in the list, to its left. **Adrush and Livsain never next to each other** (user, 2026-12-26), both are green; Trisecure stands between them.
+- Thumbnails (user, 2026-12-25): each project on Work has its own Behance cover, **shown whole at full height, in the middle, never cropped**, with only the background at the sides carried on to make 1920 x 1080. **Never stretch or draw in a person** (user) (`thumb: 'images/home-posters/<slug>-thumb.webp'`), except Livsain (the user's picture: the round white logo with its two lines of text on green; user, 2026-12-26, `livsain-thumb-logo-green.webp`), Showreel 2025 (user, 2026-12-26: closer in, the lettering fills the card and its 3D block runs off the bottom, `showreel-2025-thumb-close.webp`), Berger Paints, Space (no big SPACE title on it, the wallet large; user, 2026-12-26, `space-thumb-wallet.webp`), Trisecure (the user's picture, scaled up 25%: only the logo symbol, without the name, between white lines on blue, the two sides brought closer together; user, 2026-12-26, `trisecure-thumb-symbol-close.webp`), Animated reels (its cover scaled up 20%; user, 2026-12-26, `animated-reels-thumb-close.webp`), M11 Studio (only the logo in the middle above the large two-tone brand pattern, on navy; user, 2026-12-26, `m11-studio-thumb-pattern-dark-logo-450.webp`), Adrush (black arrow on Adrush green with small text in the corners; user, 2026-12-26, `adrush-thumb-arrow-green-small-text.webp`), Dropbox (the user's picture: the orange smiley in blue rings, redrawn as a vector, no logo; user, 2026-12-26, `dropbox-thumb-smile-large.webp`) and Logo Animations (the blue Volume 003 cover, redrawn to say LOGO ANIMATIONS, with nothing else on it: no number, sticker, hashtag or year; text 15% smaller and ANIMATIONS set tighter, wall texture half as strong, user, 2026-12-26, `logo-animations-thumb-soft.webp`).
+- Hover previews on Work (user, 2026-12-26): resting the mouse on any of the 11 cards plays a silent, looping montage of that project's best scenes, 6 to 8s long, about half a second to a second each. **Only scenes from videos and GIFs, never still pictures** (user). It reacts at once and fades in over the thumbnail in .4s, and out the same way. **Nothing of the thumbnail may show at the edges or corners meanwhile** (user): the video reaches 1px past the card and the thumbnail is hidden once covered. Scrolling fades it out, and it starts again as the strip slows down. Not with reduced motion, and not on touch screens, which have no hover and load none of it. The scenes are listed in `scripts/make-previews.mjs`, the files in `src/data/previews.js`; `updatePreview()` in `homepage.js`, `.preview` in `homepage.css`.
 - One-video projects (user, 2026-12-25): Showreel 2025, Dropbox and Space have only what their Behance pages give as title, description and credits, and one main video in the reel player, no pop-up. Dropbox alone also keeps its 27 images and GIFs under the video. `plain: true` on the project. **Do not copy other Behance material in; the user says how each project is to be filled.**
 - Font (user, 2026-12-25): **Chiron GoRound TC only, everywhere**, the logo's font. `public/brand/chiron-goround-tc.woff2` (74 KB, weights 200 to 900, Latin letters, punctuation and arrows) is cut from the user's installed font. Text in other scripts needs a new cut.
 - Text sizes (user asked for a scale like Material's or Apple's): the `--display-*`, `--headline-*`, `--title-*`, `--body-*` and `--label-*` values at the top of `homepage.css`, from Material Design 3. Use those, not new sizes.
-- Project text (user, 2026-12-25): title, description and credits never side by side. One column in the middle, each under the other, **all of it centred text** (user, 2026-12-25), the reels' too: number, title and description above the film, or beside it on a phone held sideways. Long descriptions show their first paragraph, the rest behind Read more (`.case-more`).
+- Project text (user, 2026-12-25): title, description and credits never side by side. One column in the middle, each under the other, **all of it centred text** (user, 2026-12-25), the reels' too: the title above the film, or beside it on a phone held sideways. Long descriptions show their first paragraph, the rest behind a rounded arrow, down for more and up for less, no words (user, 2026-12-25; `.case-more`), 18px. The text opens and closes smoothly over .6s with a fade, and the arrow turns over with a slight elastic bounce (`.case-rest`, in `homepage.js`).
 - Main videos (user, 2026-12-25): every project's main video has the reel player in the page: play/pause, position bar, volume, nothing else. That is any full-width video with `controls`, or a project's only video (`isFilm()` in `ProjectTiles.astro`, `.main-film`), or one marked `film: true`. `silent: true` leaves out the volume button on films with no sound (Adrush, Livsain, M11 Studio). There is no pop-up anywhere on the site.
 - Reel player (user): every reel plays by itself, silent and looping. Play/pause, a position bar and a sound button sit on the video; clicking the video also plays or pauses. Sound only comes on from its button, one reel at a time, and goes off when the reel leaves the screen.
-- Play (`#play`): a wall of 42 clips, Showreel 2025 first, then the 41 in `src/data/play.js`. Horizontal scroll only (user asked), with the grid's row sizes, speeds, easing and endless wrap (`layoutWall()`, `applyWall()`; shared `rowSizes()`, `glideTowards()`).
+- Play (`#play`): a wall of 42 clips and 7 still pictures, Showreel 2025 first, then the 48 in `src/data/play.js` (a picture has `image` in place of `id`). Horizontal scroll only (user asked), in rows of one height at their own speeds, with endless wrap (`layoutWall()`, `applyWall()`; shared `rowSizes()`, `glideTowards()`).
 - **Media quality (user, 2026-12-25): as good as the originals, no visible loss.** Pictures are always the original. A video's light copy (`videos/light/`, `data-small`) plays only where it has a pixel for every pixel of the screen (`lightEnough()`), and only exists if it is lighter than the original. GIFs play as silent videos (`isGif()` in `src/data/media.js`), so the 22 Dropbox ones stop off screen.
 - **After adding or changing a video or GIF: `npm run media:light`, then `npm run media:upload`.** The first (`scripts/make-light-media.mjs`) needs ffmpeg and `MEDIA_COPY="F:/mographman webiste revamp/ayush-portfolio-media"` for files that are only online, and lists what it made in `src/data/light-media.json`, which goes into git. The second (`scripts/upload-new-media.mjs`, `--check` to only compare) builds the site and adds the files its pages use and R2 lacks; it never replaces or deletes anything. A changed file needs a new name.
+- First paint (2026-12-26): Work must be right before `homepage.js` runs. `--frame-width`, `--frame-top` and the resting places of the logo and buttons in `homepage.css` give the same places as `measure()` and `centreChrome()`: change both together. The script now loads in the head (`BaseLayout.astro`). The three cards on screen, all Play clips and, on a project's own address, its first 12 pictures or videos carry a tiny copy of their picture (`--tiny`, `src/data/tiny-thumbs.js`): after changing a thumbnail, a Play clip or the top of a project run `MEDIA_COPY="F:/mographman webiste revamp/ayush-portfolio-media" node scripts/make-tiny-thumbs.mjs`.
+- First move (2026-12-26): the first time an effect is drawn, the browser builds graphics programs for it and the page stands still. `warmUp()` in `homepage.js` draws everything the move from Work to Play needs once, right after loading, on invisible copies (`.warm-up`, opacity .001; at .004 they showed on the dark background, so never raise it). It must keep drawing the same things as the move: if the move, the glows or the cards change, change it too. It stands aside for hover fades and scrolling, and stops when a move starts. Its clip is `web1.mp4` (17 KB), the lightest on Play; if that leaves Play, name another in `warmClip`.
 - Loading: a few videos at a time (4, on touch screens 2), those on screen first (`queueVideo()`). A project's stills load as they come near.
 - Frame rate: Chrome draws the whole page at 30 frames a second while all videos on screen are slower than that. `keepPace()` plays a 2px, nearly transparent 120 fps clip (`public/brand/pace.mp4`) that prevents it. Do not remove it: Play drops from 59 to 30.
 - Videos that fail or lose their connection load themselves again (`reviveVideo()`: six tries over about 30s, then when back online or, on Play, when the clip next comes near); a missing light copy falls back to the original. At most about 30 clips stay loaded, 16 on touch screens (`releaseClips()`), because phones limit open videos per page. The local server answers range requests, which looping needs; do not remove that (`localMediaPlugin()` in `astro.config.mjs`).
-- Every video loops. Play clips behave like GIFs: silent, no controls, and nothing happens when they are clicked (user, 2026-12-25).
+- Every video loops. Play clips behave like GIFs: silent, no controls, and a click enlarges the wall (below).
+- Enlarging Play (user, 2026-12-26; replaces "nothing happens when clicked"): a magnifying glass is the cursor over the whole wall, plus at rest, minus when enlarged. A click or tap enlarges the wall to **200%, never more**, around the pointer, in .8s, slow then fast then slow; another brings it back, also part-way. Enlarged, it drags any way: up and down past the ends of the rows by 20vmin (`lensPast()`), so the outermost designs come clear of the soft edge (user), sideways without end. On touch screens two fingers do it as well (user, 2026-12-26): spread to zoom in, up to the same 200%, pinch to zoom out, and move both to look around; it stays at the size they leave it (`lens.rest`; within a little of 100% or 200% it goes all the way). Tap and one-finger drag still work, and the mouse is unchanged. `startPinch()`, `drawPinch()`, `endPinch()`, `toggleLens()`, `runLens()`, `drawLens()` in `homepage.js`, `.wall-sheet` and `.wall-edges` in `homepage.css`. **Only the grid may change: it keeps to the area the rows fill, and the logo, buttons and spacing stay as they are** (user).
+- Edge blur while enlarged (user, 2026-12-26): on all four edges, growing together with the zoom and going with it. Two layers, 2.5px reaching 20vmin in and 7.5px reaching 11vmin. Grow the blur's radius (`--zoomed`), never its opacity: at less than full opacity browsers skip a backdrop blur, so it would pop in. At the top and bottom the cards also fade into the background over 16vmin (`--fade`, mask on `.wall[data-zoomed]`), no hard line (user), and stay clear of the logo and buttons.
+- Enlarged, clips playing a light copy get the original laid on top once it runs in step (`sharpenClips()`), to keep the quality rule.
 - Clicking any home card opens its project; coming back lands on that card. There is no nudge any more, as the move itself brings it back.
-- Project grid: every thumbnail is 1920 x 1080 (16:9) and the same size (user, 2026-12-25), cropped to fill; never sized from its media. 2 rows, 3 on narrow screens, 1 on short ones. All 11 home projects have a still of their own (`thumb`), used on home and in the grid, so no clips play in the grid now. `gridCover` still works but nothing uses it.
-- Endless scroll (all projects only): rows glide at different speeds, wrap without end, ease to a stop; wheel, arrows, drag, with momentum. Off while searching or filtering and with reduced motion, when the duplicate tiles it needs stay hidden (`data-out`). The arrow keys are left to the showreel while it is open. Modelled on `F:\mographman webiste revamp\Screen Recording 2026-12-22 233313.mp4`.
-- Search: on the grid, Show all projects becomes a search bar. Categories (set in `src/data/projects.js`): Logo animation, Motion branding, Animated videos; Showreel. Only excluded tiles shrink; each tile keeps its own row and nothing overlaps (shrink, then rows move, then slide; returning tiles come from the side of the screen they belong to). Row changes are transforms (`rowMoves`), and videos of hidden tiles are paused. The categories open above the search bar and the thumbnails draw in to make room (`makeRoom()`, `--menu-room`), so nothing is covered.
+- Thumbnails on Work are all stills, 1920 x 1080 (16:9), with a montage on hover (below). Play: 2 rows, 3 on narrow screens, 1 on short ones.
 
 ### Main files
 
 - `src/components/Site.astro` (the whole page, used by `src/pages/index.astro` and `src/pages/projects/[slug].astro`), `src/components/ProjectTiles.astro` (a project's text and media), `src/layouts/BaseLayout.astro`
 - `src/data/projects.js` (projects, order, text), `src/data/media.js` (local file in dev if there is one, else R2)
-- `public/js/homepage.js` (carousel, grid, search, Play, projects, views), `public/css/homepage.css`
+- `public/js/homepage.js` (Work strip, Play, projects, views), `public/css/homepage.css`
 - `src/scripts/brand-motion.js` (logo animation)
 - `src/data/play.js` (Play clips). Their files are in the gitignored `videos/play/` and `images/play/`; dev serves them from there, production from R2.
 
@@ -68,17 +71,17 @@ Read this section first. The dated entries below are history, and later entries 
 - R2 is up to date (2026-12-25): all 575 files the new site uses are online. The bucket `ayush-portfolio-media` belongs to the user's ayushinmotion Cloudflare account (not ayushsharma00765 or themographman). 618 files, 399 MB; the free plan has 10 GB, 1 million writes and 10 million reads a month, and **must not be exceeded** (user).
 - **No duplicates or leftovers in R2** (user, 2026-12-25). Everything there is used by the live or the new site. 43 files (30.6 MB) are used only by the live site: remove them after the new site is published, not before, and ask first.
 - Not yet confirmed by the user: the down-scrolling project page, its upright move, the 16:9 thumbnails.
-- Sharper artwork wanted from the user: the Livsain cover (only an 808 x 632 copy was found, so it is a little soft) and the MPL logo animation (made from the Behance GIF).
-- Filling the other projects from Behance: the user directs each one. Done: Animated reels, Showreel 2025, Dropbox, Space, Karan showreel, Berger Paints, Adrush, Livsain, Trisecure, M11 Studio and Karan showreel (the last six in full, in Behance's order). None waiting. All listed on https://www.behance.net/themographman.
+- Sharper artwork wanted from the user: the Space wallet (only an 808 x 632 picture was found, enlarged 2.3 times), the Livsain cover (only an 808 x 632 copy was found, so it is a little soft) and the MPL logo animation (made from the Behance GIF).
+- Filling the other projects from Behance: the user directs each one. Done: Animated reels, Showreel 2025, Dropbox, Space, Karan showreel, Berger Paints, Adrush, Livsain, Trisecure, M11 Studio and Karan showreel (the last six in full, in Behance's order). On Karan showreel the goal of the project comes right after About Client, and Behance's closing "Book a call" and follow links are left out (user, 2026-12-25); do not put them back. No project has a "View full project here" link to Behance (user, 2026-12-25). None waiting. All listed on https://www.behance.net/themographman.
 - Animated reels: on Behance, reels 6 and 7 have the same description ("prioritize excellence, success will follow"), probably a copy-paste slip. Ask the user for the right one. Behance says the year is 2022 and the tools Illustrator and After Effects; the site says 2022-2023, After Effects and Premiere Pro (left as is).
 - Not yet confirmed by the user: the new Animated reels page.
 - The media address (`PUBLIC_MEDIA_URL`) is R2's `r2.dev` one, which Cloudflare slows down under load and does not cache; it recommends a custom domain for a live site. Worth doing before Play goes live, as it loads many clips. Not raised with the user before 2026-12-24.
 - Is Berger Paints client work? It is marked Case Study and is still on home and all projects.
-- On very wide screens (5120px) the same thumbnail can show twice at once in the endless grid.
+- The first move from Work to Play is much smoother but not perfect: about 50 frames a second with one pause of .1 to .15s, against 60 and none from the second move on (2026-12-26, headless Chrome). Only tried in Chrome on one computer.
 - Publish to mographman.com.
 - Approved on screen (2026-12-23): delayed follow, grain, glows, return to home without jerk, tablet spacing.
 - Play clips the user may want to drop: the MTV logo clip that swears, and one of the two near-identical Garden Atelier clips. No answer yet.
-- Not yet confirmed by the user, from 2026-12-24: the left-to-right move between home and the grid (the way back also runs left to right, as the request read), the grid to Play move without scaling (the short blur at the cut was kept), the bottom buttons no longer jumping, the spacing pass, the category menu making room, and the logo disc's spin.
+- Not yet confirmed by the user, from 2026-12-24: the bottom buttons no longer jumping, the spacing pass, the category menu making room, and the logo disc's spin.
 - Not yet confirmed, older: card opening and nudge, the 25% stronger bend and offset, the larger header, logo tap and hold on a real device.
 - Endless scroll: approved by the user as matching the recording (2026-12-22); touch drag untested.
 - Try on a real phone, iPad and Safari, including touch drag and scroll smoothness.
@@ -1441,3 +1444,650 @@ All six moves take 1.7s, with a match cut and a short blur at top speed. With re
 ### Verification and release
 
 - Asked for one by one afterwards: all files of the live site and all 575 of the new one are online. mographman.com unchanged.
+
+## 2026-12-25 · Karan showreel: goal moved up, Book a call and Behance links removed
+
+### Karan's Showreel
+
+- "Goal of the project" now comes right after About Client, before Projects in Focus (user). It was after the animations.
+- The closing "Book a call if you want to discuss a project!" with its follow links is removed (user). The page ends with Karan's quote.
+
+### Every project
+
+- The "View full project here" link to Behance is removed (user) from the six that had it: Berger Paints, Karan showreel, Adrush, Livsain, M11 Studio and Trisecure. The rightbrainedhumans.com link on Animated reels is a different link and stays.
+
+### Livsain thumbnail
+
+- The Livsain Diagnostics logo in the bottom left corner is removed (user). Its place is filled with the backdrop around it; the hands and heart are untouched. New file `images/home-posters/livsain-thumb-no-logo.webp`; the old `livsain-thumb.webp` is still in the folder, no longer used.
+
+### Verification and release
+
+- Karan showreel seen at 1440 x 900, 768 x 1024 and 375 x 812: right order, no overlap or sideways overflow, no errors. The six pages without the link checked at the same sizes. Not tried on a real device.
+- Livsain thumbnail seen on home at the same three sizes.
+- Local only: not committed or pushed (user: not yet). The new Livsain thumbnail is not on R2: run `npm run media:upload` before the push. mographman.com unchanged.
+
+## 2026-12-25 · Show all projects removed, home is Work, logo and buttons move with the scale
+
+### Work (home)
+
+- The Show all projects section is gone, with its search, categories and filter (user: every project is already in the strip). The middle button is now Work and goes to the home strip, which is what the site opens on. Its button is filled there.
+- Removed with it: `GRID_PROJECTS`, the grid's tiles in `Site.astro`, and about 700 lines of `homepage.js` and 100 of `homepage.css`. Play keeps the row sizes, speeds and easing it shared with the grid.
+
+### Moves between Work and Play, and into projects
+
+- The move itself is unchanged. The logo and buttons used to do all their travelling on the Work side of the cut, so going back they waited 0.9s before moving. They now follow the scale through the whole move, both ways (user). Projects share this.
+
+### Verification and release
+
+- Work, Play, Me and projects in every order, back button, turning round before and after the cut, wheel on both: right view and button each time, no errors. Production build passes.
+- Work to Play and back measured frame by frame at 1440 x 900, 1920 x 1080, 768 x 1024, 375 x 812, 812 x 375 and 320 x 568: logo and buttons start and stop with the scale, never go backwards, at least 11px clear of the work.
+- Not judged by eye at full frame rate (the test browser was throttled), and not tried on a real device.
+- Local only: not committed or pushed (user: not yet). Copies from before: `F:\mographman webiste revamp\backups\before-work-section-2026-12-25\`. The grid's own video covers may no longer be used by any page; nothing was deleted. mographman.com unchanged.
+
+## 2026-12-25 · Animated reels: titles tied to their own reel
+
+### Animated reels
+
+- A short title used to float away from its film, as both texts of a pair stood at the top of a row as tall as the longer one, and the space above a text equalled the space below it (user: confusing which reel a title belongs to). Titles now stand at the foot of the row, on their own film, with 6 times the space above. Films in a pair still start level. A phone on its side keeps the text beside the film.
+
+### Verification and release
+
+- All ten reels measured at 1920 x 1080, 1440 x 900, 1024 x 768, 768 x 1024, 375 x 812, 320 x 568 and 812 x 375: 20px (16px on phones) to the own film every time, at least 120px (96px) to the one before, no sideways overflow. Seen at desktop, tablet and phone size. Not tried on a real device.
+- Local only: not committed or pushed. Copy from before: `F:\mographman webiste revamp\backups\homepage-before-reel-spacing-2026-12-25.css`. mographman.com unchanged.
+
+## 2026-12-25 · Animated reels: number and title only
+
+### Animated reels
+
+- The descriptions are gone from all ten reels, and the big number above the title. The number now leads the title on one line at the title's size: "7. Money balance" (user). `reel()` in `src/data/projects.js` no longer takes a description.
+- 28px where the films are 400px wide or more. Narrower films take all ten titles down together (24, 22 or 16px, new `--title-medium`), so the longest, "3. Skill of the future: creativity", stays on one line.
+
+### Verification and release
+
+- Measured at eleven sizes from 1920 x 1080 to 320 x 568, and 812 x 375: every title on one line, inside its column, 20px above its film (16px on phones), no sideways overflow. Seen at desktop, tablet and phone size. Not tried on a real device.
+- Local only: not committed or pushed. Copies from before, with the descriptions: `F:\mographman webiste revamp\backups\before-reel-titles-2026-12-25\`. mographman.com unchanged.
+
+## 2026-12-25 · Arrows for Read more and Read less
+
+### Every project with a long description
+
+- "Read more" and "Read less" are now a down arrow and an up arrow with rounded strokes (user). The words stay for screen readers only. The area to click or tap is 44px.
+
+### Verification and release
+
+- Opened and closed at 1440 x 900, 768 x 1024 and 375 x 812, no errors. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged.
+
+## 2026-12-25 · Animated reels: client credit
+
+### Animated reels
+
+- The client credit is only "Apeksha Gupta", without "(Right Brained Human)" (user).
+
+### Verification and release
+
+- Checked at 1440 x 900, 768 x 1024 and 375 x 812. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged.
+
+## 2026-12-25 · Read more arrow smaller, text opens smoothly
+
+### Every project with a long description
+
+- The arrow is 25% smaller, 18px (was 24px); the area to tap is still 44px (user).
+- The text expands and closes over .6s, fading in and out, and the arrow turns over with a slight elastic bounce, both ways (user): about 12% past, then it settles, .9s. A click part-way turns it round. With reduced motion it opens at once.
+
+### Verification and release
+
+- Stepped through at 1440 x 900, 768 x 1024 and 375 x 812: opens and closes without a jump at either end, and turns round part-way. Not judged by eye at full frame rate, and not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged.
+
+## 2026-12-25 · Luc San on the logo wall
+
+### Logo animations
+
+- Added the Luc San logo animation (user), a square, last in the list: 39 on the wall. `videos/logo-animations/luc-san-logo-animation.mp4` is the user's own 2160 x 2160 file, not re-encoded. Light copy made with `npm run media:light`.
+- It has sound, like others on the wall; it plays silent.
+
+### Verification and release
+
+- At 2560, 1440, 768 and 375 wide: it plays, nothing overlaps, the columns end level, 10px between all, no sideways scroll, no console errors. `npm run build` passes. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged.
+- Before the next push: `npm run media:upload`, as this video and its light copy are not on R2 yet.
+
+## 2026-12-25 · Three logos moved to the bottom of the wall
+
+### Logo animations
+
+- All Zupit, Gaming Akhada and MPL are now the last three in the list, so they sit at the bottom of the wall (user). Keep them last when adding more.
+
+### Verification and release
+
+- At 2560, 1440, 768 and 375 wide: each is the last or second to last in its column, nothing overlaps, the columns end level, no sideways scroll. `npm run build` passes. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged.
+
+## 2026-12-25 · Ten logos in the top rows of the wall
+
+### Logo animations
+
+- Adrush, Adobe, Silks, ClickUp, Sparked, Know Your Place, Ping, Livsain, Voiceflow and Safehouse fill the top rows (user). They are first in the list with `top: true`, which stops the levelling of the columns from moving them down. All Zupit, Gaming Akhada and MPL stay at the bottom.
+
+### Verification and release
+
+- At 2560, 1440, 1000, 768 and 375 wide: no other logo sits above any of the ten in its column, nothing overlaps, gaps 10px, columns end level, no sideways scroll, no console errors. `npm run build` passes. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged.
+
+## 2026-12-26 · Know Your Place ends with the logo
+
+### Logo animations
+
+- The Know Your Place animation stops when the logo has shrunk away, at 5.03s (was 7.95s): the three social handles after it are cut (user). New file `videos/logo-animations/kyp-fifa-logo-only.mp4`, re-encoded near lossless (SSIM .999), with a light copy. The old file is untouched, still online and in the media copy, no longer used.
+
+### Verification and release
+
+- The last frame is empty, with nothing of the handles. It plays and loops at 1440, 768 and 375 wide. `npm run build` passes. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged. This video and its light copy also need `npm run media:upload` before the push.
+
+## 2026-12-26 · Seven pictures on Play
+
+### Play
+
+- Added the user's seven pictures: Bloody Wine, Glowing ring, Cloud head, Gentleman, Circuit board, and the cup and the title of The last pour. The files are as sent, in `images/play/`. The names are mine, only read by screen readers.
+- Play now takes still pictures (`image` in `src/data/play.js`). They sit in the rows and move with them, uncropped; the code for loading and playing clips leaves them out (`videoClips`, `wallPictures` in `homepage.js`).
+- They are spread among the clips. The two from The last pour are frames of a clip that is also on Play, so they sit far from it.
+- Bloody Wine has nearly the colour of the page, so its tile has no visible edge.
+
+### Verification and release
+
+- At 1440 x 900, 768 x 1024, 375 x 812 and 812 x 375: all seven load, nothing is cropped or overlaps, the rows move and still loop. Work to Play and back, and Me to Play, land right. `npm run build` passes, no console errors. Not tried on a real device; the moves were not judged by eye at full frame rate.
+- Local only: not committed or pushed. mographman.com unchanged. The seven files also need `npm run media:upload` before the push.
+
+## 2026-12-26 · Maya logo square, on a darker green
+
+### Play
+
+- The Maya logo clip has the background #277900 (was #3da60c) and is square, 1440 x 1440 (was 1920 x 1080) (user): 240px cut from each side, 180px of green added above and below, the logo at its full size in the middle. Every frame was recoloured, soft edges and fades included; the white and black are as they were. New files `videos/play/maya-logo-square.mp4` and `images/play/maya-logo-square.webp`, id `maya-logo-square`. The old `test` files are untouched and no longer used.
+
+### Verification and release
+
+- Same length (157 frames, 24 fps). Plays in its row at 1440, 768 and 375 wide in the new colour. `npm run build` passes. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged. The new files also need `npm run media:upload` before the push.
+
+## 2026-12-26 · Dropbox thumbnail
+
+### Work
+
+- The Dropbox thumbnail is the user's "Keynote Visual Motion Graphics / live event" cover in 16:9: same height, margins and wording, with the extra width on the right. New file `images/home-posters/dropbox-thumb-keynote.webp` (1920 x 1080); the stage photo `dropbox-thumb.webp` is still in the folder, no longer used.
+- The user's file was only 808 x 632, so it was redrawn sharp from the font and logo in their Dropbox client folder (DB Sharp Grotesk, `dropbox-3.svg`) and compared with theirs.
+
+### Verification and release
+
+- Seen on Work at 1440 x 900, 768 x 1024 and 375 x 812. `npm run build` passes. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Showreel 2025 thumbnail closer in
+
+### Work
+
+- The Showreel 2025 thumbnail is framed like the picture the user sent: the same title frame, closer in, with the 3D block running off the bottom edge. New file `images/home-posters/showreel-2025-thumb-close.webp` (1920 x 1080); `showreel-2025-thumb.webp` is still in the folder, no longer used.
+- Cut from the user's own After Effects export (`E:\Work\Personal\Showreel\2025\Showreel 2025 (0-00-02-08).jpg`, 1440 x 1080), as the picture sent was only 875 x 490. The area is 1425 x 802 from (8, 88), enlarged 1.35 times, so it is slightly softer than a true 1920 export would be.
+
+### Verification and release
+
+- Compared with the user's picture: mean difference 2.4 out of 255. Seen on Work at 1440 x 900, 768 x 1024 and 375 x 812, no console errors. `npm run build` passes. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Space thumbnail without its title
+
+### Work
+
+- The big white SPACE title is gone from the Space thumbnail (user). Only the wallet is left, in the same place and size; the small "SPACE" label on its card is part of the wallet and stays. New file `images/home-posters/space-thumb-no-title.webp` (1920 x 1080); `space-thumb.webp` is still in the folder, no longer used.
+- The letters also showed faintly through the wallet's top edge, so that edge and its two corners were redrawn from the clean parts of the picture.
+
+### Verification and release
+
+- No trace of the letters with the contrast raised four times. Seen on Work at 1440 x 900, 768 x 1024 and 375 x 812, no console errors. `npm run build` passes. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Space wallet bigger
+
+### Work
+
+- The wallet in the Space thumbnail is a third larger and sits higher, 88px from the top (user), and its foot fades out at the bottom edge. New file `images/home-posters/space-thumb-wallet.webp` (1920 x 1080). It replaces `space-thumb-no-title.webp` from the entry above, which was never online and is deleted.
+- Made from the user's own file (`E:\Work\Client\Vortex films\space thumbnail.png`, 808 x 632), enlarged 2.3 times and lightly sharpened; the wallet's top edge was redrawn at full size. No larger picture of the wallet was found, and it is not in the Space film.
+
+### Verification and release
+
+- Seen on Work at 1440 x 900, 768 x 1024 and 375 x 812, no console errors. `npm run build` passes. Not tried on a real device, nor on a very large or high-density screen, where it may look a little soft.
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Trisecure thumbnail
+
+### Work
+
+- The Trisecure thumbnail is the picture the user sent (the logo in the middle, white lines at both sides, on blue), filled to 16:9 and then scaled up 25% from the centre (user), so the outer ends of the lines are cut off. New file `images/home-posters/trisecure-thumb-logo.webp` (1920 x 1080, from 2000 x 1041); `trisecure-thumb.webp` is still in the folder, no longer used.
+
+### Verification and release
+
+- Seen on Work at 1440 x 900, 768 x 1024 and 375 x 812, no console errors. `npm run build` passes. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Animated reels thumbnail 20% larger
+
+### Work
+
+- The Animated reels thumbnail is scaled up 20% from the centre (user). The stickers along the top and bottom are cut off more by the edges; the title and handle are whole. New file `images/home-posters/animated-reels-thumb-close.webp` (1920 x 1080), made from `animated-reels-thumb.webp`, as no larger original was found; that one is still in the folder, no longer used.
+
+### Verification and release
+
+- Seen on Work at 1440 x 900, 768 x 1024 and 375 x 812, no console errors. `npm run build` passes. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · M11 Studio thumbnail
+
+### Work
+
+- The M11 Studio thumbnail is the picture the user sent ("Building Better Infrastructure." over two rows of angled shapes), whole and at its own size. New file `images/home-posters/m11-studio-thumb-infrastructure.webp` (1920 x 1080); `m11-studio-thumb.webp` is still in the folder, no longer used.
+
+### Verification and release
+
+- Seen on Work at 1440 x 900, 768 x 1024 and 375 x 812, no console errors. `npm run build` passes. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · M11 Studio logo in place of the headline
+
+### Work
+
+- On the M11 Studio thumbnail the headline "Building Better Infrastructure." is gone and the M11 Studio logo stands in its place (user), in the headline's own off-white (#f2f2f2), as wide as the headline was, centred between the top edge and the shapes. New file `images/home-posters/m11-studio-thumb-logo.webp` (1920 x 1080). `m11-studio-thumb-infrastructure.webp` from the entry above is still in the folder, no longer used and never online.
+
+### Verification and release
+
+- Seen on Work at 1440 x 900, 768 x 1024 and 375 x 812, no console errors. `npm run build` passes. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · M11 Studio logo 25% smaller
+
+### Work
+
+- The logo on the M11 Studio thumbnail is 25% smaller (user), 908px wide instead of 1210, still centred between the top edge and the shapes. New file `images/home-posters/m11-studio-thumb-logo-small.webp` (1920 x 1080). `m11-studio-thumb-logo.webp` from the entry above is still in the folder, no longer used and never online.
+
+### Verification and release
+
+- Seen on Work at 1440 x 900, 768 x 1024 and 375 x 812, no console errors. `npm run build` passes. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Adrush thumbnail with the big arrow
+
+### Work
+
+- New Adrush thumbnail after the user's black square design: a big white arrow at the top right on black, "Defining → Rules / © — ADRUSH" at the top left, the stacked logo at the bottom left, "Sportswear & Apparel" and "ESTD. Twenty 22" under the arrow. The words come from the user's pictures; the "@adrush" handle is left out. New file `images/home-posters/adrush-thumb-arrow.webp` (1920 x 1080); `adrush-thumb.webp` (the photo) is still in the folder, no longer used.
+- The arrow is redrawn as a vector, the logo is cut from the user's 1600 x 1200 picture, and the text is in Aeonik, the brand's typeface as it looks in their pictures. The site's own text stays in Chiron GoRound TC.
+
+### Verification and release
+
+- Looked at as a picture; the file loads from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Adrush thumbnail in green
+
+### Work
+
+- The Adrush thumbnail is now on the brand's green (#23a24c) with the arrow, logo and text in its black (#0e0e0e), both taken from the user's logo picture (user asked to try it). Same layout. New file `images/home-posters/adrush-thumb-arrow-green.webp` (1920 x 1080); the black version, `adrush-thumb-arrow.webp`, is still in the folder in case the user prefers it, never online.
+
+### Verification and release
+
+- Looked at as a picture; the file loads from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule). The user chose green over black (2026-12-26).
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · M11 Studio thumbnail in the brand's own layout
+
+### Work
+
+- Two new M11 Studio thumbnails (user), made after studying the project's slides and mockups. The brand's layout: small logo at the top left, message in a second column that lines up with an upright edge of the pattern, pattern running edge to edge and off the page, one background with two tones. The landscape envelope is the closest piece and was the model.
+- Both have the logo, "Building Better Infrastructure.", "Architecture - Infrastructure" and the user's pattern (half a tile, then two whole ones), redrawn as a vector. Text in Creato Display, the brand's font; colours from the brand's palette.
+  - Dark, `images/home-posters/m11-studio-thumb-pattern-dark.webp`: #1D2F3D, pattern #C0D3E5 and #4A5964. **On the site now.**
+  - White, `images/home-posters/m11-studio-thumb-pattern-white.webp`: #F2F2F2, pattern #1D2F3D and #C0D3E5. Not used yet.
+- The earlier M11 thumbnails are still in the folder, no longer used and, apart from `m11-studio-thumb.webp`, never online.
+
+### Verification and release
+
+- Both looked at as pictures; they load from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule). The user chose dark (2026-12-26).
+- Local only: not committed or pushed. mographman.com unchanged. The chosen file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · M11 Studio thumbnail, smaller logo in the middle
+
+### Work
+
+- On the dark M11 Studio thumbnail the line "Architecture - Infrastructure" is gone and the logo is half as large (300px wide), with the same space (201px) above it to the edge and below it to the top of the pattern (user). It stays at the left margin. The headline moved down 39px so that its middle is level with the logo's. New file `images/home-posters/m11-studio-thumb-pattern-dark-centred.webp` (1920 x 1080); `m11-studio-thumb-pattern-dark.webp` is still in the folder, no longer used and never online. The white version was not changed.
+
+### Verification and release
+
+- Spacing measured on the picture; the file loads from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · M11 Studio thumbnail, logo and pattern only
+
+### Work
+
+- The headline "Building Better Infrastructure." is off the M11 Studio thumbnail too (user). The logo, 300px wide, now stands in the middle from left to right as well, with 201px above and below it. New file `images/home-posters/m11-studio-thumb-pattern-dark-logo.webp` (1920 x 1080); `m11-studio-thumb-pattern-dark-centred.webp` from the entry above is still in the folder, no longer used and never online.
+
+### Verification and release
+
+- Looked at as a picture; the file loads from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · M11 Studio logo 50% bigger
+
+### Work
+
+- The logo on the M11 Studio thumbnail is 450px wide instead of 300 (user), still in the middle with equal space above and below. New file `images/home-posters/m11-studio-thumb-pattern-dark-logo-450.webp` (1920 x 1080); the 300px one is still in the folder, no longer used and never online.
+
+### Verification and release
+
+- Spacing measured on the picture; the file loads from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Adrush corner texts half as large
+
+### Work
+
+- On the Adrush thumbnail the three small texts are half as large (user): "Defining → Rules / © — ADRUSH" 28px instead of 56, "Sportswear & Apparel" and "ESTD. Twenty 22" 22px instead of 44. They keep the same 80px margins; arrow, logo and green are unchanged. New file `images/home-posters/adrush-thumb-arrow-green-small-text.webp` (1920 x 1080); `adrush-thumb-arrow-green.webp` is still in the folder, no longer used and never online.
+
+### Verification and release
+
+- Margins measured on the picture; the file loads from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Logo Animations thumbnail, smaller text
+
+### Work
+
+- On the Logo Animations thumbnail "LOGO ANIMATIONS" is 15% smaller, scaled from the middle, and the letters of "ANIMATIONS" stand closer: gaps of about 4 to 5px instead of 5 to 11 before scaling, the word 497px wide instead of 528 (user). Blue, grid and paper texture keep their size.
+- No layered original was found, so it was rebuilt from the picture: the original letters were cut out and reused, and the blue behind them was redrawn. New file `images/home-posters/logo-animations-thumb-smaller.webp` (1920 x 1080); `logo-animations-thumb.webp` is untouched, no longer used.
+
+### Verification and release
+
+- Looked at in full, zoomed in, and with the background at 3x contrast: no trace of the old letters. The file loads from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Logo Animations, wall texture half as strong
+
+### Work
+
+- The wall texture on the Logo Animations thumbnail is 50% weaker, on the blue and on the white letters (user). Same grain size, colours, grid, text and rough letter edges. New file `images/home-posters/logo-animations-thumb-soft.webp` (1920 x 1080); `logo-animations-thumb-smaller.webp` is still in the folder, no longer used and never online.
+
+### Verification and release
+
+- Texture contrast measured before and after: half on both blue and white. The file loads from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Trisecure thumbnail, symbol only
+
+### Work
+
+- The name "Trisecure" is off the thumbnail (user). The logo symbol keeps its size (about 133px wide) and stands in the middle: 287px to the white lines on both sides, and level with their middle, which is 4px above the middle of the picture. New file `images/home-posters/trisecure-thumb-symbol.webp` (1920 x 1080); `trisecure-thumb-logo.webp` is still in the folder, no longer used and never online.
+
+### Verification and release
+
+- Spacing measured on the picture; the file loads from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Trisecure symbol twice as large
+
+### Work
+
+- The symbol on the Trisecure thumbnail is twice as large (user), about 267px wide, still in the middle between the white lines (220px on each side). To keep it sharp it was taken from `images/trisecure/logo-animation-poster.webp`, where it already has this size, not enlarged. New file `images/home-posters/trisecure-thumb-symbol-large.webp` (1920 x 1080); `trisecure-thumb-symbol.webp` is still in the folder, no longer used and never online.
+
+### Verification and release
+
+- Size and spacing measured on the picture; the file loads from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Trisecure, a second version with only the name
+
+### Work
+
+- The user then sent a picture without a note: the same white lines with only the name "Trisecure", no symbol. Made from it as an alternative, cut to 16:9 at full height: `images/home-posters/trisecure-thumb-name.webp` (1920 x 1080). **Not on the site**; the large symbol stays until the user chooses. In the user's picture the right lines sit slightly higher than the left ones (about 7px here); left as it is.
+
+### Verification and release
+
+- Looked at as a picture, blue is the same as on the other version. Local only: not committed or pushed. mographman.com unchanged. The user chose the symbol (2026-12-26).
+
+## 2026-12-26 · Trisecure, side shapes closer together
+
+### Work
+
+- The two white side shapes on the Trisecure thumbnail stand closer together (user): 528px apart instead of 706, about a quarter less, with the symbol unchanged in size and in the middle. The shapes come from the wide picture the user sent, which has more of them at the sides, so nothing was made up; they are now level with each other and with the middle of the card. New file `images/home-posters/trisecure-thumb-symbol-close.webp` (1920 x 1080), **on the site now**.
+- The version with only the name got the same: 788px apart instead of about 933, `images/home-posters/trisecure-thumb-name-close.webp`. Not on the site.
+- No longer used and never online: `trisecure-thumb-symbol-large.webp`, `trisecure-thumb-symbol.webp`, `trisecure-thumb-name.webp`, `trisecure-thumb-logo.webp`.
+
+### Verification and release
+
+- Gaps measured on the pictures; both load from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged. The chosen file also needs `npm run media:upload` before the push. The user chose the symbol (2026-12-26).
+
+## 2026-12-26 · Livsain thumbnail
+
+### Work
+
+- The Livsain thumbnail is the picture the user sent: the white logo with "Livsain Diagnostics" and "Where care comes first" around it, on green. Used as it is, already 1920 x 1080. New file `images/home-posters/livsain-thumb-logo-green.webp`. It replaces the cover with the person, `livsain-thumb-no-logo.webp`, which is still in the folder.
+
+### Verification and release
+
+- The file loads from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Adrush and Livsain apart
+
+### Work
+
+- Adrush and Livsain, both green, are no longer side by side (user). Livsain and Trisecure swapped places; the end of the strip is now Karan showreel, Adrush (green), Trisecure (blue), Livsain (green), M11 Studio (navy), Logo Animations (blue).
+
+### Verification and release
+
+- New order seen on the local site and in the build; `npm run build` passes. Not checked at different screen sizes, as only the order changed (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged.
+
+## 2026-12-26 · Dropbox thumbnail
+
+### Work
+
+- The Dropbox thumbnail is the picture the user sent: the Dropbox logo, blue symbol and black name, on white. Used as it is, already 1920 x 1080. New file `images/home-posters/dropbox-thumb-logo-white.webp`. It replaces `dropbox-thumb-keynote.webp`, which is still in the folder.
+
+### Verification and release
+
+- The file loads from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Dropbox logo 25% bigger
+
+### Work
+
+- The logo on the Dropbox thumbnail is 25% bigger (user), 937px wide instead of 750, in the middle both ways. New file `images/home-posters/dropbox-thumb-logo-white-large.webp` (1920 x 1080); `dropbox-thumb-logo-white.webp` is still in the folder, no longer used and never online.
+
+### Verification and release
+
+- Size and margins measured on the picture; the file loads from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Dropbox thumbnail, the smiley
+
+### Work
+
+- The Dropbox thumbnail is now the orange smiley in the middle of blue rings (user), in place of the logo. The user's picture was 808 x 632, so it was redrawn as a vector at 1920 x 1080: the same height shown whole, and the rings carried on to the sides in the same step. New file `images/home-posters/dropbox-thumb-smile.webp`. `dropbox-thumb-logo-white-large.webp` is still in the folder, no longer used and never online.
+
+### Verification and release
+
+- The redraw was laid over the user's picture: average difference under 2 of 255. The file loads from the local site and `npm run build` passes. Not checked at different screen sizes, as it is a small change (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Site opens on Dropbox, smiley 25% bigger
+
+### Work
+
+- Dropbox is in the middle when the site opens on Work (user), in place of Showreel 2025. Dropbox is now first in `HOME_PROJECTS` and Showreel 2025 last. As the strip is a loop, every project keeps its neighbours: Showreel on the left of Dropbox, Space on its right. Dropbox's thumbnail is now also the picture that is loaded first.
+- The smiley on the Dropbox thumbnail is 25% bigger (user), with its white ring; the blue rings are unchanged. New file `images/home-posters/dropbox-thumb-smile-large.webp` (1920 x 1080); `dropbox-thumb-smile.webp` is still in the folder, no longer used and never online.
+
+### Verification and release
+
+- Opened fresh on the local site: Dropbox in the middle. `npm run build` passes. Not checked at different screen sizes, as only the order and a thumbnail changed (user's rule).
+- Local only: not committed or pushed. mographman.com unchanged. The new file also needs `npm run media:upload` before the push.
+
+## 2026-12-26 · Larger strip on Work, rounder corners everywhere
+
+### Work
+
+- The strip is larger, until half of the project on either side shows (user): card width from 42vw to `50vw - 10px`, about 18% more (605 to 710px on a 1440px screen). The user also said 25%, but that would leave only 44% of the side projects in view, so the half was followed. Before, about 67% of them showed.
+- Phones held upright are unchanged at 78vw: only 10% of the side projects shows there, and a larger card would hide them.
+
+### All pages
+
+- Corners are 15px instead of 10 (user) on the Work cards, Play clips, and all pictures, videos and reels in the projects. One value now, `--corner` in `:root` of `public/css/homepage.css`.
+
+### Verification and release
+
+- Work at 1440 x 900, 768 x 1024 and 812 x 375: 50.0% of each side project shows, no overlap with the logo or buttons, no sideways overflow. 375 x 812: same size as before with the new corners. At 1440 x 900: scrolled one card, Work to Play and back, all end in the right place. All 284 pictures and videos in the 13 projects and the 49 Play clips have 15px corners. No errors, `npm run build` passes.
+- The pane was in the background, so how smooth the moves look was not judged. On very wide, low windows the height limits the card, and more than half of the side projects shows. Not tried on a real device.
+- Local only: not committed or pushed. mographman.com unchanged.
+
+## 2026-12-26 · Hover previews on Work, Play clips keep playing
+
+### Work
+
+- Every project plays a fast montage when hovered (user): 9 to 13 scenes each, cut from its own videos. Logo Animations shows a glimpse of the first 10 logos on its page; Showreel, Dropbox and Space are cut from their main video. 11 new files in `videos/previews/`, 1600 x 900, 0.6 to 3.7 MB each, 23 MB together, made by the new `scripts/make-previews.mjs` (run with `MEDIA_COPY`, like `media:light`).
+- The preview fades in and out over .4s (user), starting on the frame after the mouse arrives. For that, the cards in view and the next one on each side load theirs after the page itself.
+- The thumbnail showed as a thin line under the preview at some window sizes (user), because a card's height is seldom a whole number of pixels. The preview now reaches past the card, and the thumbnail is hidden once covered.
+- While the strip bends, the slices show the montage too, so it fades out smoothly when you scroll.
+- Adrush first had five photos in its montage; they were replaced with scenes from its videos (user: no images).
+
+### Play
+
+- The clips no longer freeze during the move between Work and Play, either way (user). Before, they stood still for the whole move.
+
+### Verification and release
+
+- Measured in headless Chrome at 60 frames a second. Fade: .4s. After scrolling one card, the next preview starts about .9s after the wheel turn. Opening a project and coming back works, and the preview plays again.
+- Edges: all 11 thumbnails swapped for plain magenta and counted along the card's edges and corners during the preview: none, at 1440 x 900, 1366 x 768 (125%), 1101 x 733, 768 x 1024 and 375 x 812.
+- Play clips during the moves: paused for at most 2 frames, as they enter the screen, against about 50 before. 60 frames a second on a computer once loaded; the first move after opening the site stutters, as it did before this change (open item).
+- Tablet (768 x 1024) and phone (375 x 812), emulated with touch: Play clips run through the moves there too, at 56 to 60 frames a second after the first; no preview loads or shows, and nothing overflows sideways.
+- `npm run build` passes. Not tried on a real phone or tablet, nor in Safari or Firefox.
+- Local only: not committed or pushed. mographman.com unchanged. The 11 new files also need `npm run media:upload` before the push.
+
+## 2026-12-26 · First move from Work to Play smoother
+
+### Work and Play
+
+- The first move after opening the site stuttered because the browser built about a dozen graphics programs (blur, glow, bent cards, video on moving clips) in the middle of it. They are now built right after the page has loaded, by `warmUp()`. How the move looks is unchanged.
+- The cost: for about 2 to 3 seconds after loading, the home page itself has short hitches (up to .3s, seen in the spinning logo disc). A hover in that time fades in as smoothly as ever but may start up to .6s late; after that, at once.
+- Not the cause: the hover previews. The comparison in the entry before this one still had them loading; with them off, the stutter was the same.
+- Tried without gain: fewer blur steps, making each copied piece faint instead of the group, hiding the idle previews.
+
+### Verification and release
+
+- First move, before and after, headless Chrome on this computer: desktop 1440 x 900 from about 24 to 50 frames a second, longest pause from about 450 to 150 ms; tablet 768 x 1024 (touch) 27 to 55, 267 to 83 ms; phone 375 x 812 (touch) 25 to 45, 267 to 117 ms. Second move: 60, as before.
+- Play clips still run through the moves, the 11 previews still work after scrolling and after coming back from a project, and none of a thumbnail shows at the edges (1440 x 900). The copies were thought too faint to see; they were not, see the next entry.
+- `npm run build` passes. Not tried on a real phone or tablet, nor in Safari or Firefox.
+- Local only: not committed, pushed or uploaded. mographman.com unchanged.
+
+## 2026-12-26 · Faint thumbnails behind the home page on load fixed
+
+### Work
+
+- For 2 to 3 seconds after loading, faint thumbnails showed on the dark background (reported by the user, with a recording). They were the copies `warmUp()` draws: at opacity .004 they still brightened the background by one step. Now .001 in `homepage.css`, which changes nothing.
+
+### Verification and release
+
+- Page frozen at three points of the warm-up (navigation, cards, Play clips), copies switched on and off, every pixel compared at 1440 x 900: 0 pixels differ (before: up to 535,000).
+- The first move is as smooth as before the fix: 50 frames a second on average in four runs of each setting.
+- Headless Chrome only; not tried on a real phone or tablet, nor in Safari or Firefox.
+- Local only: not committed, pushed or uploaded. mographman.com unchanged.
+
+## 2026-12-26 · Flicker on reload fixed
+
+### Work
+
+- On each reload the page showed for about .07s with the cards at the top as grey boxes, the first one too big and off to the right, then jumped (user's recording). The right layout only came from the script. The CSS now gives it from the first paint.
+- The three cards on screen load first, the other eight after them. One that is still late shows a tiny, soft copy of its own picture instead of grey; it is taken away once the real one is there, so it can't show behind a preview.
+
+### Play, Me and projects
+
+- Reloading Play or Me first painted Work. The browser now keeps the old picture until the script has laid out the view (`blocking="render"`); browsers without that show plain background meanwhile, 3s at most.
+- The tiles there could still be plain grey for about .05 to .15s: fixed in the next entry.
+
+### Tried and dropped
+
+- Keeping a reloaded page hidden until its pictures are ready: Chrome shows a dark blank meanwhile, which is worse.
+
+### Verification and release
+
+- First paint against finished page, script held back: every card, the logo and buttons in the same place at 1440 x 900, 768 x 1024, 375 x 812 and 812 x 375.
+- Reloads recorded frame by frame, headless Chrome: before, 66% of the picture was wrong for a moment on each; now 17 of 21 desktop reloads show no change at all, and 4 a soft card for about .1 to .17s. Tablet and phone, 4 reloads each: no jump.
+- Still fine: hover previews (edges on all 11, after opening a project and coming back), Play clips through the moves, the first move to Play (47 to 50 frames a second), all addresses, a missing script. Build passes.
+- Not tried on a real phone or tablet, nor in Safari or Firefox.
+- Local only: not committed, pushed or uploaded. mographman.com unchanged.
+
+## 2026-12-26 · Play can be enlarged and dragged
+
+### Play
+
+- Click to enlarge to 200%, drag in any direction, click to come back, with a magnifying glass cursor and a blur along the four edges (user). Blur made 25% stronger and its reach wider (user: too low): 20 and 11vmin instead of 14 and 7.
+- Wheel and left/right keys move the enlarged wall sideways. Keyboard: + enlarges, up/down look around, - or Escape comes back.
+- Leaving Play while enlarged brings it back to size during the move. With reduced motion it enlarges at once and scrolls both ways.
+- `warmUp()` now also draws the enlarging, and runs when the site is opened on Play: the first zoom had a pause of up to .2s, now none.
+
+### Verification and release
+
+- Headless Chrome, real mouse and touch input, 1440 x 900, 768 x 1024, 375 x 812 and 812 x 375: the point under the pointer stays put in zooming and dragging; 60 frames a second, .8s each way; the logo and buttons do not move and nothing overlaps them; no sideways overflow. Turning back part-way, leaving for Work and Me, resizing, keys, wheel and reduced motion work. No errors; the build passes.
+- Not tried on a real phone or tablet, nor in Safari or Firefox. The magnifying glass is a mouse cursor, so touch screens show none.
+- Local only: not committed, pushed or uploaded. mographman.com unchanged.
+
+## 2026-12-26 · No grey tiles on reload on Play and projects
+
+### Play and projects
+
+- Tiles were grey on a reload until their stills arrived; on Logo animations, which has no stills, until each video did. Each now shows a tiny, soft copy of its own picture (or the video's first frame) for that moment, taken away half a second after the real one is there.
+- 184 tiny copies, 24 pixels wide (64 for the Work thumbnails), made by `scripts/make-tiny-thumbs.mjs`. A page is about 195 to 210 KB, 38 KB as sent.
+- Opening a project from Work is unchanged: only its own address carries the copies.
+
+### Verification and release
+
+- Reloads recorded frame by frame, headless Chrome, 29 in all: Play at 1440 x 900, 768 x 1024 and 375 x 812; Dropbox, Logo animations, Space, Animated reels and M11 Studio on desktop, Logo animations on phone and Dropbox on tablet. No grey tile in any.
+- After scrolling through four projects no tiny copy is left behind.
+- Still fine: hover previews and their edges on all 11, Play clips through the moves, the first move to Play (54 and 56 frames a second), Work reloads, all addresses. Build passes.
+- Not tried on a real phone or tablet, nor in Safari or Firefox.
+- Local only: not committed, pushed or uploaded. mographman.com unchanged.
+
+## 2026-12-26 · Soft edges, stronger blur, loops that play on when leaving a project
+
+### Play
+
+- Enlarged, the cards blur and fade into the background at the top and bottom, with no hard line (user), clear of the logo and buttons.
+- Enlarged, it can be dragged 20vmin past the first and last row, so the designs there can be seen whole (user).
+- Work to Play and back: blur at the cut doubled, 8 to 16px (phone 4.5 to 9px) (user).
+
+### Projects
+
+- Going back to Work, looping videos no longer freeze first; they play until they are out of sight (user). Hover previews on Work do the same when their card is clicked.
+- Soft, blurred edges at the top and bottom while scrolling a project were tried and taken out again on all projects (user: no blur inside a project).
+- Melting edges and a stronger blur on the way in and out were tried and taken out again (user: ugly). That move is as before.
+
+### Verification and release
+
+- Headless Chrome, 1440 x 900, 768 x 1024 and 375 x 812: loops never stood still for a frame on the way back, all 11 projects on each size (re-run after the last change on 5 at desktop and 5 at phone size). Logo and buttons differ by at most 1 of 255 while enlarged, also at 812 x 375. Dragged fully, the rows end 109 to 180px in, past the 60 to 144px fade. No sideways overflow or script errors. Build passes.
+- After taking the project blur out: no mask, blur or script error in any of the 11 projects while scrolled, at 1440 x 900 and 375 x 812.
+- Moves: 48 to 60 frames a second. Zooming, Play to Work and mostly also project to Work are smooth. Opening a project or Play still pauses once for up to about .17s, at times.
+- Not tried on a real phone or tablet, nor in Safari or Firefox.
+- Local only: not committed, pushed or uploaded. mographman.com unchanged.
+
+## 2026-12-26 · Pinch to zoom on Play for phones and tablets
+
+### Play
+
+- Two fingers zoom in and out and move the wall, following the fingers (user). Lifting one finger goes on as a drag with the other. Tap to zoom and one-finger drag are as before. Desktop is unchanged (user).
+- With reduced motion switched on, two fingers use the browser's own page zoom instead; a tap still enlarges Play.
+
+### Verification and release
+
+- Headless Chrome with simulated two-finger touch, 375 x 812, 768 x 1024 and 812 x 375: the spot between the fingers stays put wherever it could be measured, never above 200%, 60 frames a second, no accidental tap on letting go, rows back in place after pinching in, the page itself does not zoom, and leaving for Work mid-pinch is fine.
+- Desktop 1440 x 900: click zoom 60 frames a second, same drag limits as before. No script errors. Build passes.
+- Not tried on a real phone or tablet, nor in Safari or Firefox. Pinch most needs a real iPhone or iPad.
+- Local only: not committed, pushed or uploaded. mographman.com unchanged.

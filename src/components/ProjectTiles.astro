@@ -1,8 +1,9 @@
 ---
 // One project's text and media, in order, as a page that scrolls down.
-import { isGif, mediaSrc, videoMedia } from '../data/media.js'
+import { isGif, mediaSrc, tinyStyle, videoMedia } from '../data/media.js'
 
-const { project } = Astro.props
+// `first`: the page opens on it, so its first pictures get their tiny copies.
+const { project, first } = Astro.props
 
 const named: Record<string, number> = { '43': 4 / 3, '34': 3 / 4, '45': 4 / 5, '11': 1, '169': 16 / 9, '21': 2, '31': 3 }
 function ratio(aspect = '169') {
@@ -44,6 +45,8 @@ if (project.testimonial) items.push({ quote: project.testimonial })
 
 // A main video gets the player: a full-width film with controls, or the only video a project has.
 const media = project.images.filter((item: any) => item.src)
+const tinies = first ? project.images.flatMap((item: any) => item.row ?? item).filter((item: any) => item.src).slice(0, 12) : []
+const tiny = (item: any) => (tinies.includes(item) && tinyStyle(item.src, item.poster)) || undefined
 const isFilm = (item: any) => item.film || (item.type === 'video' && ((item.controls && item.layout !== 'half') || media.length === 1))
 
 // A wall: columns of one width, each item going to the shortest column. The place of every item is
@@ -51,6 +54,7 @@ const isFilm = (item: any) => item.film || (item.type === 'video' && ((item.cont
 // An item's top is `wide` column widths plus `gaps` gutters down, which holds at any size.
 function wall(columns: number) {
   const heights = media.map((item: any) => 1 / ratio(item.aspect))
+  const top = media.filter((item: any) => item.top).length // the first items, which stay in the top rows
   const gap = .016 // about a gutter, in column widths
   const place = (order: number[]) => {
     const tall = Array(columns).fill(0), count = Array(columns).fill(0)
@@ -88,6 +92,7 @@ function wall(columns: number) {
         if (tie < off - 1e-7) [off, next, better] = [tie, tried, true]
       }
       now.forEach((column, index) => {
+        if (index < top) return
         for (let other = 0; other < columns; other += 1) if (other !== column) attempt(now.with(index, other))
         for (let later = index + 1; later < now.length; later += 1) {
           if (now[later] !== column) attempt(now.with(index, now[later]).with(later, column))
@@ -100,7 +105,7 @@ function wall(columns: number) {
   const greedy = order
   let nearest = settle(greedy)
   for (let start = 1; start < 24 && nearest.off > .012; start += 1) {
-    const tried = settle(greedy.map((column, index) => (index * start) % 7 < 2 ? (column + 1) % columns : column))
+    const tried = settle(greedy.map((column, index) => index >= top && (index * start) % 7 < 2 ? (column + 1) % columns : column))
     if (tried.off < nearest.off) nearest = tried
   }
   order = nearest.now
@@ -129,8 +134,13 @@ const fills = (item: any) => walls.filter(({ spots }) => spots[media.indexOf(ite
       {openings.map(text => <p class="case-text">{linked(text, project.overviewLinks).map(part => typeof part === 'string' ? part : <a href={part.url} target="_blank" rel="noopener noreferrer">{part.text}</a>)}</p>)}
       {more.length > 0 && (
         <details class="case-more">
-          <summary><span>Read more</span><span>Read less</span></summary>
-          {more.map(text => <p class="case-text">{linked(text, project.overviewLinks).map(part => typeof part === 'string' ? part : <a href={part.url} target="_blank" rel="noopener noreferrer">{part.text}</a>)}</p>)}
+          <summary>
+            <span class="sr-only">Read more</span><span class="sr-only">Read less</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M5.5 13l6.5 6.5 6.5-6.5" /></svg>
+          </summary>
+          <div class="case-rest">
+            {more.map(text => <p class="case-text">{linked(text, project.overviewLinks).map(part => typeof part === 'string' ? part : <a href={part.url} target="_blank" rel="noopener noreferrer">{part.text}</a>)}</p>)}
+          </div>
         </details>
       )}
       {links.map((link: any) => <p class="case-link"><a href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a></p>)}
@@ -156,11 +166,9 @@ const fills = (item: any) => walls.filter(({ spots }) => spots[media.indexOf(ite
   if (item.reel || isFilm(item)) return (
     <section class:list={['case-tile', 'reel', !item.reel && 'main-film']} style={!item.reel && `--ratio: ${ratio(item.aspect)}`} aria-label={item.reel ? `Reel ${item.reel.number}: ${item.reel.heading}` : item.label}>
       {item.reel && <div class="reel-copy">
-        <span class="reel-number">{item.reel.number}</span>
-        <h3>{item.reel.heading}</h3>
-        <p>{item.reel.text}</p>
+        <h3>{item.reel.number}. {item.reel.heading}</h3>
       </div>}
-      <div class="reel-film">
+      <div class="reel-film" style={tiny(item)}>
         <video {...videoMedia(item.src, item.poster)} aria-label={item.reel ? `${item.reel.heading} reel` : item.label} muted loop playsinline preload="none" disablepictureinpicture></video>
         <div class="reel-controls">
           <button type="button" class="reel-play" aria-label="Pause">
@@ -179,7 +187,7 @@ const fills = (item: any) => walls.filter(({ spots }) => spots[media.indexOf(ite
   // Pictures side by side at one height, each in its own shape.
   if (item.row) return (
     <div class="case-tile case-row">
-      {item.row.map((image: any) => <img src={mediaSrc(image.src)} alt={image.alt} style={`--ratio: ${ratio(image.aspect)}`} loading="lazy" decoding="async" draggable="false" />)}
+      {item.row.map((image: any) => <img src={mediaSrc(image.src)} alt={image.alt} style={[`--ratio: ${ratio(image.aspect)}`, tiny(image)].filter(Boolean).join('; ')} loading="lazy" decoding="async" draggable="false" />)}
     </div>
   )
   if (!item.src) return (
@@ -194,14 +202,14 @@ const fills = (item: any) => walls.filter(({ spots }) => spots[media.indexOf(ite
   // Upright media is kept small enough to be seen whole.
   const whole = shape <= 1
   if (project.wall) return (
-    <div class="case-tile case-media case-brick" style={`--ratio: ${shape}; ${brick(item)}`} data-fills={fills(item) || undefined} role="img" aria-label={item.alt}>
+    <div class="case-tile case-media case-brick" style={[`--ratio: ${shape}; ${brick(item)}`, tiny(item)].filter(Boolean).join('; ')} data-fills={fills(item) || undefined} role="img" aria-label={item.alt}>
       {video
         ? <video {...videoMedia(item.src, item.poster)} muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
         : <img src={mediaSrc(item.src)} alt="" loading="lazy" decoding="async" draggable="false" />}
     </div>
   )
   return (
-    <div class="case-tile case-media" style={`--ratio: ${shape}`} data-half={item.layout === 'half' ? '' : undefined} data-whole={whole && item.layout !== 'half' ? '' : undefined} role={gif ? 'img' : undefined} aria-label={gif ? item.alt : undefined}>
+    <div class="case-tile case-media" style={[`--ratio: ${shape}`, tiny(item)].filter(Boolean).join('; ')} data-half={item.layout === 'half' ? '' : undefined} data-whole={whole && item.layout !== 'half' ? '' : undefined} role={gif ? 'img' : undefined} aria-label={gif ? item.alt : undefined}>
       {video
         ? <video {...videoMedia(item.src, item.poster)} muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
         : <img src={mediaSrc(item.src)} alt={item.alt} loading="lazy" decoding="async" draggable="false" />}

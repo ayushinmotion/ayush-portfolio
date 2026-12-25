@@ -23,26 +23,15 @@
    { heading, text }: a text panel. A blank line starts a new paragraph. `links: [{ text, url }]` makes words links.
    { text }: a short title
 
-   HOME_PROJECTS and GRID_PROJECTS set which projects show on home and in Show all projects,
-   and their order.
+   HOME_PROJECTS sets which projects show on Work, the home page, and their order. The first one is in the middle when the site opens;
+   the strip is a loop, so the last one stands to its left.
 
    HOME_STRIP controls the homepage media grid rhythm:
    wide = full-width 16:9 row, half = one cell in a two-column row.
    Pattern: 1-col → 2-col → 1-col → 2-col → 1-col
 */
 
-export const HOME_PROJECTS = ['showreel-2025', 'dropbox', 'space', 'berger-paints', 'animated-reels', 'karan-showreel', 'adrush', 'livsain', 'trisecure', 'm11-studio', 'logo-animations']
-
-export const GRID_PROJECTS = [
-  'berger-paints',
-  'dropbox',
-  'showreel-2025',
-  'space',
-  'animated-reels',
-  'karan-showreel',
-  'trisecure',
-  'logo-animations',
-]
+export const HOME_PROJECTS = ['dropbox', 'space', 'berger-paints', 'animated-reels', 'karan-showreel', 'adrush', 'trisecure', 'livsain', 'm11-studio', 'logo-animations', 'showreel-2025']
 
 export const HOME_STRIP = [
   // 1-col — 16:9 showreel
@@ -144,8 +133,8 @@ export const HOME_STRIP = [
 ]
 
 // One animated reel: its number, title and description, and the film with its own player.
-const reel = (number, heading, text, file, poster = file) => ({
-  reel: { number, heading, text },
+const reel = (number, heading, file, poster = file) => ({
+  reel: { number, heading },
   type: 'video',
   src: `videos/animated-reels/${file}.mp4`,
   poster: `images/animated-reels/${poster}.webp`,
@@ -156,7 +145,7 @@ export const PROJECTS = [
   {
     title: 'Showreel 2025',
     slug: 'showreel-2025',
-    thumb: 'images/home-posters/showreel-2025-thumb.webp',
+    thumb: 'images/home-posters/showreel-2025-thumb-close.webp',
     categories: ['Showreel'],
     // Left, middle and right colour of the cover, for the home page glow.
     glow: ['#bdc6b2', '#74a788', '#c1cab0'],
@@ -191,7 +180,7 @@ export const PROJECTS = [
   {
     title: 'Animated Reels',
     slug: 'animated-reels',
-    thumb: 'images/home-posters/animated-reels-thumb.webp',
+    thumb: 'images/home-posters/animated-reels-thumb-close.webp',
     categories: ['Animated videos'],
     // Left, middle and right colour of the cover, for the home page glow.
     glow: ['#e5dde0', '#d4e1fa', '#efe7ed'],
@@ -219,32 +208,22 @@ export const PROJECTS = [
     },
     scope: '10 animated reels and sound design.',
     credits: [
-      { role: 'Client', name: 'Apeksha Gupta (Right\u00a0Brained\u00a0Human)' },
+      { role: 'Client', name: 'Apeksha Gupta' },
       { role: 'Animation and sound design', name: 'Ayush Sharma' },
       { role: 'Project presentation', name: 'Siddique', url: 'https://www.behance.net/siddiquemotion' },
     ],
-    // Titles and descriptions are from https://www.behance.net/gallery/198949941/Animated-Reels
+    // Number and title only, no descriptions (user, 2026-12-25). Titles are from https://www.behance.net/gallery/198949941/Animated-Reels
     images: [
-      reel(1, 'Burn out', 'Creativity is the first thing to go when mind and body are exhausted. Stop ignoring the signs. Stay creative.',
-        '01-burnout'),
-      reel(2, 'Finding ideas', 'Finding ideas can be a daunting task, but not when you are looking in the right places. Watch this one to see some interesting places I found for you to start looking for ideas.',
-        '02-ideas-sound', '02-ideas'),
-      reel(3, 'Skill of the future: creativity', '“You’re a creator, a problem solver, a generous leader who is making things better by producing a new way forward.” — Seth Godin',
-        '03-creativity'),
-      reel(4, 'Overwhelm', 'Do you have creative overload? Can’t keep up with all your brilliant ideas.',
-        '04-too-many-ideas'),
-      reel(5, 'What is originality?', 'Everything is original, yet nothing is.',
-        '05-originality'),
-      reel(6, 'Looking for validation?', 'Prioritize excellence, success will follow.',
-        '06-validation'),
-      reel(7, 'Money balance', 'Prioritize excellence, success will follow.',
-        '07-money-balance'),
-      reel(8, 'Client: biggest advocate', '100% of my design business has been made through client referrals. I spent zero on any kind of marketing and just focused on delivering good work and fostering good relationships. Results: a seven figure path breaking revenue in just 3 years.',
-        '08-clients-sound', '08-clients'),
-      reel(9, 'Goldilocks zone', 'This may be why you procrastinate or can’t focus!',
-        '09-goldilocks-zone-sound', '09-goldilocks-zone'),
-      reel(10, 'Creativity equation', 'Too many ideas that lack priority get overwhelming. Constant worrying, coupled with no action, will not lead to anything. Shortlisted ideas that can be executed will result in deep work.',
-        '10-equation'),
+      reel(1, 'Burn out', '01-burnout'),
+      reel(2, 'Finding ideas', '02-ideas-sound', '02-ideas'),
+      reel(3, 'Skill of the future: creativity', '03-creativity'),
+      reel(4, 'Overwhelm', '04-too-many-ideas'),
+      reel(5, 'What is originality?', '05-originality'),
+      reel(6, 'Looking for validation?', '06-validation'),
+      reel(7, 'Money balance', '07-money-balance'),
+      reel(8, 'Client: biggest advocate', '08-clients-sound', '08-clients'),
+      reel(9, 'Goldilocks zone', '09-goldilocks-zone-sound', '09-goldilocks-zone'),
+      reel(10, 'Creativity equation', '10-equation'),
     ],
     cursorLabel: 'Animated Reels - Detail',
     previousProject: 'berger-paints',
@@ -253,8 +232,8 @@ export const PROJECTS = [
   {
     title: 'Animation for Dropbox Keynote',
     slug: 'dropbox',
-    // The user's still, 1920 x 1080, on home and in Show all projects.
-    thumb: 'images/home-posters/dropbox-thumb.webp',
+    // The user's still, 1920 x 1080, on Work.
+    thumb: 'images/home-posters/dropbox-thumb-smile-large.webp',
     categories: ['Animated videos'],
     // Left, middle and right colour of the cover, for the home page glow.
     glow: ['#0b0809', '#170f0c', '#0c0909'],
@@ -370,8 +349,8 @@ export const PROJECTS = [
   {
     title: 'IntoSpace - Motion Video',
     slug: 'space',
-    // The user's still, 1920 x 1080, on home and in Show all projects.
-    thumb: 'images/home-posters/space-thumb.webp',
+    // The user's still, 1920 x 1080, on Work.
+    thumb: 'images/home-posters/space-thumb-wallet.webp',
     categories: ['Animated videos'],
     // Left, middle and right colour of the cover, for the home page glow.
     glow: ['#ffffff', '#fefefe', '#ffffff'],
@@ -411,7 +390,7 @@ export const PROJECTS = [
   {
     title: 'Logo Animations',
     slug: 'logo-animations',
-    thumb: 'images/home-posters/logo-animations-thumb.webp',
+    thumb: 'images/home-posters/logo-animations-thumb-soft.webp',
     categories: ['Logo animation'],
     // Left, middle and right colour of the cover, for the home page glow.
     glow: ['#386eeb', '#7c9ae1', '#4874dc'],
@@ -435,44 +414,49 @@ export const PROJECTS = [
     wall: true,
     images: [
       // Every logo animation from the six Behance volumes, in reading order across the wall.
-      { type: 'video', src: 'videos/logo-animations/adobe-logo-animation.mp4', alt: 'Adobe logo animation', aspect: '169', label: 'Logo Animations - Adobe' },
+      // These ten fill the top rows (user, 2026-12-25): `top` keeps them there.
+      { type: 'video', src: 'videos/logo-animations/adrush-logo-animation.mp4', alt: 'Adrush logo animation', aspect: '169', label: 'Logo Animations - Adrush', top: true },
+      { type: 'video', src: 'videos/logo-animations/adobe-logo-animation.mp4', alt: 'Adobe logo animation', aspect: '169', label: 'Logo Animations - Adobe', top: true },
+      { type: 'video', src: 'videos/logo-animations/silks-logo-animation-mp4.mp4', alt: 'Silks logo animation', aspect: '169', label: 'Logo Animations - Silks', top: true },
+      { type: 'video', src: 'videos/logo-animations/clickup-logo-animation.mp4', alt: 'ClickUp logo animation', aspect: '169', label: 'Logo Animations - ClickUp', top: true },
+      { type: 'video', src: 'videos/logo-animations/sparked-logo-animation.mp4', alt: 'Sparked logo animation', aspect: '21', label: 'Logo Animations - Sparked', top: true },
+      { type: 'video', src: 'videos/logo-animations/kyp-fifa-logo-only.mp4', alt: 'KYP FIFA Esports Club logo animation', aspect: '169', label: 'Logo Animations - KYP FIFA Esports Club', top: true },
+      { type: 'video', src: 'videos/logo-animations/ping-logo-animation.mp4', alt: 'Ping logo animation', aspect: '169', label: 'Logo Animations - Ping', top: true },
+      { type: 'video', src: 'videos/logo-animations/livsain-logo-animation.mp4', alt: 'Livsain logo animation', aspect: '169', label: 'Logo Animations - Livsain', top: true },
+      { type: 'video', src: 'videos/logo-animations/voiceflow-logo-animation.mp4', alt: 'Voiceflow logo animation', aspect: '169', label: 'Logo Animations - Voiceflow', top: true },
+      { type: 'video', src: 'videos/logo-animations/safehouse-logo-animation.mp4', alt: 'Safehouse logo animation', aspect: '169', label: 'Logo Animations - Safehouse', top: true },
+      // The rest.
       { type: 'video', src: 'videos/logo-animations/aim-logo-animation-mp4.mp4', alt: 'AIM logo animation', aspect: '11', label: 'Logo Animations - AIM' },
-      { type: 'video', src: 'videos/logo-animations/adrush-logo-animation.mp4', alt: 'Adrush logo animation', aspect: '169', label: 'Logo Animations - Adrush' },
-      { type: 'video', src: 'videos/logo-animations/all-zupit-clean.mp4', alt: 'All Zupit logo animation', aspect: '169', label: 'Logo Animations - All Zupit' },
-      { type: 'video', src: 'videos/logo-animations/mpl.mp4', alt: 'MPL logo animation', aspect: '169', label: 'Logo Animations - MPL' },
       { type: 'video', src: 'videos/logo-animations/space-logo.mp4', alt: 'Space logo animation', aspect: '21', label: 'Logo Animations - Space' },
-      { type: 'video', src: 'videos/logo-animations/clickup-logo-animation.mp4', alt: 'ClickUp logo animation', aspect: '169', label: 'Logo Animations - ClickUp' },
-      { type: 'video', src: 'videos/logo-animations/silks-logo-animation-mp4.mp4', alt: 'Silks logo animation', aspect: '169', label: 'Logo Animations - Silks' },
       { type: 'video', src: 'videos/logo-animations/alpinestar-post.mp4', alt: 'Alpinestar logo animation', aspect: '11', label: 'Logo Animations - Alpinestar' },
-      { type: 'video', src: 'videos/logo-animations/gaming-akhada-logo-animation.mp4', alt: 'Gaming Akhada logo animation', aspect: '169', label: 'Logo Animations - Gaming Akhada' },
       { type: 'video', src: 'videos/logo-animations/jdm-junkies.mp4', alt: 'JDM Junkies logo animation', aspect: '169', label: 'Logo Animations - JDM Junkies' },
-      { type: 'video', src: 'videos/logo-animations/sparked-logo-animation.mp4', alt: 'Sparked logo animation', aspect: '21', label: 'Logo Animations - Sparked' },
       { type: 'video', src: 'videos/logo-animations/gray-pattern-logo-animation-mp4.mp4', alt: 'Gray Pattern logo animation', aspect: '169', label: 'Logo Animations - Gray Pattern' },
       { type: 'video', src: 'videos/logo-animations/ibm-logo-animation.mp4', alt: 'IBM logo animation', aspect: '169', label: 'Logo Animations - IBM' },
       { type: 'video', src: 'videos/logo-animations/smoothbot-logomark-animation-black-bg.mp4', alt: 'Smoothbot logomark animation', aspect: '11', label: 'Logo Animations - Smoothbot' },
       { type: 'video', src: 'videos/logo-animations/innargi-logo-animation-final.mp4', alt: 'Innargi logo animation', aspect: '169', label: 'Logo Animations - Innargi' },
       { type: 'video', src: 'videos/logo-animations/tint-studio.mp4', alt: 'Tint Studio logo animation', aspect: '169', label: 'Logo Animations - Tint Studio' },
       { type: 'video', src: 'videos/logo-animations/speed-logo-animation.mp4', alt: 'Speed logo animation', aspect: '21', label: 'Logo Animations - Speed' },
-      { type: 'video', src: 'videos/logo-animations/kyp-fifa-esports-club-logo-animation-mp4.mp4', alt: 'KYP FIFA Esports Club logo animation', aspect: '169', label: 'Logo Animations - KYP FIFA Esports Club' },
       { type: 'video', src: 'videos/logo-animations/m11-studio-logo-animation.mp4', alt: 'M11 Studio logo animation', aspect: '169', label: 'Logo Animations - M11 Studio' },
       { type: 'video', src: 'videos/logo-animations/viking-esports-logo-animation-mp4.mp4', alt: 'Viking Esports logo animation', aspect: '169', label: 'Logo Animations - Viking Esports' },
       { type: 'video', src: 'videos/logo-animations/twitter-logo-animation-5.mp4', alt: 'Twitter logo animation', aspect: '11', label: 'Logo Animations - Twitter' },
       { type: 'video', src: 'videos/logo-animations/k-star.mp4', alt: 'K-star logo animation', aspect: '169', label: 'Logo Animations - K-star' },
-      { type: 'video', src: 'videos/logo-animations/voiceflow-logo-animation.mp4', alt: 'Voiceflow logo animation', aspect: '169', label: 'Logo Animations - Voiceflow' },
       { type: 'video', src: 'videos/logo-animations/sword-shield-logo-animation.mp4', alt: 'Sword & Shield logo animation', aspect: '21', label: 'Logo Animations - Sword & Shield' },
       { type: 'video', src: 'videos/logo-animations/wildflower-logo-animation.mp4', alt: 'Wildflower logo animation', aspect: '169', label: 'Logo Animations - Wildflower' },
       { type: 'video', src: 'videos/logo-animations/grid-logo-animation.mp4', alt: 'Grid logo animation', aspect: '169', label: 'Logo Animations - Grid' },
       { type: 'video', src: 'videos/logo-animations/we-think.mp4', alt: 'We Think logo animation', aspect: '43', label: 'Logo Animations - We Think' },
       { type: 'video', src: 'videos/logo-animations/rise.mp4', alt: 'Rise logo animation', aspect: '169', label: 'Logo Animations - Rise' },
-      { type: 'video', src: 'videos/logo-animations/livsain-logo-animation.mp4', alt: 'Livsain logo animation', aspect: '169', label: 'Logo Animations - Livsain' },
       { type: 'video', src: 'videos/logo-animations/ayushinmotion.mp4', alt: 'Ayushinmotion logo animation', aspect: '21', label: 'Logo Animations - Ayushinmotion' },
       { type: 'video', src: 'videos/logo-animations/loading-animation.mp4', alt: 'Threads logo animation', aspect: '169', label: 'Logo Animations - Threads' },
-      { type: 'video', src: 'videos/logo-animations/ping-logo-animation.mp4', alt: 'Ping logo animation', aspect: '169', label: 'Logo Animations - Ping' },
       { type: 'video', src: 'videos/logo-animations/prospeer-logo-animation-2.mp4', alt: 'Prospeer logo animation', aspect: '169', label: 'Logo Animations - Prospeer' },
       { type: 'video', src: 'videos/logo-animations/quantum-leaf.mp4', alt: 'Quantum Leaf logo animation', aspect: '169', label: 'Logo Animations - Quantum Leaf' },
-      { type: 'video', src: 'videos/logo-animations/safehouse-logo-animation.mp4', alt: 'Safehouse logo animation', aspect: '169', label: 'Logo Animations - Safehouse' },
       { type: 'video', src: 'videos/logo-animations/dc-cargo-mall.mp4', alt: 'DC Cargo Mall logo animation', aspect: '169', label: 'Logo Animations - DC Cargo Mall' },
       { type: 'video', src: 'videos/logo-animations/tseries-mp4.mp4', alt: 'T-Series logo animation', aspect: '1920 / 1046', label: 'Logo Animations - T-Series' },
+      // Added from the user's own files (user, 2026-12-25).
+      { type: 'video', src: 'videos/logo-animations/luc-san-logo-animation.mp4', alt: 'Luc San logo animation', aspect: '11', label: 'Logo Animations - Luc San' },
+      // Kept at the bottom of the wall (user, 2026-12-25).
+      { type: 'video', src: 'videos/logo-animations/all-zupit-clean.mp4', alt: 'All Zupit logo animation', aspect: '169', label: 'Logo Animations - All Zupit' },
+      { type: 'video', src: 'videos/logo-animations/gaming-akhada-logo-animation.mp4', alt: 'Gaming Akhada logo animation', aspect: '169', label: 'Logo Animations - Gaming Akhada' },
+      { type: 'video', src: 'videos/logo-animations/mpl.mp4', alt: 'MPL logo animation', aspect: '169', label: 'Logo Animations - MPL' },
     ],
     cursorLabel: 'Logo Animations - Detail',
     previousProject: 'space',
@@ -527,7 +511,7 @@ export const PROJECTS = [
   {
     title: 'Berger Paints',
     slug: 'berger-paints',
-    // The user's still, 1920 x 1080, on home and in Show all projects.
+    // The user's still, 1920 x 1080, on Work.
     thumb: 'images/home-posters/berger-paints-thumb.webp',
     categories: ['Motion branding'],
     // Left, middle and right colour of the cover, for the home page glow.
@@ -556,7 +540,7 @@ export const PROJECTS = [
         url: 'https://www.behance.net/saurabhvisuals',
       },
     ],
-    links: [{ label: 'View full project here', url: 'https://www.behance.net/gallery/203789997/Berger-Paints-Redesign-Case-Study' }],
+    links: [],
     coverImage: {
       type: 'video',
       src: 'videos/berger-paints/04.mp4',
@@ -672,7 +656,7 @@ export const PROJECTS = [
       { role: 'Motion Design', name: 'Ayush Sharma' },
       { role: 'Music', name: 'Street style · Rattlesnake', url: 'https://motionarray.com/royalty-free-music/street-style-2065001/' },
     ],
-    links: [{ label: 'View full project here', url: 'https://www.behance.net/gallery/198849745/Karans-Showreel' }],
+    links: [],
     coverImage: {
       type: 'video',
       src: 'videos/karan-showreel/karan-showreel-home-hq.mp4',
@@ -683,13 +667,18 @@ export const PROJECTS = [
     },
     images: [
       { film: true, type: 'video', src: 'videos/karan-showreel/karan-showreel.mp4', poster: 'images/home-posters/karan-showreel-1920.webp', aspect: '169', label: 'Karan\'s Showreel' },
-      // From here on, the Behance project in its own order (user, 2026-12-25). Its description and film are at the top.
+      // From here on, the Behance project in its own order, but the goal comes right after About Client and the closing Book a call is left out (user, 2026-12-25). Its description and film are at the top.
       { type: 'video', src: 'videos/karan-showreel/behance-00.mp4', poster: 'images/karan-showreel/behance-00-poster.webp', alt: 'Karan’s logo animation', layout: 'full', aspect: '1920 / 540', label: 'Karan’s Showreel' },
       {
         heading: 'About Client',
         text:
           'A visual designer specializing in brand design and creating immersive experiences for brands and businesses. Karan specializes in creating art direction that educates, engages, and entertains the target audience. Bright pop culture aesthetics inspire the art direction, including typography, illustration, and pattern design\n\nFor the last few months, I have been working with my client Karan Pal Singh to craft a showreel that captures the work that he has done and has been doing since he moved from his home country of India to Canada.',
         links: [{ text: 'Karan Pal Singh', url: 'https://www.linkedin.com/in/karanpal25/' }],
+      },
+      {
+        heading: 'Goal of the project',
+        text:
+          'We wanted to capture the essence of Karan’s work and make it a compelling showreel to showcase his design in an animated way on his website.',
       },
       {
         heading: 'Projects in Focus',
@@ -713,23 +702,12 @@ export const PROJECTS = [
       { type: 'video', src: 'videos/karan-showreel/behance-14.mp4', poster: 'images/karan-showreel/behance-14-poster.webp', alt: 'A red brick building in autumn', layout: 'half', aspect: '1920 / 1080', label: 'Karan’s Showreel' },
       { type: 'video', src: 'videos/karan-showreel/behance-15.mp4', poster: 'images/karan-showreel/behance-15-poster.webp', alt: 'Illustrated playing cards', layout: 'full', aspect: '1920 / 1080', label: 'Karan’s Showreel' },
       {
-        heading: 'Goal of the project',
-        text:
-          'We wanted to capture the essence of Karan’s work and make it a compelling showreel to showcase his design in an animated way on his website.',
-      },
-      {
         quote: {
           quote: 'I had the pleasure of collaborating with Ayush to create a showreel that perfectly encapsulates my work from the past four years.',
           more: 'He brought my vision to life with remarkable precision. Ayush’s clear and organized approach made the entire process smooth and efficient, even though we were in different time zones.\n\nHis attention to detail, seamless transitions, and excellent music choices truly impressed me. I highly recommend Ayush for any project you have in mind.',
           author: 'Karan Pal Singh, Visual Designer, Illustrator',
           photo: 'images/karan-showreel/karan-pal-singh.webp',
         },
-      },
-      {
-        heading: 'Book a call if you want to discuss a project!',
-        text:
-          'Follow me on: Instagram | LinkedIn | Twitter',
-        links: [{ text: 'Book a call', url: 'https://cal.com/mographman/30min' }, { text: 'Instagram', url: 'https://www.instagram.com/mographman/' }, { text: 'LinkedIn', url: 'https://www.linkedin.com/in/mographman/' }, { text: 'Twitter', url: 'https://twitter.com/mographman' }],
       },
     ],
     cursorLabel: 'Karan Showreel - Detail',
@@ -739,7 +717,7 @@ export const PROJECTS = [
   {
     title: 'Adrush',
     slug: 'adrush',
-    thumb: 'images/home-posters/adrush-thumb.webp',
+    thumb: 'images/home-posters/adrush-thumb-arrow-green-small-text.webp',
     categories: ['Logo animation'],
     // All of the text is the user's own, from the Behance project.
     shortDescription: 'Sportswear & Apparel',
@@ -753,7 +731,7 @@ export const PROJECTS = [
       { role: 'Motion Design', name: 'Ayush Sharma' },
     ],
     type: 'Personal',
-    links: [{ label: 'View full project here', url: 'https://www.behance.net/gallery/155837195/Adrush' }],
+    links: [],
     coverImage: {
       type: 'video',
       src: 'videos/logo-animations/adrush-logo-animation.mp4',
@@ -818,7 +796,7 @@ export const PROJECTS = [
   {
     title: 'Livsain',
     slug: 'livsain',
-    thumb: 'images/home-posters/livsain-thumb.webp',
+    thumb: 'images/home-posters/livsain-thumb-logo-green.webp',
     categories: ['Logo animation'],
     shortDescription: 'Where care comes first.',
     role: 'Motion Design',
@@ -838,7 +816,7 @@ export const PROJECTS = [
       { role: 'Identity Design', name: 'Bishwarup Mandal', nameLinks: [{ text: 'Bishwarup Mandal', url: 'https://www.behance.net/bishwamandal' }] },
       { role: 'Graphic Design', name: 'Prateek Sharma', nameLinks: [{ text: 'Prateek Sharma', url: 'https://www.behance.net/layoutguy' }] },
     ],
-    links: [{ label: 'View full project here', url: 'https://www.behance.net/gallery/151713325/Livsain-Diagnostics-Identity-Design' }],
+    links: [],
     coverImage: {
       type: 'video',
       src: 'videos/livsain/livsain-home-hq.mp4',
@@ -913,7 +891,7 @@ export const PROJECTS = [
   {
     title: 'M11 Studio',
     slug: 'm11-studio',
-    thumb: 'images/home-posters/m11-studio-thumb.webp',
+    thumb: 'images/home-posters/m11-studio-thumb-pattern-dark-logo-450.webp',
     categories: ['Logo animation'],
     shortDescription: 'Architecture & Infrastructure',
     role: 'Motion Design',
@@ -926,7 +904,7 @@ export const PROJECTS = [
       { role: 'Brand Design & Art Direction', name: 'Aditya Ojha', url: 'https://www.behance.net/AdityaOjhaDesigns' },
       { role: 'Motion Design', name: 'Ayush Sharma' },
     ],
-    links: [{ label: 'View full project here', url: 'https://www.behance.net/gallery/172186955/M11-Studio-Branding' }],
+    links: [],
     coverImage: {
       type: 'video',
       src: 'videos/logo-animations/m11-studio-logo-animation.mp4',
@@ -1017,7 +995,7 @@ export const PROJECTS = [
   {
     title: 'Trisecure',
     slug: 'trisecure',
-    thumb: 'images/home-posters/trisecure-thumb.webp',
+    thumb: 'images/home-posters/trisecure-thumb-symbol-close.webp',
     categories: ['Motion branding'],
     shortDescription: 'Security & Privacy',
     // For search engines and shared links.
@@ -1034,7 +1012,7 @@ export const PROJECTS = [
       { role: 'Brand Design & Art Direction', name: 'Harsh Bika', url: 'https://www.behance.net/hrshbika' },
       { role: 'Motion Design', name: 'Ayush Sharma' },
     ],
-    links: [{ label: 'View full project here', url: 'https://www.behance.net/gallery/202577279/Trisecure-Visual-Identity-Design' }],
+    links: [],
     coverImage: {
       type: 'video',
       src: 'videos/trisecure/trisecure-home-hq.mp4',
