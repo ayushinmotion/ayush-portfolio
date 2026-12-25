@@ -1229,8 +1229,21 @@ simple-player {
   .project-detail-page[data-project-slug="cred"] .project-visuals--reels {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3) 10px;
+    gap: 10px;
     width: min(var(--home-grid-width), 100%);
+  }
+
+  /* The text keeps its 24px rhythm. */
+  .project-detail-page:is([data-project-slug="animated-reels"], [data-project-slug="cred"]) .project-visuals--reels > .project-article-rule {
+    margin-block: 14px;
+  }
+
+  .project-detail-page:is([data-project-slug="animated-reels"], [data-project-slug="cred"]) .project-visuals--reels > .project-copy-section {
+    margin-bottom: 38px;
+  }
+
+  .project-detail-page:is([data-project-slug="animated-reels"], [data-project-slug="cred"]) .project-visuals--reels > .project-testimonial-section {
+    margin-block: 14px 0;
   }
 
   .project-detail-page[data-project-slug="animated-reels"] .project-visuals--reels > .media-image,

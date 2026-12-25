@@ -5,6 +5,10 @@ const canvas = brand.querySelector('.brand-motion')
 const wordmark = brand.querySelector('.brand-wordmark')
 const [leftLetter, centerLetter, rightLetter] = wordmark.querySelectorAll('[data-letter]')
 const drawing = canvas.getContext('2d')
+// The glow filter's last step; `k3` is its strength.
+const exposure = document.querySelector('#logo-glow').lastElementChild
+const fullGlow = Number(exposure.getAttribute('k3'))
+const glowTime = 200
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
 // After a tap, how long the finished wordmark stays before folding back into the disc.
@@ -169,6 +173,12 @@ let animation = 0
 let lastFrame = 0
 let paintedLettering
 let paintedArtTransform
+let glow = 1
+
+function setGlow(value) {
+  glow = value
+  exposure.setAttribute('k3', fullGlow * glow)
+}
 
 function blend(from, to, fraction) {
   const values = (start, end) => start.map((value, index) => mix(value, end[index], fraction))
@@ -283,6 +293,8 @@ function stop() {
 
 function showIdle() {
   mode = 'idle'
+  // The disc's own glow takes over from here and fades out in CSS.
+  setGlow(1)
   pose = idlePose
   transition = undefined
   brand.removeAttribute('data-playing')
@@ -307,6 +319,7 @@ function tick(now) {
 
   const elapsed = lastFrame ? Math.max(0, now - lastFrame) : 0
   lastFrame = now
+  if (glow < 1) setGlow(Math.min(1, glow + elapsed / glowTime))
 
   if (mode === 'reveal') playhead = Math.min(playhead + elapsed, revealEnd)
   const target = mode === 'reveal' ? poseAt(sample(revealTiming, playhead)[0]) : idlePose
@@ -369,6 +382,8 @@ function update() {
   rotor = idle.getAnimations()[0]
   transition = fromIdle ? undefined : { from: pose, elapsed: 0, duration: reveal ? 150 : 200 }
   lastFrame = performance.now()
+  // Fade the glow in from however much the disc already has.
+  if (fromIdle) setGlow(Number(getComputedStyle(idle, '::after').opacity))
   paint(pose)
   brand.setAttribute('data-playing', '')
   schedule()

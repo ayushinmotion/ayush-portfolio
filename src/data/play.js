@@ -1,0 +1,50 @@
+/* THE PLAY WALL
+   One entry per clip, in the order they fill the rows.
+   Each id has three files:
+   - videos/play/<id>-wall.mp4  small and silent, loops on the wall
+   - videos/play/<id>.mp4       full size, opens on click, silent and looping
+   - images/play/<id>.webp      still
+   width and height are the full version's size. */
+export const PLAY = [
+  { id: 'chain-of-thoughts', title: 'Chain of thoughts', width: 1080, height: 1350 },
+  { id: 'monk-animation-yt', title: 'Monk', width: 1080, height: 1080 },
+  { id: 'goldcast-loop', title: 'Goldcast loop', width: 1080, height: 1920 },
+  { id: 'transformer', title: 'Transformer', width: 1080, height: 1350 },
+  { id: 'heat-waves', title: 'Heat waves', width: 720, height: 720 },
+  { id: 'prateek-100k', title: 'Thank you 100K', width: 1080, height: 1350 },
+  { id: 'disc1-loop-music', title: 'Disc loop', width: 720, height: 720 },
+  { id: 'joota-japani-title-animation', title: 'Joota Japani title', width: 1920, height: 1080 },
+  { id: 'road-to-heaven', title: 'Road to heaven', width: 720, height: 720 },
+  { id: 'circularlogoanimationtga', title: 'The Garden Atelier emblem', width: 1080, height: 1080 },
+  { id: 'stalking', title: 'Stalking', width: 720, height: 720 },
+  { id: 'corrupted-mind', title: 'Corrupted mind', width: 720, height: 900 },
+  { id: 'leaf-heart', title: 'Leaf heart', width: 1080, height: 1080 },
+  { id: 'hotwheels', title: 'Hot Wheels', width: 1080, height: 1080 },
+  { id: 'endless-road', title: 'Endless road', width: 720, height: 900 },
+  { id: 'video', title: 'Knock Knock', width: 1552, height: 1080 },
+  { id: 'all-comp', title: 'Dot patterns', width: 720, height: 720 },
+  { id: 'the-last-pour', title: 'The last pour', width: 720, height: 720 },
+  { id: 'heart-brain', title: 'Heart and brain', width: 1080, height: 1080 },
+  { id: 'mtv-logo-post', title: 'MTV logo', width: 1080, height: 1080 },
+  { id: 'saurabh-victim-card', title: 'Victim card', width: 1920, height: 1080 },
+  { id: 'arya-type-exploration', title: 'Arya type exploration', width: 720, height: 720 },
+  { id: 'farmstead-logo-animation', title: 'Farmstead logo', width: 1080, height: 1080 },
+  { id: 'invest-reel-1', title: 'Invest reel', width: 1080, height: 1920 },
+  { id: 'directionless-wondering', title: 'Directionless wondering', width: 1080, height: 1080 },
+  { id: 'grid-logo-gif', title: 'Grid logo', width: 1080, height: 1080 },
+  { id: 'first', title: 'Logo set 1', width: 1140, height: 640 },
+  { id: 'alpinestar-2', title: 'Alpinestars logo', width: 1080, height: 1080 },
+  { id: 'tga-logo-animation', title: 'The Garden Atelier wordmark', width: 1080, height: 1080 },
+  { id: 'web1', title: 'Zupit', width: 1080, height: 1080 },
+  { id: 'anthophilia', title: 'Anthophilia', width: 1080, height: 1080 },
+  { id: 'mgm-loader', title: 'MGM loader', width: 1080, height: 1080 },
+  { id: 'test', title: 'Maya logo', width: 1920, height: 1080 },
+  { id: 'sunflower-heart', title: 'Sunflower heart', width: 1080, height: 1080 },
+  { id: 'designer-conncet-logo', title: 'Designer Connect logo', width: 1080, height: 1080 },
+  { id: 'showreel-2024', title: 'Showreel 2024 title', width: 1482, height: 1080 },
+  { id: 'itz-type-animation', title: 'It’z type animation', width: 1920, height: 1080 },
+  { id: 'smooth-bot-logo-animation-loop', title: 'Smooth Bot logo', width: 1080, height: 1080 },
+  { id: 'group2-1', title: 'Logo set 2', width: 1140, height: 640 },
+  { id: 'showreel-animation', title: 'Showreel title', width: 1080, height: 1080 },
+  { id: 'tgalogoanimation-2', title: 'The Garden Atelier wordmark 2', width: 1080, height: 1080 },
+]

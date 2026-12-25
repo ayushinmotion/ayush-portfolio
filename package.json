@@ -11,7 +11,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "media:upload": "bash scripts/upload-r2.sh"
+    "media:light": "node scripts/make-light-media.mjs",
+    "media:upload": "node scripts/upload-new-media.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.3",

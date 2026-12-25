@@ -1,0 +1,596 @@
+{
+ "images/dropbox/posting-gifs/11.gif": {
+  "video": "videos/light/dropbox/posting-gifs/11.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/11.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/12.gif": {
+  "video": "videos/light/dropbox/posting-gifs/12.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/12.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/13.gif": {
+  "video": "videos/light/dropbox/posting-gifs/13.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/13.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/15.gif": {
+  "video": "videos/light/dropbox/posting-gifs/15.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/15.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/16.gif": {
+  "video": "videos/light/dropbox/posting-gifs/16.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/16.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/17.gif": {
+  "video": "videos/light/dropbox/posting-gifs/17.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/17.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/18.gif": {
+  "video": "videos/light/dropbox/posting-gifs/18.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/18.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/19.gif": {
+  "video": "videos/light/dropbox/posting-gifs/19.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/19.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/20.gif": {
+  "video": "videos/light/dropbox/posting-gifs/20.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/20.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/21.gif": {
+  "video": "videos/light/dropbox/posting-gifs/21.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/21.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/22.gif": {
+  "video": "videos/light/dropbox/posting-gifs/22.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/22.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/23.gif": {
+  "video": "videos/light/dropbox/posting-gifs/23.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/23.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/24.gif": {
+  "video": "videos/light/dropbox/posting-gifs/24.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/24.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/25.gif": {
+  "video": "videos/light/dropbox/posting-gifs/25.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/25.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/26.gif": {
+  "video": "videos/light/dropbox/posting-gifs/26.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/26.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/27.gif": {
+  "video": "videos/light/dropbox/posting-gifs/27.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/27.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/3.gif": {
+  "video": "videos/light/dropbox/posting-gifs/3.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/3.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/5.gif": {
+  "video": "videos/light/dropbox/posting-gifs/5.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/5.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/6.gif": {
+  "video": "videos/light/dropbox/posting-gifs/6.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/6.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/7.gif": {
+  "video": "videos/light/dropbox/posting-gifs/7.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/7.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/8.gif": {
+  "video": "videos/light/dropbox/posting-gifs/8.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/8.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "images/dropbox/posting-gifs/9.gif": {
+  "video": "videos/light/dropbox/posting-gifs/9.gif.mp4",
+  "still": "images/light/dropbox/posting-gifs/9.gif.webp",
+  "width": 960,
+  "height": 540
+ },
+ "videos/adrush/animated-poster.mp4": {
+  "small": "videos/light/adrush/animated-poster.mp4",
+  "width": 1280
+ },
+ "videos/adrush/bus-stop.mp4": {
+  "small": "videos/light/adrush/bus-stop.mp4",
+  "width": 1280
+ },
+ "videos/adrush/logo-grid.mp4": {
+  "small": "videos/light/adrush/logo-grid.mp4",
+  "width": 1280
+ },
+ "videos/adrush/posts.mp4": {
+  "small": "videos/light/adrush/posts.mp4",
+  "width": 1280
+ },
+ "videos/adrush/stories.mp4": {
+  "small": "videos/light/adrush/stories.mp4",
+  "width": 1280
+ },
+ "videos/adrush/street-poster.mp4": {
+  "small": "videos/light/adrush/street-poster.mp4",
+  "width": 1280
+ },
+ "videos/adrush/typeface.mp4": {
+  "small": "videos/light/adrush/typeface.mp4",
+  "width": 1280
+ },
+ "videos/berger-paints/bucket-0.mp4": {
+  "small": "videos/light/berger-paints/bucket-0.mp4",
+  "width": 1280
+ },
+ "videos/berger-paints/bucket-1.mp4": {
+  "small": "videos/light/berger-paints/bucket-1.mp4",
+  "width": 1280
+ },
+ "videos/berger-paints/bucket-2.mp4": {
+  "small": "videos/light/berger-paints/bucket-2.mp4",
+  "width": 1280
+ },
+ "videos/berger-paints/bucket-3.mp4": {
+  "small": "videos/light/berger-paints/bucket-3.mp4",
+  "width": 1280
+ },
+ "videos/berger-paints/bucket-4.mp4": {
+  "small": "videos/light/berger-paints/bucket-4.mp4",
+  "width": 1280
+ },
+ "videos/berger-paints/bucket-5.mp4": {
+  "small": "videos/light/berger-paints/bucket-5.mp4",
+  "width": 1280
+ },
+ "videos/berger-paints/logo-animation.mp4": {
+  "small": "videos/light/berger-paints/logo-animation.mp4",
+  "width": 1280
+ },
+ "videos/berger-paints/logo-colours.mp4": {
+  "original": true
+ },
+ "videos/berger-paints/logo-construction.mp4": {
+  "original": true
+ },
+ "videos/berger-paints/new-logo.mp4": {
+  "original": true
+ },
+ "videos/berger-paints/phone-stories.mp4": {
+  "small": "videos/light/berger-paints/phone-stories.mp4",
+  "width": 1280
+ },
+ "videos/berger-paints/thank-you.mp4": {
+  "small": "videos/light/berger-paints/thank-you.mp4",
+  "width": 1280
+ },
+ "videos/berger-paints/wall-mockup.mp4": {
+  "small": "videos/light/berger-paints/wall-mockup.mp4",
+  "width": 1280
+ },
+ "videos/dropbox/dropbox-reel.mp4": {
+  "original": true
+ },
+ "videos/karan-showreel/behance-00.mp4": {
+  "small": "videos/light/karan-showreel/behance-00.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/behance-01.mp4": {
+  "small": "videos/light/karan-showreel/behance-01.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/behance-02.mp4": {
+  "small": "videos/light/karan-showreel/behance-02.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/behance-03.mp4": {
+  "small": "videos/light/karan-showreel/behance-03.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/behance-04.mp4": {
+  "small": "videos/light/karan-showreel/behance-04.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/behance-05.mp4": {
+  "small": "videos/light/karan-showreel/behance-05.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/behance-06.mp4": {
+  "small": "videos/light/karan-showreel/behance-06.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/behance-07.mp4": {
+  "small": "videos/light/karan-showreel/behance-07.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/behance-08.mp4": {
+  "small": "videos/light/karan-showreel/behance-08.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/behance-09.mp4": {
+  "small": "videos/light/karan-showreel/behance-09.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/behance-10.mp4": {
+  "small": "videos/light/karan-showreel/behance-10.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/behance-11.mp4": {
+  "small": "videos/light/karan-showreel/behance-11.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/behance-12.mp4": {
+  "small": "videos/light/karan-showreel/behance-12.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/behance-13.mp4": {
+  "small": "videos/light/karan-showreel/behance-13.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/behance-14.mp4": {
+  "small": "videos/light/karan-showreel/behance-14.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/behance-15.mp4": {
+  "small": "videos/light/karan-showreel/behance-15.mp4",
+  "width": 1280
+ },
+ "videos/karan-showreel/karan-showreel.mp4": {
+  "small": "videos/light/karan-showreel/karan-showreel.mp4",
+  "width": 1280
+ },
+ "videos/livsain/attributes.mp4": {
+  "small": "videos/light/livsain/attributes.mp4",
+  "width": 1280
+ },
+ "videos/livsain/billboard.mp4": {
+  "original": true
+ },
+ "videos/livsain/bus-stop.mp4": {
+  "original": true
+ },
+ "videos/livsain/colours.mp4": {
+  "small": "videos/light/livsain/colours.mp4",
+  "width": 1280
+ },
+ "videos/livsain/livsain-film.mp4": {
+  "small": "videos/light/livsain/livsain-film.mp4",
+  "width": 1280
+ },
+ "videos/livsain/logo-colours.mp4": {
+  "small": "videos/light/livsain/logo-colours.mp4",
+  "width": 1280
+ },
+ "videos/livsain/patterns.mp4": {
+  "small": "videos/light/livsain/patterns.mp4",
+  "width": 1280
+ },
+ "videos/livsain/thank-you.mp4": {
+  "small": "videos/light/livsain/thank-you.mp4",
+  "width": 1280
+ },
+ "videos/logo-animations/adobe-logo-animation.mp4": {
+  "small": "videos/light/logo-animations/adobe-logo-animation.mp4",
+  "width": 1280
+ },
+ "videos/logo-animations/adrush-logo-animation.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/aim-logo-animation-mp4.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/all-zupit-clean.mp4": {
+  "small": "videos/light/logo-animations/all-zupit-clean.mp4",
+  "width": 1280
+ },
+ "videos/logo-animations/alpinestar-post.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/ayushinmotion.mp4": {
+  "small": "videos/light/logo-animations/ayushinmotion.mp4",
+  "width": 1280
+ },
+ "videos/logo-animations/clickup-logo-animation.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/dc-cargo-mall.mp4": {
+  "small": "videos/light/logo-animations/dc-cargo-mall.mp4",
+  "width": 1280
+ },
+ "videos/logo-animations/gaming-akhada-logo-animation.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/gray-pattern-logo-animation-mp4.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/ibm-logo-animation.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/innargi-logo-animation-final.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/jdm-junkies.mp4": {
+  "small": "videos/light/logo-animations/jdm-junkies.mp4",
+  "width": 1280
+ },
+ "videos/logo-animations/k-star.mp4": {
+  "small": "videos/light/logo-animations/k-star.mp4",
+  "width": 1280
+ },
+ "videos/logo-animations/kyp-fifa-esports-club-logo-animation-mp4.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/loading-animation.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/m11-studio-logo-animation.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/mpl.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/ping-logo-animation.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/prospeer-logo-animation-2.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/quantum-leaf.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/rise.mp4": {
+  "small": "videos/light/logo-animations/rise.mp4",
+  "width": 1280
+ },
+ "videos/logo-animations/safehouse-logo-animation.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/silks-logo-animation-mp4.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/space-logo.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/sparked-logo-animation.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/speed-logo-animation.mp4": {
+  "small": "videos/light/logo-animations/speed-logo-animation.mp4",
+  "width": 1280
+ },
+ "videos/logo-animations/sword-shield-logo-animation.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/tint-studio.mp4": {
+  "small": "videos/light/logo-animations/tint-studio.mp4",
+  "width": 1280
+ },
+ "videos/logo-animations/tseries-mp4.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/viking-esports-logo-animation-mp4.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/voiceflow-logo-animation.mp4": {
+  "original": true
+ },
+ "videos/logo-animations/wildflower-logo-animation.mp4": {
+  "original": true
+ },
+ "videos/m11-studio/brand-values.mp4": {
+  "small": "videos/light/m11-studio/brand-values.mp4",
+  "width": 1280
+ },
+ "videos/m11-studio/film.mp4": {
+  "small": "videos/light/m11-studio/film.mp4",
+  "width": 1280
+ },
+ "videos/m11-studio/logo-colours.mp4": {
+  "small": "videos/light/m11-studio/logo-colours.mp4",
+  "width": 1280
+ },
+ "videos/m11-studio/logo-grid.mp4": {
+  "small": "videos/light/m11-studio/logo-grid.mp4",
+  "width": 1280
+ },
+ "videos/m11-studio/metro.mp4": {
+  "original": true
+ },
+ "videos/m11-studio/pattern.mp4": {
+  "small": "videos/light/m11-studio/pattern.mp4",
+  "width": 1280
+ },
+ "videos/m11-studio/posts.mp4": {
+  "small": "videos/light/m11-studio/posts.mp4",
+  "width": 1280
+ },
+ "videos/m11-studio/station.mp4": {
+  "small": "videos/light/m11-studio/station.mp4",
+  "width": 1280
+ },
+ "videos/m11-studio/stories.mp4": {
+  "small": "videos/light/m11-studio/stories.mp4",
+  "width": 1280
+ },
+ "videos/m11-studio/street-poster.mp4": {
+  "original": true
+ },
+ "videos/m11-studio/typeface.mp4": {
+  "original": true
+ },
+ "videos/play/alpinestar-2.mp4": {
+  "small": "videos/light/play/alpinestar-2.mp4",
+  "width": 720
+ },
+ "videos/play/anthophilia.mp4": {
+  "original": true
+ },
+ "videos/play/chain-of-thoughts.mp4": {
+  "small": "videos/light/play/chain-of-thoughts.mp4",
+  "width": 720
+ },
+ "videos/play/circularlogoanimationtga.mp4": {
+  "original": true
+ },
+ "videos/play/designer-conncet-logo.mp4": {
+  "small": "videos/light/play/designer-conncet-logo.mp4",
+  "width": 720
+ },
+ "videos/play/directionless-wondering.mp4": {
+  "small": "videos/light/play/directionless-wondering.mp4",
+  "width": 720
+ },
+ "videos/play/farmstead-logo-animation.mp4": {
+  "original": true
+ },
+ "videos/play/goldcast-loop.mp4": {
+  "small": "videos/light/play/goldcast-loop.mp4",
+  "width": 720
+ },
+ "videos/play/grid-logo-gif.mp4": {
+  "small": "videos/light/play/grid-logo-gif.mp4",
+  "width": 720
+ },
+ "videos/play/heart-brain.mp4": {
+  "original": true
+ },
+ "videos/play/hotwheels.mp4": {
+  "small": "videos/light/play/hotwheels.mp4",
+  "width": 720
+ },
+ "videos/play/invest-reel-1.mp4": {
+  "small": "videos/light/play/invest-reel-1.mp4",
+  "width": 720
+ },
+ "videos/play/itz-type-animation.mp4": {
+  "small": "videos/light/play/itz-type-animation.mp4",
+  "width": 1280
+ },
+ "videos/play/joota-japani-title-animation.mp4": {
+  "small": "videos/light/play/joota-japani-title-animation.mp4",
+  "width": 1280
+ },
+ "videos/play/leaf-heart.mp4": {
+  "original": true
+ },
+ "videos/play/mgm-loader.mp4": {
+  "small": "videos/light/play/mgm-loader.mp4",
+  "width": 720
+ },
+ "videos/play/monk-animation-yt.mp4": {
+  "original": true
+ },
+ "videos/play/mtv-logo-post.mp4": {
+  "original": true
+ },
+ "videos/play/prateek-100k.mp4": {
+  "small": "videos/light/play/prateek-100k.mp4",
+  "width": 720
+ },
+ "videos/play/saurabh-victim-card.mp4": {
+  "original": true
+ },
+ "videos/play/showreel-2024.mp4": {
+  "original": true
+ },
+ "videos/play/showreel-animation.mp4": {
+  "original": true
+ },
+ "videos/play/smooth-bot-logo-animation-loop.mp4": {
+  "small": "videos/light/play/smooth-bot-logo-animation-loop.mp4",
+  "width": 720
+ },
+ "videos/play/sunflower-heart.mp4": {
+  "small": "videos/light/play/sunflower-heart.mp4",
+  "width": 720
+ },
+ "videos/play/test.mp4": {
+  "original": true
+ },
+ "videos/play/tga-logo-animation.mp4": {
+  "original": true
+ },
+ "videos/play/tgalogoanimation-2.mp4": {
+  "original": true
+ },
+ "videos/play/transformer.mp4": {
+  "small": "videos/light/play/transformer.mp4",
+  "width": 720
+ },
+ "videos/play/video.mp4": {
+  "small": "videos/light/play/video.mp4",
+  "width": 1034
+ },
+ "videos/play/web1.mp4": {
+  "small": "videos/light/play/web1.mp4",
+  "width": 720
+ },
+ "videos/showreel-2025/showreel-2025.mp4": {
+  "original": true
+ },
+ "videos/space/space-video.mp4": {
+  "original": true
+ },
+ "videos/trisecure/app-screens-hq.mp4": {
+  "original": true
+ },
+ "videos/trisecure/brand-attributes-hq.mp4": {
+  "small": "videos/light/trisecure/brand-attributes-hq.mp4",
+  "width": 1280
+ },
+ "videos/trisecure/film-hq.mp4": {
+  "small": "videos/light/trisecure/film-hq.mp4",
+  "width": 1280
+ },
+ "videos/trisecure/logo-animation-hq.mp4": {
+  "small": "videos/light/trisecure/logo-animation-hq.mp4",
+  "width": 1280
+ },
+ "videos/trisecure/logo-grid-hq.mp4": {
+  "original": true
+ },
+ "videos/trisecure/typeface-hq.mp4": {
+  "small": "videos/light/trisecure/typeface-hq.mp4",
+  "width": 1280
+ }
+}

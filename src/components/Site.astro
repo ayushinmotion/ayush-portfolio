@@ -1,0 +1,209 @@
+---
+// The whole site: home, Show all projects, Play, Me and the open project are views of this one page.
+// `project` is set on a project's own address, where it is the view that shows first.
+import BaseLayout from '../layouts/BaseLayout.astro'
+import ProjectTiles from './ProjectTiles.astro'
+import { PROJECTS, HOME_PROJECTS, GRID_PROJECTS } from '../data/projects.js'
+import { PLAY } from '../data/play.js'
+import { mediaSrc, videoMedia } from '../data/media.js'
+import wordmarkSvg from '../assets/mgm-wordmark.svg?raw'
+
+const { project: opened } = Astro.props
+
+const pick = (slugs: string[]) => slugs.map(slug => PROJECTS.find(project => project.slug === slug)!)
+const homeProjects = pick(HOME_PROJECTS)
+const gridProjects = pick(GRID_PROJECTS)
+const categories = ['Logo animation', 'Showreel', 'Motion branding', 'Animated videos']
+  .filter(category => gridProjects.some(project => project.categories.includes(category)))
+const homeTitle = 'Mographman — Motion design by Ayush Sharma'
+const showreel = PROJECTS.find(project => project.slug === 'showreel-2025')!
+const showreelVideo = showreel.images.find(image => image.type === 'video')?.src
+
+const clips = [
+  ...(showreelVideo ? [{
+    title: showreel.title, ratio: 4 / 3,
+    media: videoMedia(showreelVideo, showreel.coverImage.poster),
+  }] : []),
+  ...PLAY.map(clip => ({
+    title: clip.title, ratio: clip.width / clip.height,
+    media: videoMedia(`videos/play/${clip.id}.mp4`, `images/play/${clip.id}.webp`),
+  })),
+]
+
+function thumbnail(project: typeof PROJECTS[number]) {
+  return mediaSrc((project as any).thumb ?? project.coverImage.poster)
+}
+const gridThumbnail = (project: any) => project.gridCover ? mediaSrc(project.gridCover.poster) : thumbnail(project)
+
+// Video covers play in the grid, except where a project has a still of its own.
+function gridVideo(project: typeof PROJECTS[number]) {
+  if ((project as any).thumb) return ''
+  if ((project as any).gridCover) return mediaSrc((project as any).gridCover.src)
+  const cover = project.coverImage
+  return cover.type === 'video' ? mediaSrc(cover.src) : ''
+}
+---
+
+<BaseLayout
+  title={opened ? `${opened.title} - Ayush` : homeTitle}
+  description={opened?.description ?? opened?.shortDescription}
+  bodyClass="mgm-homepage"
+  lcpImage={opened ? undefined : thumbnail(homeProjects[0])}
+>
+  <header class="site-header">
+    <!--
+      Logo glow, after After Effects' Deep Glow: radius 250 in logo units (about 45px on screen),
+      built from blurs that double in size, added back over the artwork at exposure 0.10.
+      Mixed in sRGB, as linearRGB bands badly on dark. The page grain behind hides what is left.
+    -->
+    <svg class="glow-defs" width="0" height="0" aria-hidden="true">
+      <filter id="logo-glow" x="-150%" y="-200%" width="400%" height="500%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="1.875" result="blur1" />
+        <feGaussianBlur in="SourceGraphic" stdDeviation="3.75" result="blur2" />
+        <feGaussianBlur in="SourceGraphic" stdDeviation="7.5" result="blur3" />
+        <feGaussianBlur in="SourceGraphic" stdDeviation="15" result="blur4" />
+        <feComposite in="blur1" in2="blur2" operator="arithmetic" k2="1" k3="1" result="near" />
+        <feComposite in="near" in2="blur3" operator="arithmetic" k2="1" k3="1.5" result="mid" />
+        <feComposite in="mid" in2="blur4" operator="arithmetic" k2="1" k3="2" result="glow" />
+        <!-- k3 is the exposure. -->
+        <feComposite in="SourceGraphic" in2="glow" operator="arithmetic" k2="1" k3="0.1" />
+      </filter>
+      <!-- The buttons when hovered or pressed: the logo's glow at three quarters of its exposure. -->
+      <filter id="button-glow" x="-150%" y="-200%" width="400%" height="500%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="1.875" result="blur1" />
+        <feGaussianBlur in="SourceGraphic" stdDeviation="3.75" result="blur2" />
+        <feGaussianBlur in="SourceGraphic" stdDeviation="7.5" result="blur3" />
+        <feGaussianBlur in="SourceGraphic" stdDeviation="15" result="blur4" />
+        <feComposite in="blur1" in2="blur2" operator="arithmetic" k2="1" k3="1" result="near" />
+        <feComposite in="near" in2="blur3" operator="arithmetic" k2="1" k3="1.5" result="mid" />
+        <feComposite in="mid" in2="blur4" operator="arithmetic" k2="1" k3="2" result="glow" />
+        <!-- k3 is the exposure. -->
+        <feComposite in="SourceGraphic" in2="glow" operator="arithmetic" k2="1" k3="0.075" />
+      </filter>
+      <!-- The buttons' click glow: the same blurs, much brighter than the logo's. -->
+      <filter id="nav-glow" x="-150%" y="-200%" width="400%" height="500%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur1" />
+        <feGaussianBlur in="SourceGraphic" stdDeviation="6.25" result="blur2" />
+        <feGaussianBlur in="SourceGraphic" stdDeviation="12.5" result="blur3" />
+        <feGaussianBlur in="SourceGraphic" stdDeviation="22.5" result="blur4" />
+        <feComposite in="blur1" in2="blur2" operator="arithmetic" k2="1" k3="1" result="near" />
+        <feComposite in="near" in2="blur3" operator="arithmetic" k2="1" k3="1.5" result="mid" />
+        <feComposite in="mid" in2="blur4" operator="arithmetic" k2="1" k3="2" result="glow" />
+        <!-- k3 is the exposure. -->
+        <feComposite in="SourceGraphic" in2="glow" operator="arithmetic" k2="1" k3="0.7" />
+      </filter>
+    </svg>
+    <a class="brand" href="/" aria-label="Mographman home" draggable="false">
+      <span class="brand-art" aria-hidden="true">
+        <span class="brand-idle"></span>
+        <canvas class="brand-motion" width="1240" height="250"></canvas>
+        <Fragment set:html={wordmarkSvg} />
+      </span>
+    </a>
+  </header>
+
+  <nav class="site-nav" aria-label="Main navigation">
+    <a class="nav-pill" href="/#play" data-view-link="play"><span class="nav-glow" aria-hidden="true"><span class="nav-stroke"></span></span>Play</a>
+      <div class="finder">
+        <a class="nav-pill finder-link" href="/#projects" data-view-link="projects"><span class="nav-glow" aria-hidden="true"><span class="nav-stroke"></span></span><span class="finder-label"><span>Show all projects</span></span></a>
+        <form class="finder-search" role="search" inert>
+          <label class="finder-field">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></svg>
+            <span class="sr-only">Search projects by name or category</span>
+            <input type="search" placeholder="Search projects" autocomplete="off" enterkeyhint="search" />
+          </label>
+        </form>
+      </div>
+      <div class="finder-menu" role="group" aria-label="Project categories" hidden>
+        <button type="button" data-category="" aria-pressed="true">All</button>
+        {categories.map(category => <button type="button" data-category={category} aria-pressed="false">{category}</button>)}
+      </div>
+    <a class="nav-pill" href="/#me" data-view-link="me"><span class="nav-glow" aria-hidden="true"><span class="nav-stroke"></span></span>Me</a>
+  </nav>
+
+  <main>
+    <section class="home view" id="home" aria-labelledby="home-title" data-title={homeTitle} hidden={Boolean(opened)}>
+      <h1 class="sr-only" id="home-title" tabindex="-1">Selected work by Mographman</h1>
+      <div class="carousel" role="region" aria-roledescription="carousel" aria-label="Featured projects" aria-describedby="carousel-help">
+        <p class="sr-only" id="carousel-help">Use the mouse wheel, swipe, drag, or use the left and right arrow keys to browse.</p>
+        <div class="carousel-window">
+          {homeProjects.map((project, index) => (
+            <a
+              class="slide"
+              data-offset={index < 2 ? index : index === homeProjects.length - 1 ? -1 : 2}
+              data-project={project.slug}
+              href={`/projects/${project.slug}/`}
+              aria-label={`Open ${project.title}`}
+              draggable="false"
+            >
+              <img
+                src={thumbnail(project)}
+                alt=""
+                decoding="async"
+                fetchpriority={index === 0 && !opened ? 'high' : undefined}
+                loading="eager"
+                draggable="false"
+              />
+            </a>
+          ))}
+        </div>
+        <p class="sr-only" id="project-status" aria-live="polite" aria-atomic="true"></p>
+      </div>
+    </section>
+
+    <section class="projects view" id="projects" aria-labelledby="projects-title" hidden>
+      <h1 class="sr-only" id="projects-title" tabindex="-1">All projects</h1>
+      <p class="no-results" role="status"></p>
+      <div class="project-grid">
+        {gridProjects.map((project, index) => (
+          <a class="slide" data-project={project.slug} data-ratio={16 / 9} data-search={[project.title, ...project.categories].join(' | ').toLowerCase()} href={`/projects/${project.slug}/`} aria-label={`Open ${project.title}`} draggable="false">
+            {gridVideo(project)
+              ? <video data-src={gridVideo(project)} poster={gridThumbnail(project)} muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true"></video>
+              : <img src={gridThumbnail(project)} alt="" loading={index < 4 ? 'eager' : 'lazy'} decoding="async" draggable="false" />}
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="play view" id="play" aria-labelledby="play-title" hidden>
+      <h1 class="sr-only" id="play-title" tabindex="-1">Play</h1>
+      <div class="wall">
+        {clips.map(clip => (
+          <div class="clip" data-ratio={clip.ratio} role="img" aria-label={clip.title}>
+            <video {...clip.media} muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="case view" id="project" aria-labelledby="project-title" hidden={!opened}>
+      <h1 class="sr-only" id="project-title" tabindex="-1">{opened?.title}</h1>
+      <div class="case-wall">
+        <div class="case-track" data-project={opened?.slug}>{opened && <ProjectTiles project={opened} />}</div>
+      </div>
+    </section>
+
+    <section class="about view" id="me" aria-labelledby="about-title" hidden>
+      <h1 id="about-title" tabindex="-1">Hi, I’m Ayush.</h1>
+      <div>
+        <p>I’ve been working as a motion designer since 2020, creating motion branding and showreels for global companies.</p>
+        <p>I’m looking to join a multidisciplinary team where I can collaborate with creative directors and work across a wider range of projects.</p>
+        <a class="nav-pill" href="mailto:connect@mographman.com">Get in touch ↗</a>
+        <div class="social-links" aria-label="Social profiles">
+          <a href="https://www.instagram.com/mographman">Instagram</a>
+          <a href="https://x.com/mographman">X</a>
+          <a href="https://www.linkedin.com/in/mographman/">LinkedIn</a>
+          <a href="https://www.behance.net/themographman">Behance</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {PROJECTS.map(project => (
+    <template data-project={project.slug} data-title={project.title}><ProjectTiles project={project} /></template>
+  ))}
+</BaseLayout>
+
+<script>
+  import '../scripts/brand-motion.js'
+</script>

@@ -1,0 +1,210 @@
+---
+// One project's text and media, in order, as a page that scrolls down.
+import { isGif, mediaSrc, videoMedia } from '../data/media.js'
+
+const { project } = Astro.props
+
+const named: Record<string, number> = { '43': 4 / 3, '34': 3 / 4, '45': 4 / 5, '11': 1, '169': 16 / 9, '21': 2, '31': 3 }
+function ratio(aspect = '169') {
+  const [width, height] = aspect.split('/').map(Number)
+  return named[aspect] ?? (width / height || 16 / 9)
+}
+
+const paragraphs = (text = '') => text.split('\n\n')
+
+// Splits text at the words that are links.
+function linked(text: string, links: any[] = []) {
+  let parts: any[] = [text]
+  for (const link of links) {
+    let used = false
+    parts = parts.flatMap(part => {
+      if (typeof part !== 'string') return [part]
+      return part.split(link.text).flatMap((piece, index) => {
+        if (!index) return [piece]
+        if (used && link.once) return [link.text, piece]
+        used = true
+        return [link, piece]
+      })
+    })
+  }
+  return parts.filter(part => part !== '')
+}
+
+const credits = project.credits ?? []
+const links = (project.links ?? []).filter((link: any) => link.label && link.url && link.url !== '#')
+const meta = [project.year, project.role].filter(Boolean).join(' / ')
+// Only the first paragraph shows at first; the rest opens under it. A short text shows whole (`wholeText`).
+const texts = paragraphs(project.overview).filter(Boolean)
+const openings = project.wholeText ? texts : texts.slice(0, 1)
+const more = texts.slice(openings.length)
+
+// The introduction comes first unless the project places it with { intro: true }.
+const items: any[] = project.images.some((item: any) => item.intro) ? [...project.images] : [{ intro: true }, ...project.images]
+if (project.testimonial) items.push({ quote: project.testimonial })
+
+// A main video gets the player: a full-width film with controls, or the only video a project has.
+const media = project.images.filter((item: any) => item.src)
+const isFilm = (item: any) => item.film || (item.type === 'video' && ((item.controls && item.layout !== 'half') || media.length === 1))
+
+// A wall: columns of one width, each item going to the shortest column. The place of every item is
+// worked out here for each number of columns; the stylesheet picks one by the screen's width.
+// An item's top is `wide` column widths plus `gaps` gutters down, which holds at any size.
+function wall(columns: number) {
+  const heights = media.map((item: any) => 1 / ratio(item.aspect))
+  const gap = .016 // about a gutter, in column widths
+  const place = (order: number[]) => {
+    const tall = Array(columns).fill(0), count = Array(columns).fill(0)
+    const spots = order.map((column, index) => {
+      const spot = { column, wide: tall[column], gaps: count[column] }
+      tall[column] += heights[index]
+      count[column] += 1
+      return spot
+    })
+    const ends = tall.map((height, column) => height + count[column] * gap)
+    return { spots, ends, spread: Math.max(...ends) - Math.min(...ends) }
+  }
+  let order: number[] = []
+  while (order.length < heights.length) {
+    const { ends } = place(order)
+    order.push(ends.indexOf(Math.min(...ends)))
+  }
+  // Then items change columns, one or two at a time, for as long as that brings the ends closer, on
+  // a small screen (where a gutter is more of a column) and a large one. The best of several starts.
+  const level = (tried: number[]) => {
+    const { spots } = place(tried)
+    return [.012, columns > 2 ? .03 : .06].reduce((worst, gutter) => {
+      const tall = Array(columns).fill(0)
+      spots.forEach(({ column }, index) => { tall[column] += heights[index] + gutter })
+      return Math.max(worst, Math.max(...tall) - Math.min(...tall))
+    }, 0)
+  }
+  const settle = (from: number[]) => {
+    let now = from, off = level(from)
+    for (let better = true; better;) {
+      better = false
+      let next = now
+      const attempt = (tried: number[]) => {
+        const tie = level(tried)
+        if (tie < off - 1e-7) [off, next, better] = [tie, tried, true]
+      }
+      now.forEach((column, index) => {
+        for (let other = 0; other < columns; other += 1) if (other !== column) attempt(now.with(index, other))
+        for (let later = index + 1; later < now.length; later += 1) {
+          if (now[later] !== column) attempt(now.with(index, now[later]).with(later, column))
+        }
+      })
+      now = next
+    }
+    return { now, off }
+  }
+  const greedy = order
+  let nearest = settle(greedy)
+  for (let start = 1; start < 24 && nearest.off > .012; start += 1) {
+    const tried = settle(greedy.map((column, index) => (index * start) % 7 < 2 ? (column + 1) % columns : column))
+    if (tried.off < nearest.off) nearest = tried
+  }
+  order = nearest.now
+  const best = place(order)
+  // The rest of the difference, a few pixels, is taken up by the last item of the shorter columns.
+  const longest = best.ends.indexOf(Math.max(...best.ends))
+  return best.spots.map((spot, index) => ({
+    ...spot,
+    fills: spot.column !== longest && !best.spots.slice(index + 1).some(later => later.column === spot.column),
+  }))
+}
+const walls = project.wall ? [2, 3, 4].map(columns => ({ columns, spots: wall(columns) })) : []
+const brick = (item: any) => walls.map(({ columns, spots }) => {
+  const { column, wide, gaps } = spots[media.indexOf(item)]
+  return `--column-${columns}: ${column + 1}; --wide-${columns}: ${+wide.toFixed(4)}; --gaps-${columns}: ${gaps}`
+}).join('; ')
+const fills = (item: any) => walls.filter(({ spots }) => spots[media.indexOf(item)].fills).map(({ columns }) => columns).join(' ')
+---
+
+{items.map(item => {
+  if (item.intro) return (
+    <section class="case-tile case-intro">
+      <h2>{project.title}</h2>
+      {!project.plain && project.shortDescription && <p class="case-lead">{project.shortDescription}</p>}
+      {!project.plain && <p class="case-meta">{meta}</p>}
+      {openings.map(text => <p class="case-text">{linked(text, project.overviewLinks).map(part => typeof part === 'string' ? part : <a href={part.url} target="_blank" rel="noopener noreferrer">{part.text}</a>)}</p>)}
+      {more.length > 0 && (
+        <details class="case-more">
+          <summary><span>Read more</span><span>Read less</span></summary>
+          {more.map(text => <p class="case-text">{linked(text, project.overviewLinks).map(part => typeof part === 'string' ? part : <a href={part.url} target="_blank" rel="noopener noreferrer">{part.text}</a>)}</p>)}
+        </details>
+      )}
+      {links.map((link: any) => <p class="case-link"><a href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a></p>)}
+      {(project.scope || project.duration || credits.length > 0) && (
+        <dl class="case-credits">
+          {project.scope && <div class="case-scope"><dt>Project scope</dt><dd>{project.scope}</dd></div>}
+          {project.duration && <div class="case-scope"><dt>Project duration</dt><dd>{project.duration}</dd></div>}
+          {credits.map((credit: any) => (
+            <div><dt>{credit.role}</dt><dd>{linked(credit.name, credit.url ? [{ text: credit.name, url: credit.url }] : credit.nameLinks).map(part => typeof part === 'string' ? part : <a href={part.url} target="_blank" rel="noopener noreferrer">{part.text}</a>)}</dd></div>
+          ))}
+        </dl>
+      )}
+    </section>
+  )
+  if (item.quote) return (
+    <figure class="case-tile case-quote">
+      <blockquote>{item.quote.quote}</blockquote>
+      {item.quote.more && <div>{paragraphs(item.quote.more).map((text: string) => <p>{text}</p>)}</div>}
+      <figcaption>{item.quote.photo && <img src={mediaSrc(item.quote.photo)} alt="" loading="lazy" draggable="false" />}{item.quote.author}</figcaption>
+    </figure>
+  )
+  // A film with its own player: one numbered reel, or a project's one main video.
+  if (item.reel || isFilm(item)) return (
+    <section class:list={['case-tile', 'reel', !item.reel && 'main-film']} style={!item.reel && `--ratio: ${ratio(item.aspect)}`} aria-label={item.reel ? `Reel ${item.reel.number}: ${item.reel.heading}` : item.label}>
+      {item.reel && <div class="reel-copy">
+        <span class="reel-number">{item.reel.number}</span>
+        <h3>{item.reel.heading}</h3>
+        <p>{item.reel.text}</p>
+      </div>}
+      <div class="reel-film">
+        <video {...videoMedia(item.src, item.poster)} aria-label={item.reel ? `${item.reel.heading} reel` : item.label} muted loop playsinline preload="none" disablepictureinpicture></video>
+        <div class="reel-controls">
+          <button type="button" class="reel-play" aria-label="Pause">
+            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          </button>
+          <input class="reel-seek" type="range" min="0" max="100" step="any" value="0" aria-label="Position in the video" />
+          <span class="reel-time" aria-hidden="true">0:00</span>
+          {!item.silent && <button type="button" class="reel-sound" aria-label="Turn sound on">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" /><path class="icon-on" d="M15 8.500a5 5 0 0 1 0 7M17.500 6a8.500 8.500 0 0 1 0 12" /><path class="icon-off" d="M15.500 9.500l5 5M20.500 9.500l-5 5" /></svg>
+          </button>}
+        </div>
+      </div>
+    </section>
+  )
+  // Pictures side by side at one height, each in its own shape.
+  if (item.row) return (
+    <div class="case-tile case-row">
+      {item.row.map((image: any) => <img src={mediaSrc(image.src)} alt={image.alt} style={`--ratio: ${ratio(image.aspect)}`} loading="lazy" decoding="async" draggable="false" />)}
+    </div>
+  )
+  if (!item.src) return (
+    <section class="case-tile case-note" data-short={item.heading ? undefined : ''}>
+      <h3>{linked(item.heading ?? item.text, item.links).map(part => typeof part === 'string' ? part : <a href={part.url} target="_blank" rel="noopener noreferrer">{part.text}</a>)}</h3>
+      {item.heading && <div>{paragraphs(item.text).map(text => <p>{linked(text, item.links).map(part => typeof part === 'string' ? part : <a href={part.url} target="_blank" rel="noopener noreferrer">{part.text}</a>)}</p>)}</div>}
+    </section>
+  )
+  const gif = isGif(item.src)
+  const video = item.type === 'video' || gif
+  const shape = ratio(item.aspect)
+  // Upright media is kept small enough to be seen whole.
+  const whole = shape <= 1
+  if (project.wall) return (
+    <div class="case-tile case-media case-brick" style={`--ratio: ${shape}; ${brick(item)}`} data-fills={fills(item) || undefined} role="img" aria-label={item.alt}>
+      {video
+        ? <video {...videoMedia(item.src, item.poster)} muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
+        : <img src={mediaSrc(item.src)} alt="" loading="lazy" decoding="async" draggable="false" />}
+    </div>
+  )
+  return (
+    <div class="case-tile case-media" style={`--ratio: ${shape}`} data-half={item.layout === 'half' ? '' : undefined} data-whole={whole && item.layout !== 'half' ? '' : undefined} role={gif ? 'img' : undefined} aria-label={gif ? item.alt : undefined}>
+      {video
+        ? <video {...videoMedia(item.src, item.poster)} muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
+        : <img src={mediaSrc(item.src)} alt={item.alt} loading="lazy" decoding="async" draggable="false" />}
+    </div>
+  )
+})}
