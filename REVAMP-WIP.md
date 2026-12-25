@@ -65,7 +65,7 @@ Read this section first. The dated entries below are history, and later entries 
 
 ### Open items
 
-- **R2 is waiting for the right Cloudflare account.** The user signed in on 2026-12-25, but that account has R2 turned off and does not hold the bucket `ayush-portfolio-media` (address in `PUBLIC_MEDIA_URL`). Do not turn R2 on or make a bucket there. Once signed in to the account that owns it (`npx wrangler login`; check with `npx wrangler r2 bucket list`): `npm run media:upload`: 566 files are only on this computer. Until then they are missing on any online build, previews included.
+- **R2 is waiting for the right Cloudflare account.** On 2026-12-25 the user signed in with two of their accounts (ayushsharma00765 and themographman); both have R2 turned off, so neither holds the bucket `ayush-portfolio-media` (address in `PUBLIC_MEDIA_URL`). Do not turn R2 on or make a bucket there unless the user decides to move the media. Once signed in to the account that owns it (`npx wrangler login`; check with `npx wrangler r2 bucket list`): `npm run media:upload`: 566 files are only on this computer. Until then they are missing on any online build, previews included.
 - Not yet confirmed by the user: the down-scrolling project page, its upright move, the 16:9 thumbnails.
 - Sharper artwork wanted from the user: the Livsain cover (only an 808 x 632 copy was found, so it is a little soft) and the MPL logo animation (made from the Behance GIF).
 - Filling the other projects from Behance: the user directs each one. Done: Animated reels, Showreel 2025, Dropbox, Space, Karan showreel, Berger Paints, Adrush, Livsain, Trisecure, M11 Studio and Karan showreel (the last six in full, in Behance's order). None waiting. All listed on https://www.behance.net/themographman.
