@@ -2476,3 +2476,10 @@ All six moves take 1.7s, with a match cut and a short blur at top speed. With re
 - Live, Lighthouse here: mobile 93 and 92 (76 before), desktop 96. The largest picture takes 3.0 to 3.3s on mobile, against 2.4 to 2.7s in the local test; what is left is mostly the connection to `r2.dev`, which the move to `media.mographman.com` should shorten.
 - Live in headless Chrome, 390 x 844, 768 x 1024, 1440 x 900: opened on Work, Play, Me and a project, and moved between them: all pictures and clips on screen there. Only on a phone, Me touched the moment Work opens still had 2 of 20 photos on their way after 1.7s.
 - Not tried on a real phone, nor in Safari or Firefox. To go back: Vercel, Deployments, Instant Rollback.
+
+## 2026-12-28 · Media address: domain checked at 02:15, nothing switched
+
+- 12 public DNS services (Google, Cloudflare, Quad9, OpenDNS, AdGuard and others) answered 16 of 16 lookups each. The .com registry has no DNSSEC for the domain; the nameservers are still Google's (Squarespace).
+- Records compared again, old nameservers with both Cloudflare ones: site, `www`, email and TXT the same. Only `_domainconnect` answers a TXT question differently: Cloudflare puts its own there. It is for automatic setup tools; neither site nor email uses it.
+- `media.mographman.com` does not exist yet, as expected. Site up at both addresses.
+- Internet providers' own DNS can't be tested from here and may remember the old DNSSEC until about 21:40 on 2026-12-28. Next, after that and with the user's yes: the nameservers.
