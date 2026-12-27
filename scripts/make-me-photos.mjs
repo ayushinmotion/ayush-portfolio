@@ -18,26 +18,22 @@ fs.mkdirSync(out, { recursive: true })
 // shares of the picture; the height follows from 16:9, or from
 // the picture's `shape` in src/data/me.js, width over height. `inside`: the part to use of one with a white border.
 const photos = {
-  'pink-room': { file: 'IMG20250131170149.jpg', crop: [0.128, 0.125, 0.615] },
   suit: { file: '1000337099.jpg', crop: [0, 0, 1] },
   hills: { file: 'IMG_11852.jpg', crop: [0.2, 0.184, 0.551] },
   'blue-green': { file: 'image (1).png', crop: [0, 0, 1] },
   riverside: { file: 'IMG_2241.jpg', crop: [0.077, 0.144, 0.846] },
   flower: { file: 'IMG_20250130_184643042~2.jpg', crop: [0, 0, 1] },
-  noodles: { file: 'IMG_20260718_120937972.jpg', crop: [0, 0.157, 1] },
   portrait: { file: 'PXL_20240322_150504488 (1)~4.jpg', crop: [0, 0, 1] },
   // All of the poster but the credits at the bottom (user).
   'crime-master': { file: 'Crime-Master-Motion.jpg', crop: [0, 0, 1] },
-  workshop: { file: "Design for Today's Generation - 0849 (1)~4.jpg", crop: [.005, .185, .47] },
+  'workshop-wide': { file: "Design for Today's Generation - 0849 (1)~4.jpg", crop: [0, .11, .667] },
   'cold-coffee': { file: 'IMG_20250131_190339581.jpg', crop: [0, 0.165, 1] },
   'playing-field': { file: 'playing-field.jpg', crop: [.1925, .351, .5335] },
   'beach-shells': { file: 'beach-shells.jpg', crop: [0, 0, 1] },
   motorbike: { file: 'motorbike.jpg', crop: [0, 0, 1] },
   window: { file: '1000336785.jpg', crop: [0, 0, 1] },
   rooftop: { file: 'yeh_lo_dusara.jpg', crop: [0.103, 0.205, 0.744] },
-  balcony: { file: 'futur.jpg', crop: [0.291, 0.019, 0.709], inside: { left: 160, top: 160, width: 1594, height: 756 } },
   street: { file: 'IMG_20260718_170335722~3.jpg', crop: [0.01, 0.388, 0.73] },
-  shoes: { file: 'IMG_20260718_124442959~2.jpg', crop: [0.127, 0.29, 0.854] },
   mist: { file: '1766914450484~2.jpg.jpeg', crop: [0.141, 0.11, 0.641] },
   night: { file: '1763486429777~2.jpg', crop: [0.15, 0.388, 0.85] },
 }
