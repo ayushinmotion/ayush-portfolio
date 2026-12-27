@@ -32,7 +32,8 @@ export function tinyStyle(src, poster) {
 // say which is which: with PHONE_SIZES, phones take the copy and anything wider the original. A browser too
 // old for AVIF gets the original after all: revivePicture() in homepage.js.
 export function phoneSet(src) {
-  return phonePhotos.includes(src) ? `${mediaSrc(src.replace(/^images\/(.*)\.\w+$/, 'images/phone/$1.avif'))} 1080w, ${mediaSrc(src)} 1920w` : undefined
+  const copy = /** @type {Record<string, string>} */ (phonePhotos)[src]
+  return copy ? `${mediaSrc(copy)} 1080w, ${mediaSrc(src)} 1920w` : undefined
 }
 export const PHONE_SIZES = '(max-width: 699px) 340px, 1920px'
 
