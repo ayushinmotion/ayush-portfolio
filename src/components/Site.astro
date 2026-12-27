@@ -120,6 +120,24 @@ const showsFirst = (index: number) => index < 2 || index === homeProjects.length
     <a class="nav-pill" href="/#play" data-view-link="play"><span class="nav-glow" aria-hidden="true"><span class="nav-stroke"></span></span>Play</a>
     <a class="nav-pill" href="/" data-view-link="home" aria-current={opened ? undefined : 'page'}><span class="nav-glow" aria-hidden="true"><span class="nav-stroke"></span></span>Work</a>
     <a class="nav-pill" href="/#me" data-view-link="me"><span class="nav-glow" aria-hidden="true"><span class="nav-stroke"></span></span>Me</a>
+    <div class="copy-mail">
+      <button class="nav-pill" type="button" data-email="connect@mographman.com" aria-describedby="copy-help">
+        <span class="nav-glow" aria-hidden="true"><span class="nav-stroke"></span></span>
+        <span class="copy-words"><span>Get in touch</span><span aria-hidden="true">Click to copy</span><span aria-hidden="true">Copied</span></span>
+        <span class="copy-tick" aria-hidden="true">
+          <svg viewBox="0 0 18 18">
+            <linearGradient id="tick-gradient" gradientUnits="userSpaceOnUse" x1="1" y1="9" x2="17" y2="9">
+              <stop offset="0" stop-color="#00dbb4" /><stop offset=".33" stop-color="#fefff4" /><stop offset=".66" stop-color="#e9272a" /><stop offset="1" stop-color="#fff600" />
+              <animateTransform attributeName="gradientTransform" type="rotate" from="0 9 9" to="-360 9 9" dur="1s" begin="indefinite" />
+            </linearGradient>
+            <path d="M2.5 9.5 7 14 15.5 4.5" pathLength="1" />
+            <g><path class="tick-colour" d="M2.5 9.5 7 14 15.5 4.5" pathLength="1" /></g>
+          </svg>
+        </span>
+      </button>
+      <span class="sr-only" id="copy-help">Click to copy my email address</span>
+      <span class="sr-only" id="copy-status" role="status"></span>
+    </div>
   </nav>
 
   <div class="rush-fringe" aria-hidden="true"></div>
@@ -193,24 +211,6 @@ const showsFirst = (index: number) => index < 2 || index === homeProjects.length
           <h1 id="about-title" tabindex="-1">Hi, I’m Ayush.</h1>
           <p>I’ve been working as a motion designer since 2021, creating motion branding, showreels and launch videos for global companies.</p>
           <p>I’m looking to join a multidisciplinary team where I can collaborate with creative directors and work across a wider range of projects.</p>
-          <div class="copy-mail">
-            <button class="nav-pill" type="button" data-email="connect@mographman.com" aria-describedby="copy-help">
-              <span class="nav-glow" aria-hidden="true"><span class="nav-stroke"></span></span>
-              <span class="copy-words"><span>Get in touch</span><span aria-hidden="true">Click to copy</span><span aria-hidden="true">Copied</span></span>
-              <span class="copy-tick" aria-hidden="true">
-                <svg viewBox="0 0 18 18">
-                  <linearGradient id="tick-gradient" gradientUnits="userSpaceOnUse" x1="1" y1="9" x2="17" y2="9">
-                    <stop offset="0" stop-color="#00dbb4" /><stop offset=".33" stop-color="#fefff4" /><stop offset=".66" stop-color="#e9272a" /><stop offset="1" stop-color="#fff600" />
-                    <animateTransform attributeName="gradientTransform" type="rotate" from="0 9 9" to="-360 9 9" dur="1s" begin="indefinite" />
-                  </linearGradient>
-                  <path d="M2.5 9.5 7 14 15.5 4.5" pathLength="1" />
-                  <g><path class="tick-colour" d="M2.5 9.5 7 14 15.5 4.5" pathLength="1" /></g>
-                </svg>
-              </span>
-            </button>
-            <span class="sr-only" id="copy-help">Click to copy my email address</span>
-            <span class="sr-only" id="copy-status" role="status"></span>
-          </div>
           <div class="social-links" role="group" aria-label="Social profiles">
             <a href="https://www.instagram.com/mographman">Instagram</a>
             <a href="https://x.com/mographman">X</a>

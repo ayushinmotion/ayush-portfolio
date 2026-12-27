@@ -227,6 +227,7 @@ img[data-failed] { opacity: 0; }
   width: max-content;
   display: flex;
   gap: var(--gutter);
+  --pill-padding: 20px;
 }
 
 .nav-pill {
@@ -234,7 +235,7 @@ img[data-failed] { opacity: 0; }
   place-items: center;
   min-width: 75px;
   min-height: var(--nav-height);
-  padding: 2.5px 20px;
+  padding: 2.5px var(--pill-padding);
   border: 3px solid var(--text);
   border-radius: 999px;
   background: var(--background);
@@ -649,11 +650,11 @@ img[data-failed] { opacity: 0; }
   .reel-copy h3 { font: var(--title-large); font-weight: 600; }
 }
 
-/* Me: words, Get in touch and the social links on top (user asked), under them a smaller strip like the one on Work. */
+/* Me: words and the social links on top (user asked), under them a smaller strip like the one on Work. */
 .about { height: 100vh; height: 100svh; padding-block: var(--band); overflow: clip; }
 .about-sheet {
   /* Least room above the strip and between it and the buttons (never close; user), and the room between
-     Get in touch and the links. */
+     the words and the links. */
   --about-gap: 34px;
   --strip-clear: 56px;
   --links-gap: 20px;
@@ -685,10 +686,10 @@ img[data-failed] { opacity: 0; }
 .about-strip[data-dragging] .slide { cursor: grabbing; }
 /* Get in touch copies the email address (user asked): the words in it change to a prompt on hover
    and to "Copied" on a click, with the buttons' gradient stroke, and a tick drawn in the same gradient and glow. */
-/* Under the words (user asked). */
-.copy-mail { position: relative; width: fit-content; margin: 24px auto 0; }
-.copy-mail .nav-pill { position: relative; display: inline-flex; justify-content: center; align-items: center; color: inherit; }
-.copy-mail .nav-glow { inset: -3px; }
+/* In the bar, right after Me (user asked). It keeps the width of its first words, stroke and padding included, and the button
+   grows or shrinks to the right, so the other buttons stand still. */
+.copy-mail { position: relative; width: calc(var(--width-1) + 2 * var(--pill-padding) + 5px); }
+.copy-mail .nav-pill { display: inline-flex; justify-content: center; align-items: center; }
 /* The words move up through the button, which cuts them off, and the next ones rise from below (user asked). Each
    waits below, shows, and leaves above. The button takes the width of the words it shows, so the space on either
    side stays the same all the way (user asked): `--width-1` to `--width-3` are measured in homepage.js. */
@@ -782,7 +783,6 @@ img[data-failed] { opacity: 0; }
 @media (min-width: 700px) and (min-height: 501px) and (max-height: 760px) {
   .about-sheet { --about-gap: 30px; --links-gap: 16px; --strip-clear: 48px; padding-top: 20px; }
   .about h1 { margin-bottom: 12px; }
-  .copy-mail { margin-top: 16px; }
 }
 
 /* Small upright phones. */
@@ -791,7 +791,6 @@ img[data-failed] { opacity: 0; }
   .about h1 { margin-bottom: 6px; font: var(--headline-medium); }
   .about p { font: var(--body-medium); }
   .about p + p { margin-top: 4px; }
-  .copy-mail { margin-top: 10px; }
 }
 
 /* Phones held sideways: too short for rows, so the strip stands beside the words. */
@@ -802,22 +801,19 @@ img[data-failed] { opacity: 0; }
   .about p { font: var(--body-medium); }
   .about p + p { margin-top: 0; }
   .about-sheet::before, .about-sheet::after { content: none; }
-  .copy-mail { margin-top: 6px; }
-  .copy-mail .nav-pill { min-height: 44px; padding-inline: 14px; font: var(--label-large); }
   .about-strip { grid-area: 1 / 2; height: 100%; display: grid; align-items: center; }
   .social-links { gap: 0 12px; }
 }
 
-/* The small ones have no room for another row, so the links stand beside Get in touch. */
-@media (max-height: 500px) and (orientation: landscape) and (max-width: 799px), (max-height: 374px) and (orientation: landscape) {
-  /* The button keeps its place while its width changes, and so do the links. */
-  .about-text { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 8px; padding-left: 14px; }
-  .about-text > :is(h1, p) { flex: 0 0 100%; }
-  .copy-mail { min-width: 116px; margin: 6px 0 0; text-align: center; }
-  .social-links { margin-block: 6px 0; gap: 0 10px; }
+/* Four buttons side by side, as wide as the phone allows. Last, so they win. */
+@media (max-width: 480px) {
+  .site-nav { --pill-padding: 12px; }
+  .site-nav .nav-pill { min-width: 60px; }
 }
-
-/* Narrow phones can't hold the row at full padding. Last, so it wins. */
-@media (max-width: 374px) {
-  .site-nav .nav-pill { min-width: 60px; padding-inline: 12px; }
+@media (max-width: 389px) {
+  .site-nav .nav-pill { min-width: 54px; font-size: 16px; }
+}
+@media (max-width: 359px) {
+  .site-nav { --pill-padding: 8px; }
+  .site-nav .nav-pill { min-width: 46px; font-size: 14px; }
 }
