@@ -2776,7 +2776,8 @@ function flashStroke(stroke) {
   ], { duration: 1000 });
 }
 document.querySelector('.site-nav').addEventListener('click', event => {
-  flashStroke(event.target.closest('.nav-pill')?.querySelector('.nav-stroke'));
+  // Get in touch does so itself, once the address is copied.
+  flashStroke(event.target.closest('[data-view-link]')?.querySelector('.nav-stroke'));
 });
 
 // Get in touch copies the email address (user asked). The stroke runs round the button and the tick is
@@ -2882,6 +2883,7 @@ async function warmUp() {
   };
 
   const nav = siteNav.cloneNode(true);
+  nav.querySelector('.copy-mail').remove();
   const top = header.cloneNode(true);
   top.querySelector('.glow-defs').remove();
   if (fromHome) {
