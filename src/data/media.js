@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import lightMedia from './light-media.json'
+import phoneClips from './phone-clips.json'
 import phonePhotos from './phone-photos.json'
 import { TINY_THUMBS } from './tiny-thumbs.js'
 
@@ -34,6 +35,12 @@ export function phoneSet(src) {
   return phonePhotos.includes(src) ? `${mediaSrc(src.replace(/^images\/(.*)\.\w+$/, 'images/phone/$1.avif'))} 1080w, ${mediaSrc(src)} 1920w` : undefined
 }
 export const PHONE_SIZES = '(max-width: 699px) 340px, 1920px'
+
+// The copies for phones of a clip on Play (`npm run media:phone-clips`), smallest first, each with its width in pixels.
+export function phoneClip(src) {
+  const copies = /** @type {Record<string, any>} */ (phoneClips)[src]
+  return copies && { 'data-phone': copies.map(({ file, width }) => `${mediaSrc(file)} ${width}w`).join(', ') }
+}
 
 // A video's addresses. homepage.js picks the light one where it has every pixel the screen can
 // show, and loads neither the video nor its still before it is near.

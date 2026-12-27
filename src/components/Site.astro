@@ -7,7 +7,7 @@ import { PROJECTS, HOME_PROJECTS } from '../data/projects.js'
 import { PLAY } from '../data/play.js'
 import { ME } from '../data/me.js'
 import { PREVIEWS } from '../data/previews.js'
-import { mediaSrc, phoneSet, PHONE_SIZES, tinyStyle, videoMedia } from '../data/media.js'
+import { mediaSrc, phoneClip, phoneSet, PHONE_SIZES, tinyStyle, videoMedia } from '../data/media.js'
 import wordmarkSvg from '../assets/mgm-wordmark.svg?raw'
 
 const { project: opened } = Astro.props
@@ -21,11 +21,11 @@ const showreelVideo = showreel.images.find(image => image.type === 'video')?.src
 const clips = [
   ...(showreelVideo ? [{
     title: showreel.title, ratio: 4 / 3, image: undefined,
-    media: videoMedia(showreelVideo, showreel.coverImage.poster), tiny: tinyStyle(showreelVideo, showreel.coverImage.poster),
+    media: { ...videoMedia(showreelVideo, showreel.coverImage.poster), ...phoneClip(showreelVideo) }, tiny: tinyStyle(showreelVideo, showreel.coverImage.poster),
   }] : []),
   ...PLAY.map(clip => ({
     title: clip.title, ratio: clip.width / clip.height, image: clip.image && mediaSrc(clip.image),
-    media: clip.image ? {} : videoMedia(`videos/play/${clip.id}.mp4`, `images/play/${clip.id}.webp`),
+    media: clip.image ? {} : { ...videoMedia(`videos/play/${clip.id}.mp4`, `images/play/${clip.id}.webp`), ...phoneClip(`videos/play/${clip.id}.mp4`) },
     tiny: clip.image ? tinyStyle(clip.image) : tinyStyle(`videos/play/${clip.id}.mp4`, `images/play/${clip.id}.webp`),
   })),
 ]

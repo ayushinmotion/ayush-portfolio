@@ -1,0 +1,320 @@
+{
+ "videos/play/all-comp.mp4": [
+  {
+   "file": "videos/phone/480/all-comp.mp4",
+   "width": 480
+  }
+ ],
+ "videos/play/anthophilia.mp4": [
+  {
+   "file": "videos/phone/480/anthophilia.mp4",
+   "width": 480
+  }
+ ],
+ "videos/play/arya-type-exploration.mp4": [
+  {
+   "file": "videos/phone/480/arya-type-exploration.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/arya-type-exploration.mp4",
+   "width": 9999
+  }
+ ],
+ "videos/play/chain-of-thoughts.mp4": [
+  {
+   "file": "videos/phone/480/chain-of-thoughts.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/chain-of-thoughts.mp4",
+   "width": 720
+  }
+ ],
+ "videos/play/circularlogoanimationtga.mp4": [
+  {
+   "file": "videos/phone/480/circularlogoanimationtga.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/circularlogoanimationtga.mp4",
+   "width": 720
+  }
+ ],
+ "videos/play/corrupted-mind.mp4": [
+  {
+   "file": "videos/phone/480/corrupted-mind.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/corrupted-mind.mp4",
+   "width": 9999
+  }
+ ],
+ "videos/play/designer-conncet-logo.mp4": [
+  {
+   "file": "videos/phone/480/designer-conncet-logo.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/designer-conncet-logo.mp4",
+   "width": 720
+  }
+ ],
+ "videos/play/directionless-wondering.mp4": [
+  {
+   "file": "videos/phone/480/directionless-wondering.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/directionless-wondering.mp4",
+   "width": 720
+  }
+ ],
+ "videos/play/disc1-loop-music.mp4": [
+  {
+   "file": "videos/phone/480/disc1-loop-music.mp4",
+   "width": 480
+  }
+ ],
+ "videos/play/endless-road.mp4": [
+  {
+   "file": "videos/phone/480/endless-road.mp4",
+   "width": 480
+  }
+ ],
+ "videos/play/farmstead-logo-animation.mp4": [
+  {
+   "file": "videos/phone/480/farmstead-logo-animation.mp4",
+   "width": 480
+  }
+ ],
+ "videos/play/goldcast-loop.mp4": [
+  {
+   "file": "videos/phone/480/goldcast-loop.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/goldcast-loop.mp4",
+   "width": 720
+  }
+ ],
+ "videos/play/grid-logo-gif.mp4": [
+  {
+   "file": "videos/phone/480/grid-logo-gif.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/grid-logo-gif.mp4",
+   "width": 720
+  }
+ ],
+ "videos/play/heart-brain.mp4": [
+  {
+   "file": "videos/phone/480/heart-brain.mp4",
+   "width": 480
+  }
+ ],
+ "videos/play/heat-waves.mp4": [
+  {
+   "file": "videos/phone/480/heat-waves.mp4",
+   "width": 480
+  }
+ ],
+ "videos/play/hotwheels.mp4": [
+  {
+   "file": "videos/phone/480/hotwheels.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/hotwheels.mp4",
+   "width": 720
+  }
+ ],
+ "videos/play/invest-reel-1.mp4": [
+  {
+   "file": "videos/phone/480/invest-reel-1.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/invest-reel-1.mp4",
+   "width": 720
+  }
+ ],
+ "videos/play/itz-type-animation.mp4": [
+  {
+   "file": "videos/phone/480/itz-type-animation.mp4",
+   "width": 854
+  },
+  {
+   "file": "videos/phone/720/itz-type-animation.mp4",
+   "width": 1280
+  }
+ ],
+ "videos/play/joota-japani-title-animation.mp4": [
+  {
+   "file": "videos/phone/480/joota-japani-title-animation.mp4",
+   "width": 854
+  },
+  {
+   "file": "videos/phone/720/joota-japani-title-animation.mp4",
+   "width": 1280
+  }
+ ],
+ "videos/play/leaf-heart.mp4": [
+  {
+   "file": "videos/phone/480/leaf-heart.mp4",
+   "width": 480
+  }
+ ],
+ "videos/play/maya-logo-square.mp4": [
+  {
+   "file": "videos/phone/480/maya-logo-square.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/maya-logo-square.mp4",
+   "width": 720
+  }
+ ],
+ "videos/play/mgm-loader.mp4": [
+  {
+   "file": "videos/phone/480/mgm-loader.mp4",
+   "width": 480
+  }
+ ],
+ "videos/play/mtv-logo-post.mp4": [
+  {
+   "file": "videos/phone/480/mtv-logo-post.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/mtv-logo-post.mp4",
+   "width": 720
+  }
+ ],
+ "videos/play/prateek-100k.mp4": [
+  {
+   "file": "videos/phone/480/prateek-100k.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/prateek-100k.mp4",
+   "width": 720
+  }
+ ],
+ "videos/play/road-to-heaven.mp4": [
+  {
+   "file": "videos/phone/480/road-to-heaven.mp4",
+   "width": 480
+  }
+ ],
+ "videos/play/showreel-2024.mp4": [
+  {
+   "file": "videos/phone/480/showreel-2024.mp4",
+   "width": 658
+  },
+  {
+   "file": "videos/phone/720/showreel-2024.mp4",
+   "width": 988
+  }
+ ],
+ "videos/play/showreel-animation.mp4": [
+  {
+   "file": "videos/phone/480/showreel-animation.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/showreel-animation.mp4",
+   "width": 720
+  }
+ ],
+ "videos/play/smooth-bot-logo-animation-loop.mp4": [
+  {
+   "file": "videos/phone/480/smooth-bot-logo-animation-loop.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/smooth-bot-logo-animation-loop.mp4",
+   "width": 720
+  }
+ ],
+ "videos/play/stalking.mp4": [
+  {
+   "file": "videos/phone/480/stalking.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/stalking.mp4",
+   "width": 9999
+  }
+ ],
+ "videos/play/sunflower-heart.mp4": [
+  {
+   "file": "videos/phone/480/sunflower-heart.mp4",
+   "width": 480
+  }
+ ],
+ "videos/play/tga-logo-animation.mp4": [
+  {
+   "file": "videos/phone/480/tga-logo-animation.mp4",
+   "width": 480
+  }
+ ],
+ "videos/play/tgalogoanimation-2.mp4": [
+  {
+   "file": "videos/phone/480/tgalogoanimation-2.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/tgalogoanimation-2.mp4",
+   "width": 720
+  }
+ ],
+ "videos/play/the-last-pour.mp4": [
+  {
+   "file": "videos/phone/480/the-last-pour.mp4",
+   "width": 480
+  }
+ ],
+ "videos/play/transformer.mp4": [
+  {
+   "file": "videos/phone/480/transformer.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/transformer.mp4",
+   "width": 720
+  }
+ ],
+ "videos/play/video.mp4": [
+  {
+   "file": "videos/phone/480/video.mp4",
+   "width": 690
+  },
+  {
+   "file": "videos/phone/720/video.mp4",
+   "width": 1034
+  }
+ ],
+ "videos/play/web1.mp4": [
+  {
+   "file": "videos/phone/480/web1.mp4",
+   "width": 480
+  },
+  {
+   "file": "videos/phone/720/web1.mp4",
+   "width": 720
+  }
+ ],
+ "videos/showreel-2025/showreel-2025.mp4": [
+  {
+   "file": "videos/phone/480/showreel-2025.mp4",
+   "width": 640
+  },
+  {
+   "file": "videos/phone/720/showreel-2025.mp4",
+   "width": 960
+  }
+ ]
+}
