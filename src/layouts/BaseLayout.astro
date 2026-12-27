@@ -1,10 +1,12 @@
 ---
+import fs from 'node:fs'
+
 interface Props {
   title?: string
   description?: string
   bodyClass?: string
   ogImage?: string
-  /** The pictures on the first screen, the main one first. */
+  /** The main picture on the first screen. Only that: more of them hold each other up on a phone. */
   firstImages?: { src: string, srcset?: string, sizes?: string }[]
 }
 
@@ -21,6 +23,9 @@ const mediaBase = (import.meta.env.PUBLIC_MEDIA_URL || '').replace(/\/$/, '')
 const siteOrigin = Astro.site?.origin || 'https://www.mographman.com'
 const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).href
 const ogImageUrl = new URL(ogImage || '/og-image.png', siteOrigin).href
+
+// Built into the page, so a phone draws it without asking for another file first. Without comments and line breaks.
+const styles = fs.readFileSync('public/css/homepage.css', 'utf8').replace(/\/\*[^]*?\*\//g, '').replace(/\s+/g, ' ')
 ---
 
 <!DOCTYPE html>
@@ -56,20 +61,35 @@ const ogImageUrl = new URL(ogImage || '/og-image.png', siteOrigin).href
     <meta name="twitter:image" content={ogImageUrl} />
 
     <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-P09NXT1CVT" is:inline></script>
     <script is:inline>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
 
       gtag('config', 'G-P09NXT1CVT');
+
+      // It is bigger than the rest of the page, so it comes after it: at the first touch, click, key or scroll, or
+      // 4s after the page has loaded.
+      addEventListener('load', () => {
+        const signs = ['pointerdown', 'keydown', 'wheel'];
+        const start = () => {
+          clearTimeout(timer);
+          for (const sign of signs) removeEventListener(sign, start);
+          const tag = document.createElement('script');
+          tag.async = true;
+          tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-P09NXT1CVT';
+          document.head.append(tag);
+        };
+        const timer = setTimeout(start, 4000);
+        for (const sign of signs) addEventListener(sign, start, { passive: true });
+      });
     </script>
 
     {mediaBase && <link rel="preconnect" href={mediaBase} />}
     {firstImages.map(({ src, srcset, sizes }) => <link rel="preload" as="image" href={src} imagesrcset={srcset} imagesizes={srcset && sizes} fetchpriority="high" />)}
 
     <link rel="preload" as="font" type="font/woff2" href="/brand/chiron-goround-tc.woff2" crossorigin />
-    <link rel="stylesheet" href="/css/homepage.css" />
+    <style is:inline set:html={styles}></style>
     <!--
       Work is right from the first paint, so opening it doesn't wait for the script. The other views
       are laid out by it, so there the browser keeps the page before (on a reload, the same picture)

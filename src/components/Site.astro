@@ -41,7 +41,7 @@ const showsFirst = (index: number) => index < 2 || index === homeProjects.length
   title={opened ? `${opened.title} - Ayush` : homeTitle}
   description={opened?.description ?? opened?.shortDescription}
   bodyClass="mgm-homepage"
-  firstImages={opened ? [] : homeProjects.filter((_, index) => showsFirst(index)).map(project => ({ src: thumbnail(project), srcset: phoneSet(thumbnailFile(project)), sizes: PHONE_SIZES }))}
+  firstImages={opened ? [] : homeProjects.slice(0, 1).map(project => ({ src: thumbnail(project), srcset: phoneSet(thumbnailFile(project)), sizes: PHONE_SIZES }))}
 >
   <header class="site-header">
     <!--
@@ -138,15 +138,16 @@ const showsFirst = (index: number) => index < 2 || index === homeProjects.length
               href={`/projects/${project.slug}/`}
               aria-label={`Open ${project.title}`}
               draggable="false"
-              style={!opened && showsFirst(index) ? tinyStyle(thumbnailFile(project)) : undefined}
+              style={tinyStyle(thumbnailFile(project))}
             >
               <img
-                srcset={phoneSet(thumbnailFile(project))}
+                {...(index || opened
+                  ? { 'data-srcset': phoneSet(thumbnailFile(project)), 'data-src': thumbnail(project) }
+                  : { srcset: phoneSet(thumbnailFile(project)), src: thumbnail(project) })}
                 sizes={phoneSet(thumbnailFile(project)) && PHONE_SIZES}
-                src={thumbnail(project)}
                 alt=""
                 decoding={showsFirst(index) ? 'sync' : 'async'}
-                fetchpriority={opened ? undefined : showsFirst(index) ? 'high' : 'low'}
+                fetchpriority={opened ? undefined : !index ? 'high' : showsFirst(index) ? undefined : 'low'}
                 loading="eager"
                 draggable="false"
               />

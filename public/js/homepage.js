@@ -95,6 +95,32 @@ for (const slide of slides) {
   addSlices(slide, image);
 }
 
+// On a phone's connection Work's thumbnails held each other up, so only the first is in the page. The others are
+// asked for once it is there, or once the page has loaded where Work isn't shown.
+let thumbsLoaded;
+function loadThumbs() {
+  return thumbsLoaded ??= Promise.all(slides.map(async slide => {
+    for (const image of slide.querySelectorAll('img[data-src]')) {
+      if (image.dataset.srcset) image.srcset = image.dataset.srcset;
+      image.src = image.dataset.src;
+    }
+    try {
+      await slide.querySelector('img').decode();
+      slide.style.removeProperty('--tiny');
+    } catch {}
+  }));
+}
+// Everything has arrived that is needed where the page was opened.
+const pageLoaded = new Promise(resolve => {
+  const arrived = () => loadThumbs().then(resolve);
+  const first = slides[0].querySelector('img');
+  if (first.hasAttribute('src') && !location.hash && !first.complete) {
+    for (const type of ['load', 'error']) first.addEventListener(type, arrived, { once: true });
+    setTimeout(arrived, 5000);
+  } else if (first.hasAttribute('src') && !location.hash || document.readyState === 'complete') setTimeout(arrived);
+  else window.addEventListener('load', arrived, { once: true });
+});
+
 let bend = 0;
 let bendFrame = 0;
 let bendTime = 0;
@@ -309,8 +335,7 @@ function wantPreviews() {
   previewsWanted = true;
   loadPreviews();
 }
-if (document.readyState === 'complete') setTimeout(wantPreviews);
-else window.addEventListener('load', wantPreviews, { once: true });
+pageLoaded.then(wantPreviews);
 
 for (const slide of slides) {
   slide.preview = slide.querySelector('video.preview');
@@ -717,7 +742,7 @@ const views = [...document.querySelectorAll('.view')];
 const viewLinks = [...document.querySelectorAll('[data-view-link]')];
 let visibleView;
 
-// The strip on Me (user asked): scrolls, bends and trails like the one on Work, with cards that open nothing.
+// The strip on Me (user asked): scrolls, bends, trails and drifts like the one on Work, with cards that open nothing.
 const meView = document.querySelector('#me');
 const meSheet = meView.querySelector('.about-sheet');
 const meWords = meView.querySelector('.about-text');
@@ -726,7 +751,7 @@ const meStrip = (() => {
   const box = region.querySelector('.carousel-window');
   const cards = [...box.querySelectorAll('.slide')];
   for (const card of cards) addSlices(card, card.querySelector('picture'));
-  // The first cards to be seen load once the page itself has, the rest when Me is first opened. Nearest the middle
+  // The first cards to be seen load ahead of time (loadAhead()), the rest when Me is first opened. Nearest the middle
   // first and four at a time: all at once they held one another up on a phone's connection, and the media
   // address turns some away when asked for too many.
   const waiting = new Set();
@@ -766,6 +791,67 @@ const meStrip = (() => {
   let size, at = 0, to = 0, speed = 0, bend = 0;
   let frame = 0, last = 0, drawn = 0;
   let hold, wheel, wheelTimer;
+  // Let go of, the strip wheels on freely for a few seconds, then drifts like the one on Work (user asked): `free`
+  // is when nothing leads it to a place, `coasting` while it still has more or less speed than the drift.
+  let free = false, coasting = false, idleFrom = 0;
+  // The hovered card glides to the middle, as on Work: see updatePreview() and idle().
+  let mouse, held, heldFrom, gliding = false, aim = 0;
+
+  function lookUnderMouse() {
+    const over = mouse && document.elementFromPoint(mouse.x, mouse.y)?.closest('.slide');
+    const card = over && box.contains(over) ? over : undefined;
+    const clear = !heldFrom || Math.hypot(mouse.x - heldFrom.x, mouse.y - heldFrom.y) > 40;
+    if (!mouse) held = undefined;
+    else if (card && card !== held && clear && !(held && gliding)) {
+      held = card;
+      gliding = true;
+      aim = 0;
+    }
+    if (!held) gliding = false;
+    return held ?? card;
+  }
+  // Moves the strip while nothing else does.
+  function roam(now, elapsed) {
+    const drift = idlePace() / size.step;
+    if (hold) {
+      // Caught by a finger or the mouse.
+      held = undefined;
+      gliding = coasting = false;
+      idleFrom = now + idleWait;
+      speed *= Math.exp(-elapsed / .05);
+    } else {
+      const over = coasting ? mouse : lookUnderMouse();
+      if (gliding) {
+        const away = near(stops[cards.indexOf(held)] - at);
+        if (Math.abs(away) < .0008 && Math.abs(speed) < .01) {
+          at = to = at + away;
+          speed = aim = 0;
+          gliding = false;
+          heldFrom = mouse;
+          return;
+        }
+        aim += (away - aim) * (1 - Math.exp(-elapsed / .1));
+        const [moved, next] = spring(0, speed, aim, 8.5, elapsed);
+        aim -= moved;
+        at = to = at + moved;
+        speed = next;
+        return;
+      }
+      const { loading } = document.documentElement.dataset;
+      if (loading === 'leaving') speed = drift;
+      const wanted = loading !== '' && !over && now >= idleFrom && !region.matches(':focus-visible') && !region.querySelector(':focus-visible');
+      const goal = wanted ? drift : 0;
+      // Slows down gently from a fling, a little quicker towards the end so it doesn't crawl.
+      const ease = coasting ? .4 + .8 * Math.min(Math.abs(speed), 1) : wanted ? .5 : .12;
+      speed += (goal - speed) * (1 - Math.exp(-elapsed / ease));
+      if (Math.abs(speed - goal) < drift * .08) {
+        if (coasting) heldFrom = mouse;
+        coasting = false;
+        if (!goal) speed = 0;
+      }
+    }
+    at = to = at + speed * elapsed;
+  }
 
   const place = () => size && placeCards(cards, offsetOf, bend, size);
 
@@ -775,21 +861,32 @@ const meStrip = (() => {
     last = now;
     frame = 0;
     if (meView.hidden || !size) return halt();
-    const gliding = !hold?.dragging && !(rush && !rush.handed);
-    if (gliding) {
+    const led = !hold?.dragging && !(rush && !rush.handed);
+    if (led && free) roam(now, elapsed);
+    else if (led) {
       [at, speed] = spring(at, speed, to, wheel ? 18 : 10, elapsed);
-      if (Math.abs(at - to) < .001 && Math.abs(speed) < .01) { at = to; speed = 0; }
+      if (Math.abs(at - to) < .001 && Math.abs(speed) < .01) {
+        at = to;
+        speed = 0;
+        if (!wheel && !reduceMotion.matches) {
+          free = true;
+          idleFrom = now + idleWait;
+          heldFrom = mouse;
+        }
+      }
     }
     const moved = at - drawn;
     drawn = at;
-    const pace = moved / elapsed / 2.5;
+    // Drifting, and gliding to a hovered card, it stays flat. A fling flattens as it slows down to the drift.
+    const pace = !free ? moved / elapsed / 2.5
+      : coasting ? Math.sign(moved) * Math.max(0, Math.abs(moved) / elapsed - idlePace() / size.step) / 2.5 : 0;
     const target = clamp(pace, -1, 1);
     bend += (target - bend) * (1 - Math.exp(-elapsed / (Math.abs(target) > Math.abs(bend) ? .09 : .2)));
-    const still = Math.abs(moved) < .0005;
+    const still = free ? !pace : Math.abs(moved) < .0005;
     if (still && Math.abs(bend) < .004) bend = 0;
     const home = driftCards(cards, offsetOf, size, still ? 0 : Math.min(Math.abs(pace), 1), elapsed);
-    place();
-    if (bend || !home || !still || (gliding && (at !== to || speed))) frame = requestAnimationFrame(run);
+    if (moved || bend || !home || !free) place();
+    if (free || bend || !home || !still || (led && (at !== to || speed))) frame = requestAnimationFrame(run);
     else last = 0;
   }
   const wake = () => { frame ||= requestAnimationFrame(run); };
@@ -798,7 +895,8 @@ const meStrip = (() => {
     cancelAnimationFrame(frame);
     clearTimeout(wheelTimer);
     frame = last = speed = bend = 0;
-    wheel = undefined;
+    wheel = held = undefined;
+    free = coasting = gliding = false;
     for (const card of cards) card.drift = card.offset = undefined;
   }
   // Straight to a place, without scrolling there.
@@ -810,7 +908,7 @@ const meStrip = (() => {
     if (bent) drawn -= Math.sign(bent) * .2;
     if (trail) followOn(cards, offsetOf, size, trail);
     place();
-    if (bent) wake();
+    if (bent || !reduceMotion.matches) wake();
   }
   function go(spot, push = speed) {
     clearTimeout(wheelTimer);
@@ -818,6 +916,8 @@ const meStrip = (() => {
     if (reduceMotion.matches) return jump(spot);
     to = spot;
     speed = push;
+    free = coasting = gliding = false;
+    held = undefined;
     wake();
   }
   // The cards stand side by side with the same gap between them all, whatever their widths.
@@ -857,6 +957,7 @@ const meStrip = (() => {
     layStops();
     place();
     centreChrome();
+    if (!reduceMotion.matches) wake();
   }
 
   box.addEventListener('pointerdown', event => {
@@ -871,7 +972,8 @@ const meStrip = (() => {
       if (Math.abs(event.clientY - hold.y) > Math.abs(distance)) { hold = undefined; return; }
       if (!takeOverRush()) return;
       clearTimeout(wheelTimer);
-      wheel = undefined;
+      wheel = held = undefined;
+      free = coasting = gliding = false;
       Object.assign(hold, { dragging: true, from: at });
       box.setPointerCapture(event.pointerId);
       region.setAttribute('data-dragging', '');
@@ -891,12 +993,23 @@ const meStrip = (() => {
     hold = undefined;
     if (!held.dragging) return;
     region.removeAttribute('data-dragging');
-    const push = event.type === 'pointerup' && event.timeStamp - held.time < 90 ? clamp(held.speed, -3, 3) : 0;
-    go(stopAt(held.spot + push * .17), push);
+    if (reduceMotion.matches) return go(stopAt(held.spot));
+    // It stays where it is let go of, and a fling keeps its speed.
+    speed = event.type === 'pointerup' && event.timeStamp - held.time < 90 ? clamp(held.speed, -7, 7) : 0;
+    to = at;
+    free = true;
+    coasting = Math.abs(speed) > .15;
+    idleFrom = coasting ? 0 : performance.now() + idleWait;
+    heldFrom = mouse;
+    wake();
   };
   for (const type of ['pointerup', 'pointercancel']) box.addEventListener(type, release);
   box.addEventListener('lostpointercapture', event => { if (event.target === box) release(event); });
   box.addEventListener('pointerleave', event => { if (!hold?.dragging) release(event); });
+  for (const type of ['pointerenter', 'pointermove']) box.addEventListener(type, event => {
+    if (event.pointerType === 'mouse') mouse = { x: event.clientX, y: event.clientY };
+  });
+  box.addEventListener('pointerleave', () => { mouse = heldFrom = undefined; });
 
   region.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
@@ -905,7 +1018,9 @@ const meStrip = (() => {
     const way = event.key === 'ArrowLeft' ? -1 : 1;
     // Never more than two cards ahead of what shows.
     const furthest = stopAfter(stopAfter(stopAt(at), way), way);
-    go(way * Math.min(way * stopAfter(stopAt(to), way), way * furthest));
+    // Drifted well past a card, the way back is to that one.
+    const from = Math.abs(stopAt(to) - to) < .2 ? stopAt(to) : to;
+    go(way * Math.min(way * stopAfter(from, way), way * furthest));
   });
 
   meView.addEventListener('wheel', event => {
@@ -915,7 +1030,9 @@ const meStrip = (() => {
     if (!delta) return;
     event.preventDefault();
     const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? size.step : 1;
-    wheel ??= { start: stopAt(at), target: at };
+    free = coasting = gliding = false;
+    held = undefined;
+    wheel ??= { start: stopAt(at), from: at, target: at };
     wheel.target += clamp(delta * unit / Math.min(size.step, 400), -1, 1);
     if (!reduceMotion.matches) {
       to = wheel.target;
@@ -923,10 +1040,11 @@ const meStrip = (() => {
     }
     clearTimeout(wheelTimer);
     wheelTimer = setTimeout(() => {
-      const { start, target } = wheel;
+      const { start, from, target } = wheel;
       const nearest = stopAt(target);
+      const way = Math.sign(target - from);
       // One notch of a wheel is enough for the next card.
-      go(Math.abs(nearest - start) < .001 && Math.abs(target - start) >= .18 ? stopAfter(start, Math.sign(target - start)) : nearest);
+      go(Math.abs(nearest - start) < .001 && Math.abs(target - from) >= .18 && way * (target - start) > 0 ? stopAfter(start, way) : nearest);
     }, 145);
   }, { passive: false });
 
@@ -934,9 +1052,7 @@ const meStrip = (() => {
   const sizes = new ResizeObserver(measure);
   sizes.observe(region);
   sizes.observe(meWords);
-  if (document.readyState === 'complete') setTimeout(loadFirst);
-  else window.addEventListener('load', loadFirst, { once: true });
-  reduceMotion.addEventListener('change', () => { if (reduceMotion.matches) jump(stopAt(to)); });
+  reduceMotion.addEventListener('change', () => { if (reduceMotion.matches) jump(stopAt(to)); else if (!meView.hidden) wake(); });
 
   return {
     box, measure, jump, go, halt,
@@ -945,6 +1061,7 @@ const meStrip = (() => {
     get bend() { return bend; },
     stopAt,
     loadAll: () => load(cards),
+    loadFirst,
     trail: () => trailOf(cards, offsetOf, size),
     // Has the pictures that a move passes over ready to draw, so none of them holds it up.
     prepare(from, until) {
@@ -953,7 +1070,7 @@ const meStrip = (() => {
       for (const card of passed) card.querySelector('img').decode().catch(() => {});
     },
     // Carried along by a view change.
-    carry(spot) { at = to = spot; speed = 0; place(); wake(); },
+    carry(spot) { at = to = spot; speed = 0; free = coasting = gliding = false; place(); wake(); },
   };
 })();
 
@@ -1558,13 +1675,31 @@ function sharpenClip(clip, video) {
 new ResizeObserver(layoutWall).observe(wall);
 reduceMotion.addEventListener('change', () => { resetLens(); stopWall(); layoutWall(); playWallVideos(); });
 
-// Stills load once the page is done, clips when they come near, and only those on screen play.
+// Clips load when they come near, and only those on screen play. Their stills load ahead of time: on a phone those
+// the wall opens on and passes on the way in, and the others with their clips.
+const showStill = clip => {
+  const picture = clip.querySelector('img');
+  if (!picture) setPoster(clip.querySelector('video'));
+  else if (!picture.hasAttribute('src')) picture.src = picture.dataset.src;
+};
 function loadStills() {
-  for (const video of wallVideos) setPoster(video);
-  for (const picture of wallPictures) if (!picture.hasAttribute('src')) picture.src = picture.dataset.src;
+  const clips = [...wall.querySelectorAll('.clip')];
+  for (const clip of onPhone.matches ? clips.slice(0, 14) : clips) showStill(clip);
 }
-if (document.readyState === 'complete') loadStills();
-else window.addEventListener('load', loadStills, { once: true });
+// What Play and Me open with is fetched once the page has been left in peace for a while (user: faster on phones),
+// not on a slow or metered connection, and in any case as soon as someone reaches for their button.
+pageLoaded.then(async () => {
+  await new Promise(resolve => setTimeout(resolve, onPhone.matches ? 4000 : 1500));
+  const { saveData, effectiveType = '4g' } = navigator.connection ?? {};
+  if (saveData || effectiveType !== '4g') return;
+  loadStills();
+  meStrip.loadFirst();
+});
+for (const link of viewLinks) for (const type of ['pointerenter', 'pointerdown', 'focus']) link.addEventListener(type, () => {
+  if (link.dataset.viewLink === 'play') loadStills();
+  else if (link.dataset.viewLink === 'me') meStrip.loadFirst();
+  else loadThumbs();
+});
 
 const clipsInView = new Set();
 function playWallVideos() {
@@ -1612,6 +1747,7 @@ const clipLoader = new IntersectionObserver(entries => {
   for (const { isIntersecting, target } of entries) {
     if (isIntersecting) {
       clipsNear.add(target);
+      showStill(target);
       loadClip(target);
     } else {
       clipsNear.delete(target);
@@ -2027,6 +2163,8 @@ function showView(moveFocus = false, selected = requestedView()) {
   centreChrome();
   if (selected === playView) {
     loadStills();
+    // These have no clip to come with.
+    for (const picture of wallPictures) showStill(picture.closest('.clip'));
     loadLensSounds();
     layoutWall();
   } else resetLens();
@@ -2038,6 +2176,8 @@ function showView(moveFocus = false, selected = requestedView()) {
   if (selected === meView) meStrip.measure();
   markLinks(selected);
   if (selected.id === 'home') {
+    // A reload or the back button may open Work at another address than its own.
+    if (location.hash || location.pathname !== '/') loadThumbs();
     measure();
     startIdle();
     if (projectIndex >= 0) {
@@ -2239,6 +2379,7 @@ function startRush(opening, near, far) {
   const leaving = opening ? near : far;
   markLinks(heading);
   if (far === playView || heading === playView) loadStills();
+  if (near === home) loadThumbs();
   if (far === meView || near === meView) meStrip.halt();
 
   // Where the work's middle is at rest, and how tall it is.
@@ -2544,8 +2685,8 @@ function endRush() {
     markActive(wrap(Math.round(position)));
   }
   if (far === meView && moved !== meView) {
-    if (meView.hidden) meStrip.jump(meStrip.stopAt(meSpot));
-    else meStrip.go(meStrip.stopAt(meSpot), 0);
+    if (meView.hidden) meStrip.jump(meSpot);
+    else meStrip.go(meSpot, 0);
   }
   if (far === caseView) {
     caseWall.scrollTop = caseSpot;

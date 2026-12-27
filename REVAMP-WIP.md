@@ -11,7 +11,7 @@ Read this section first. The dated entries below are history, and later entries 
 - Site code: `F:\website revamp codex\ayush-portfolio-review` (Astro; GitHub, Vercel, media on Cloudflare R2).
 - Run locally: start the `mographman` config in `F:\mographman webiste revamp\.claude\launch.json` (port 4321). The gitignored `.env` holds `PUBLIC_MEDIA_URL`.
 - Standing rule: everything must work on desktop, tablet and phone. Check all three sizes only for big changes that can affect the responsive layout or other elements, not for small ones such as a thumbnail swap (user, 2026-12-26).
-- **Published: mographman.com is the new site since 2026-12-27** (user), from `main` (latest: merge `4595c61`, pull request 4, 2026-12-27). Vercel publishes every push to `main` and makes a private preview of every push to another branch. Work goes on `revamp/design-pass-02`; publish only when the user says so. GitHub, R2 and Vercel are to be kept in step with this folder (user, 2026-12-25): R2 first (`npm run media:upload`), then the push.
+- **Published: mographman.com is the new site since 2026-12-27** (user), from `main` (latest: merge `9f4231a`, pull request 5, 2026-12-27). Vercel publishes every push to `main` and makes a private preview of every push to another branch. Work goes on `revamp/design-pass-02`; publish only when the user says so. GitHub, R2 and Vercel are to be kept in step with this folder (user, 2026-12-25): R2 first (`npm run media:upload`), then the push.
 
 ### What the site does now
 
@@ -51,7 +51,7 @@ Read this section first. The dated entries below are history, and later entries 
 - Main videos (user, 2026-12-25): every project's main video has the reel player in the page: play/pause, position bar, volume, nothing else. That is any full-width video with `controls`, or a project's only video (`isFilm()` in `ProjectTiles.astro`, `.main-film`), or one marked `film: true`. `silent: true` leaves out the volume button on films with no sound (Adrush, Livsain, M11 Studio). There is no pop-up anywhere on the site.
 - Reel player (user): every reel plays by itself, silent and looping. Play/pause, a position bar and a sound button sit on the video; clicking the video also plays or pauses. Sound only comes on from its button, one reel at a time, and goes off when the reel leaves the screen.
 - Play (`#play`): a wall of 42 clips and 7 still pictures, Showreel 2025 first, then the 48 in `src/data/play.js` (a picture has `image` in place of `id`). Horizontal scroll only (user asked), in rows of one height at their own speeds, with endless wrap (`layoutWall()`, `applyWall()`; shared `rowSizes()`, `glideTowards()`).
-- **Media quality (user, 2026-12-25): as good as the originals, no visible loss.** Pictures are always the original. A video's light copy (`videos/light/`, `data-small`) plays only where it has a pixel for every pixel of the screen (`lightEnough()`), and only exists if it is lighter than the original. GIFs play as silent videos (`isGif()` in `src/data/media.js`), so the 22 Dropbox ones stop off screen.
+- **Media quality (user, 2026-12-25): as good as the originals, no visible loss.** Pictures are always the original. A video's light copy (`videos/light/`, `data-small`) plays only where it has a pixel for every pixel of the screen (`bestFile()`), and only exists if it is lighter than the original. GIFs play as silent videos (`isGif()` in `src/data/media.js`), so the 22 Dropbox ones stop off screen.
 - **After adding or changing a video or GIF: `npm run media:light`, then `npm run media:upload`.** The first (`scripts/make-light-media.mjs`) needs ffmpeg and `MEDIA_COPY="F:/mographman webiste revamp/ayush-portfolio-media"` for files that are only online, and lists what it made in `src/data/light-media.json`, which goes into git. The second (`scripts/upload-new-media.mjs`, `--check` to only compare) builds the site and adds the files its pages use and R2 lacks; it never replaces or deletes anything. A changed file needs a new name.
 - First paint (2026-12-26): Work must be right before `homepage.js` runs. `--frame-width`, `--frame-top` and the resting places of the logo and buttons in `homepage.css` give the same places as `measure()` and `centreChrome()`: change both together. The script now loads in the head (`BaseLayout.astro`). The three cards on screen, all Play clips and, on a project's own address, its first 12 pictures or videos carry a tiny copy of their picture (`--tiny`, `src/data/tiny-thumbs.js`): after changing a thumbnail, a Play clip or the top of a project run `MEDIA_COPY="F:/mographman webiste revamp/ayush-portfolio-media" node scripts/make-tiny-thumbs.mjs`.
 - `warmUp()` (next line) no longer runs right after loading on Work: it made the drift stutter on a first visit. It runs only while the strip stands still, under a held card or after a scroll (2026-12-27).
@@ -59,6 +59,9 @@ Read this section first. The dated entries below are history, and later entries 
 - Loading: a few videos at a time (4, on touch screens 2), those on screen first (`queueVideo()`). A project's stills load as they come near.
 - Pictures that fail are asked for again, six times over about a minute and when back online (`revivePicture()`); the tiny copy shows meanwhile. Me loads four photos at a time, nearest first.
 - Phones (under 700px wide) get smaller copies of the photos on Work and Me (user, 2026-12-27: faster, without losing quality): `images/phone/**.avif`, made by `npm run media:phone` (run it after changing a thumbnail or a Me photo), listed in `src/data/phone-photos.json`, used through `phoneSet()` in `media.js`. Wider screens keep the originals. AVIF, as WebP visibly loses colour detail; a browser that can't open it falls back to the original (`revivePicture()`). On R2 since 2026-12-27.
+- Phones get lighter copies of Play's clips too (user, 2026-12-27): `videos/phone/480` and `/720`, made by `npm run media:phone-clips` (needs ffmpeg with libvmaf, and `MEDIA_COPY` for the Showreel; run it after adding a clip), listed in `src/data/phone-clips.json`, chosen by `bestFile()` in `homepage.js`: the lightest with a pixel for every pixel of the screen. Tablets and desktops never take them. **VMAF does not see colour**: a clip that scored 98 had frayed colour edges, so look at the frames too, and keep the settings in the script.
+- Me's strip (user, 2026-12-28): a fling wheels on freely for 3 to 4 seconds and slows down into an idle drift like Work's; it no longer snaps to a photo after a drag. Hovering stops it and brings that photo to the middle. All in `meStrip` (`roam()`, `free`, `coasting`) in `homepage.js`. The wheel and arrow keys still go photo by photo. **Not yet published, waiting for the user's review.**
+- Loading order (user, 2026-12-28: PageSpeed 90 to 95 on mobile, faster media). Only Work's first thumbnail is in the page and preloaded; the others are asked for once it is there (`loadThumbs()`, `pageLoaded` in `homepage.js`; until then their tiny copies show). Play's stills and Me's first photos are fetched after 4s of peace on a phone (1.5s elsewhere), not on a slow or metered connection, or at once when their button is touched. Google Analytics comes at the first touch or 4s after the page. `homepage.css` is built into the page by `BaseLayout.astro`: edit the file as before. **Not yet published, waiting for the user's review; 2 new pictures must go to R2 first (`npm run media:upload`).**
 - Frame rate: Chrome draws the whole page at 30 frames a second while all videos on screen are slower than that. `keepPace()` plays a 2px, nearly transparent 120 fps clip (`public/brand/pace.mp4`) that prevents it. Do not remove it: Play drops from 59 to 30.
 - Videos that fail or lose their connection load themselves again (`reviveVideo()`: six tries over about 30s, then when back online or, on Play, when the clip next comes near); a missing light copy falls back to the original. At most about 30 clips stay loaded, 16 on touch screens (`releaseClips()`), because phones limit open videos per page. The local server answers range requests, which looping needs; do not remove that (`localMediaPlugin()` in `astro.config.mjs`).
 - Every video loops. Play clips behave like GIFs: silent, no controls, and a click enlarges the wall (below).
@@ -2404,7 +2407,7 @@ All six moves take 1.7s, with a match cut and a short blur at top speed. With re
 
 - Headless Chrome, pictures served from this computer at a slowed speed, seconds until the photos on the first screen are there, before > now. Slow 4G: Work 8.8 > 6.8, Me 22.8 > 16.0. 3G: Work 24.3 > 14.1. On 4G now: Work 1.4, Me 2.4.
 - 390 x 844 takes the copies; 768 x 1024 and 1440 x 900 the originals; no photo loaded in both sizes. With AVIF refused, all 33 pictures still showed. Build passes. Not tried on a real phone.
-- Open: Play's clips are still slow on weak connections; lighter phone versions of those are not made.
+- Play's clips: see the last entry.
 - Local only: not committed, pushed or uploaded.
 
 ## 2026-12-27 · Published: opening, drift, phone photos
@@ -2413,3 +2416,56 @@ All six moves take 1.7s, with a match cut and a short blur at top speed. With re
 - Live site in headless Chrome: Work 11 of 11 and Me 22 of 22 photos at 390 x 844 (phone copies), 768 x 1024 and 1440 x 900 (originals). Opening and drift at 60 frames a second. On simulated 4G the first photos are there after 1.4s on Work and 2.3s on Me.
 - Not tried on a real phone, nor in Safari or Firefox. To go back: Vercel, Deployments, Instant Rollback.
 - `media:upload` said "Sign in first" although signed in: the sign-in had run out and `npx wrangler whoami` renewed it.
+
+## 2026-12-27 · Published: lighter Play clips for phones
+
+### Play
+
+- 37 clips have a 480 copy and 24 also a 720 one (short side); a copy less than 15% lighter is not used. All clips together, on a phone: 64.2 MB became 29.0 MB on small screens, 44.8 MB on large sharp ones. Showreel 10.1 MB: 2.9 or 5.1.
+- Five keep what they had, as no copy was lighter at the same quality: monk-animation-yt, first, alpinestar-2, group2-1, saurabh-victim-card (4.7 MB, the heaviest left).
+- Enlarged, a clip with too few pixels loads a sharper file on top, as before. A missing copy falls back to the original.
+- The first set was thrown away: stalking had frayed colour edges. Now crf 24 at most and six steps more quality for colour.
+
+### Verification and release
+
+- Every copy measured against its original: brightness VMAF 96 or more, colour 43 dB or more (was 35 for disc1-loop-music). One frame of each of the 37 seen next to its original: the same.
+- Headless Chrome, 412 x 915, files from this computer at a slowed speed. 4G: the 7 clips on screen ready after 5.6s (was 8.3). Slow 4G: after 36s (was none at 38s). Work strip tests (drift, hover, touch, keyboard, reduced motion) pass.
+- Live: 61 files uploaded to R2 and checked, pull request 5, merge `9f4231a`. 361 x 720 and 412 x 915 take the copies; 768 x 1024 and 1440 x 900 don't; all clips on screen play at all four, also enlarged. On simulated 4G they are ready after 6.0s.
+- Not tried on a real phone, nor in Safari or Firefox. To go back: Vercel, Deployments, Instant Rollback.
+
+## 2026-12-28 · Me: free scroll and drift; mobile speed analysis
+
+### Me
+
+- Let go of, the strip keeps its speed (at most 7 cards a second) and slows down into the drift, from either direction. A finger or the mouse button catches it. Let go of while still, it waits .6s, then drifts.
+- Hover, opening on the first photo, arrow keys and wheel as on Work. Turned back half-way through a move, the strip stays exactly where it was.
+- With reduced motion there is no drift and a drag snaps to a photo, as before.
+- Headless Chrome, 1440 x 900, 390 x 844, 768 x 1024, 812 x 375: fling both ways, catch, still release, hover, wheel, keys, moves to Work and Play and back, resize, reduced motion: pass, 60 frames a second, longest frame 29ms. Build passes. Not tried on a real phone, nor in Safari or Firefox.
+- Local only: not committed or pushed. Backup of the script: `F:\mographman webiste revamp\backups\homepage-before-me-drift-2026-12-28.js`.
+
+### Mobile speed (nothing changed)
+
+- User's PageSpeed: 87 mobile, 94 desktop. Lighthouse here, mobile: live 76, a local build 72 and 78. The main loss is the largest picture (the Dropbox thumbnail): 4.7 to 6.4s.
+- Tried on throwaway copies of the page, media from R2, score (two runs where two are given): Google Analytics 6s after load 76; only the first picture preloaded 78; styles in the page 75; those three 87, 86; and the other Work thumbnails after the first one 95, 94 (largest picture 2.7s). Font preload removed as well: no gain (94, 95). Media from the site's own address too: 99, 99, the best case, as a subdomain still needs its own connection.
+- Also found: `showreel-2025-thumb-close.avif` is 370 KB, about ten times the others, and preloaded; on Work the page goes on to fetch Me's first photos (a 427 KB clip, `blue-green.webp` 208 KB) and Play's stills in the background, 3.2 MB in all; `r2.dev` speaks only HTTP/1.1, so six files at a time; `grain.png` could be 19 KB lighter; script and styles are not minified or kept by browsers (`max-age=0`).
+
+## 2026-12-28 · Faster loading, on phones above all
+
+### All pages
+
+- Fixes 1 to 6 of the analysis above, as in "Start here". The opening still waits for Work's neighbouring thumbnails, at most 2.5s.
+- Visitors who leave without a touch before Analytics has come are not counted.
+
+### Pictures
+
+- Showreel thumbnail for phones 370 > 112 KB, compared by eye, grain kept; new name (`-q85`), as browsers keep the old one for a year. The old one is still on R2, unused once this is live.
+- The moving clip on Me for phones 426 > 322 KB, same 66 frames and timing. Smaller sizes were tried and measured too far from the original.
+- `phone-photos.json` now says which copy belongs to which picture.
+
+### Verification and release
+
+- Lighthouse, same computer, before > now: mobile 73 > 96 and 97 (first download 3.2 > 0.5 MB, largest picture 5.5 > 2.4 to 2.7s), desktop 90 > 95. PageSpeed's own numbers may differ by some points.
+- Slow 4G, first screen ready: Work 4.3s (6.8 on 27 December), Me 8.7s (16.0). Play's 7 clips not all there after 38s, no better than before (36s).
+- Headless Chrome, 390 x 844, 768 x 1024, 1440 x 900: opened on Work, Play, Me and a project, and moved between them at once: every picture and clip on screen there. Work and Me strip tests, reduced motion, and every photo refused once: pass. At 400 kbit/s the page opens clean, with blurred previews until photos arrive.
+- Not tried on a real phone, nor in Safari or Firefox.
+- Local only: not committed, pushed or uploaded. Files from before: `F:\mographman webiste revamp\backups\before-mobile-speed-2026-12-28\` (they include the new Me strip).

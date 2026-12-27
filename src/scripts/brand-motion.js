@@ -613,9 +613,13 @@ async function openSite() {
   // The pictures on the first screen, but no longer than this after the letters have appeared.
   const pictures = [...document.querySelectorAll('main img')].filter(image => {
     const { left, right, top, bottom, width } = image.getBoundingClientRect()
-    return width && image.currentSrc && right > 0 && left < innerWidth && bottom > 0 && top < innerHeight
+    // Work's others are asked for once its first has arrived: loadThumbs() in homepage.js.
+    return width && (image.currentSrc || image.closest('.home')) && right > 0 && left < innerWidth && bottom > 0 && top < innerHeight
   })
-  const ready = Promise.allSettled([document.fonts.ready, ...pictures.map(image => image.decode())])
+  const ready = Promise.allSettled([document.fonts.ready, ...pictures.map(async image => {
+    if (!image.currentSrc) await new Promise(resolve => image.addEventListener('load', resolve, { once: true }))
+    await image.decode()
+  })])
   // The first glow ever drawn holds up the screen, so it is drawn before the disc winds up.
   brand.setAttribute('data-spinning', '')
   const asked = performance.now()
