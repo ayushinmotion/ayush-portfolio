@@ -4,9 +4,8 @@ interface Props {
   description?: string
   bodyClass?: string
   ogImage?: string
-  lcpImage?: string
-  /** Other pictures on the first screen. */
-  firstImages?: string[]
+  /** The pictures on the first screen, the main one first. */
+  firstImages?: { src: string, srcset?: string, sizes?: string }[]
 }
 
 const {
@@ -15,7 +14,6 @@ const {
     'Motion designer based in India, working with designers, creators and creative directors since 2020. Open to global collaborations for motion and identity design projects.',
   bodyClass = '',
   ogImage,
-  lcpImage,
   firstImages = [],
 } = Astro.props
 
@@ -68,10 +66,7 @@ const ogImageUrl = new URL(ogImage || '/og-image.png', siteOrigin).href
     </script>
 
     {mediaBase && <link rel="preconnect" href={mediaBase} />}
-    {lcpImage && (
-      <link rel="preload" as="image" href={lcpImage} fetchpriority="high" />
-    )}
-    {firstImages.map(image => <link rel="preload" as="image" href={image} fetchpriority="high" />)}
+    {firstImages.map(({ src, srcset, sizes }) => <link rel="preload" as="image" href={src} imagesrcset={srcset} imagesizes={srcset && sizes} fetchpriority="high" />)}
 
     <link rel="preload" as="font" type="font/woff2" href="/brand/chiron-goround-tc.woff2" crossorigin />
     <link rel="stylesheet" href="/css/homepage.css" />
@@ -83,6 +78,13 @@ const ogImageUrl = new URL(ogImage || '/og-image.png', siteOrigin).href
     -->
     <script id="site-script" src="/js/homepage.js" defer blocking="render" is:inline></script>
     <script is:inline>
+      // The logo plays first, on an empty screen (openSite() in brand-motion.js), so nothing has to wait. Should
+      // the scripts fail, the page shows anyway.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.setAttribute('data-loading', '');
+        document.getElementById('site-script').removeAttribute('blocking');
+        window.showAnyway = setTimeout(() => document.documentElement.removeAttribute('data-loading'), 8000);
+      }
       if (location.hash || location.pathname.startsWith('/projects/')) document.documentElement.setAttribute('data-waiting', '');
       else if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') document.getElementById('site-script').removeAttribute('blocking');
     </script>

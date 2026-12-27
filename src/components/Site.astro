@@ -7,7 +7,7 @@ import { PROJECTS, HOME_PROJECTS } from '../data/projects.js'
 import { PLAY } from '../data/play.js'
 import { ME } from '../data/me.js'
 import { PREVIEWS } from '../data/previews.js'
-import { mediaSrc, tinyStyle, videoMedia } from '../data/media.js'
+import { mediaSrc, phoneSet, PHONE_SIZES, tinyStyle, videoMedia } from '../data/media.js'
 import wordmarkSvg from '../assets/mgm-wordmark.svg?raw'
 
 const { project: opened } = Astro.props
@@ -41,8 +41,7 @@ const showsFirst = (index: number) => index < 2 || index === homeProjects.length
   title={opened ? `${opened.title} - Ayush` : homeTitle}
   description={opened?.description ?? opened?.shortDescription}
   bodyClass="mgm-homepage"
-  lcpImage={opened ? undefined : thumbnail(homeProjects[0])}
-  firstImages={opened ? [] : homeProjects.filter((_, index) => index && showsFirst(index)).map(thumbnail)}
+  firstImages={opened ? [] : homeProjects.filter((_, index) => showsFirst(index)).map(project => ({ src: thumbnail(project), srcset: phoneSet(thumbnailFile(project)), sizes: PHONE_SIZES }))}
 >
   <header class="site-header">
     <!--
@@ -142,6 +141,8 @@ const showsFirst = (index: number) => index < 2 || index === homeProjects.length
               style={!opened && showsFirst(index) ? tinyStyle(thumbnailFile(project)) : undefined}
             >
               <img
+                srcset={phoneSet(thumbnailFile(project))}
+                sizes={phoneSet(thumbnailFile(project)) && PHONE_SIZES}
                 src={thumbnail(project)}
                 alt=""
                 decoding={showsFirst(index) ? 'sync' : 'async'}
@@ -222,7 +223,7 @@ const showsFirst = (index: number) => index < 2 || index === homeProjects.length
               <div class="slide" data-shape={shape} style={[shape && `--shape: ${shape}`, tinyStyle(`images/me/${still ?? id}.webp`)].filter(Boolean).join('; ')}>
                 <picture>
                   {still && <source media="(prefers-reduced-motion: reduce)" data-srcset={mediaSrc(`images/me/${still}.webp`)} />}
-                  <img data-src={mediaSrc(`images/me/${id}.webp`)} alt={alt} decoding="async" draggable="false" />
+                  <img data-srcset={phoneSet(`images/me/${id}.webp`)} sizes={phoneSet(`images/me/${id}.webp`) && PHONE_SIZES} data-src={mediaSrc(`images/me/${id}.webp`)} alt={alt} decoding="async" draggable="false" />
                 </picture>
               </div>
             ))}

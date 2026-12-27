@@ -11,7 +11,7 @@ Read this section first. The dated entries below are history, and later entries 
 - Site code: `F:\website revamp codex\ayush-portfolio-review` (Astro; GitHub, Vercel, media on Cloudflare R2).
 - Run locally: start the `mographman` config in `F:\mographman webiste revamp\.claude\launch.json` (port 4321). The gitignored `.env` holds `PUBLIC_MEDIA_URL`.
 - Standing rule: everything must work on desktop, tablet and phone. Check all three sizes only for big changes that can affect the responsive layout or other elements, not for small ones such as a thumbnail swap (user, 2026-12-26).
-- Branch `revamp/design-pass-02`, pushed to GitHub with all work up to and including 2026-12-25. The work of 2026-12-26 is committed on it but not pushed, and its new media is not to be taken as uploaded unless its entry says so. Not merged into `main` or published: **mographman.com is still the old site and must stay as it is until the user says to publish** (user, 2026-12-25). GitHub, R2 and Vercel are to be kept in step with this folder (user, 2026-12-25): R2 first, then the push. Vercel builds a preview of each push.
+- **Published: mographman.com is the new site since 2026-12-27** (user), from `main` (merge `9483c27`, pull request 3). Vercel publishes every push to `main` and makes a private preview of every push to another branch. Work goes on `revamp/design-pass-02`; publish only when the user says so. GitHub, R2 and Vercel are to be kept in step with this folder (user, 2026-12-25): R2 first (`npm run media:upload`), then the push.
 
 ### What the site does now
 
@@ -19,6 +19,9 @@ Read this section first. The dated entries below are history, and later entries 
 - Logo, top center: on hover or keyboard focus, seven symbols scramble, drop to three, then become MGM (1230 ms). On touch, a tap plays it and folds back after 0.9s; holding keeps it open. Glow filter `#logo-glow`, exposure 0.10, only while hovered (or tapped, or keyboard focused) or while the disc spins with a view change (`data-spinning`); none at rest. The disc's glow is a second copy (`.brand-idle::after`) that fades in and out; on hover `brand-motion.js` fades the filter's `k3`. **It has a quiet sound** (user, 2026-12-27): MGM in real Morse (seven signs, as many as the symbols), off key at first and settling as symbols drop, then a reveal: a low tone rises an octave and opens into a warm chord as the letters appear, a note for each; low, warm beeps with rounded edges to match the round logo, with clear silence between them so they read as code (user) (`playReveal()` in `brand-motion.js`, made live, no files; `soundVolume`, `homePitch`). Browsers keep it silent until the first click, tap or key on the page. None with reduced motion.
 - Sizes (2026-12-23): logo and buttons are 25% larger than before (buttons 39px, 55px on touch). The space above and below the work is `--band` (button height + 28px); use it, never fixed paddings.
 - Spacing: every gap between cards, thumbnails, clips, buttons and social links is `--gutter` (10px), and the logo and buttons sit midway between the work and the screen edge on every view (`centreChrome()`). On Me the logo is in the same band as on a project, and the buttons stand exactly midway between the strip and the bottom of the screen (user, 2026-12-27; worked out in `centreChrome()`, `--below` is gone). Nothing may overlap, at rest or in motion (user, 2026-12-24).
+- **Not yet published, waiting for the user's review** (2026-12-27): the opening animation, the drifting strip with its hover glide, pictures that load again, and smaller photos for phones. The user reviews every change before it goes live.
+- Opening (user, 2026-12-27): on an empty screen the disc winds up in the middle through one turn (.65s), opens at top speed into the reveal (symbols, MGM), and once the page is ready folds back into the disc **while** rising to its place, one movement (.9s) on the view changes' easing made 25% tighter (user: `cubic-bezier(.81, 0, .19, 1)` in `homepage.css`, which the fold follows by itself); the page fades in with an 18px rise. About 3.3s in all on a fast connection. `openSite()`, `windUp()` in `brand-motion.js`; `[data-loading]` in `homepage.css`, set in `BaseLayout.astro`, which shows the page after 8s if the scripts fail. On every full page load, not on view changes; not with reduced motion. Silent, as browsers allow no sound yet.
+- Work drifts by itself, right to left, 41px a second on a laptop and 28 on a phone (user, 2026-12-27; `idle()`, `idlePace()`), **and is already moving as the page fades in** (user). A hovered card glides to the middle, stays and plays its montage; off it, the drift goes on. A card from the side slides away from under the mouse, so it is kept until the mouse has moved 40px onto another card or off the strip, and a click opens the card that plays. After a scroll, swipe or view change it waits .6s; it holds for a finger or keyboard focus. Not with reduced motion. The strip may now rest between two cards.
 - Logo disc and view changes (user, 2026-12-24): each view change flips the disc's direction once. It speeds up in the new direction (to 7.5 turns a second; user, 2026-12-27: 25% faster than before), eases down to idle speed and keeps that direction, hover included, until the next change (`spinDisc()`, `spinWithView()`). Between Work and Play its speed follows the scroll's own easing; to and from Me too (2026-12-26). Going back part-way keeps the current direction, as it is the same move reversed. A page load starts anticlockwise.
 - Button shape (user, 2026-12-24): plain round ends (`border-radius: 999px`). Apple-style smooth corners were tried and turned down; do not bring them back.
 - Me (`#me`; user, 2026-12-26): words about the user, Get in touch and, **right under it, the social links** (user, 2026-12-27; they were under the strip), then a strip that scrolls sideways like Work's, a bit smaller, all centred. The strip holds **21 of the user's photos and one clip** (2026-12-27; the one with the drawing was removed, user), listed in order in `src/data/me.js`, made from `F:\mographman webiste revamp\Me media` by `scripts/make-me-photos.mjs`, each cropped to only the part that matters (user). **When a photo is cropped, the crop is 16:9** (user, 2026-12-27). **Only a picture the user wants to see whole, or that loses too much at 16:9, gets a card in its own shape, as tall as the others; no blurred or added sides, and no awkward close-ups** (user, 2026-12-27): `shape` in `me.js`, so far Crime Master Motion, the portrait, the cold coffee, the flower, the suit, the blue-green one the black and white one by the window and the motorbike; the last five show the whole photo (user). **The "animation is my pasion" clip is in the middle every time Me is opened** (user, 2026-12-27): it stands first in `me.js`, and `changeView()` puts the strip back to it. The strip then stops at each card's own middle (`stops`, `stopAt()`, `stopAfter()`, `layStops()` in `meStrip`). **The words start as far below the logo as on a project** (user, 2026-12-26: centred on the screen left a huge gap); the links stand 20px below Get in touch, the strip keeps clear of the Play, Work and Me buttons, and the room left over is shared equally between above and below the strip. Cards are 16:9 unless given a shape, a little smaller than Work's (44vw; 68vw on phones; 72vw on upright tablets, larger than Work's there, to keep the gaps down), and shrink where the screen is short; phones held sideways have the strip beside the words, and small ones the links beside Get in touch. `meStrip` in `homepage.js` (shares `bendCards()`, `placeCards()`, `driftCards()`, `spring()` with Work), `.about-*` in `homepage.css`, `ME` in `Site.astro`. The clip is an animated WebP, so the slices of a bent card show it like a photo; a still stands in under reduced motion. The five cards nearest the middle load after the page, the rest when Me is first opened.
@@ -51,8 +54,11 @@ Read this section first. The dated entries below are history, and later entries 
 - **Media quality (user, 2026-12-25): as good as the originals, no visible loss.** Pictures are always the original. A video's light copy (`videos/light/`, `data-small`) plays only where it has a pixel for every pixel of the screen (`lightEnough()`), and only exists if it is lighter than the original. GIFs play as silent videos (`isGif()` in `src/data/media.js`), so the 22 Dropbox ones stop off screen.
 - **After adding or changing a video or GIF: `npm run media:light`, then `npm run media:upload`.** The first (`scripts/make-light-media.mjs`) needs ffmpeg and `MEDIA_COPY="F:/mographman webiste revamp/ayush-portfolio-media"` for files that are only online, and lists what it made in `src/data/light-media.json`, which goes into git. The second (`scripts/upload-new-media.mjs`, `--check` to only compare) builds the site and adds the files its pages use and R2 lacks; it never replaces or deletes anything. A changed file needs a new name.
 - First paint (2026-12-26): Work must be right before `homepage.js` runs. `--frame-width`, `--frame-top` and the resting places of the logo and buttons in `homepage.css` give the same places as `measure()` and `centreChrome()`: change both together. The script now loads in the head (`BaseLayout.astro`). The three cards on screen, all Play clips and, on a project's own address, its first 12 pictures or videos carry a tiny copy of their picture (`--tiny`, `src/data/tiny-thumbs.js`): after changing a thumbnail, a Play clip or the top of a project run `MEDIA_COPY="F:/mographman webiste revamp/ayush-portfolio-media" node scripts/make-tiny-thumbs.mjs`.
+- `warmUp()` (next line) no longer runs right after loading on Work: it made the drift stutter on a first visit. It runs only while the strip stands still, under a held card or after a scroll (2026-12-27).
 - First move (2026-12-26): the first time an effect is drawn, the browser builds graphics programs for it and the page stands still. `warmUp()` in `homepage.js` draws everything the move from Work to Play needs once, right after loading, on invisible copies (`.warm-up`, opacity .001; at .004 they showed on the dark background, so never raise it). It must keep drawing the same things as the move: if the move, the glows or the cards change, change it too. It stands aside for hover fades and scrolling, and stops when a move starts. Its clip is `web1.mp4` (17 KB), the lightest on Play; if that leaves Play, name another in `warmClip`.
 - Loading: a few videos at a time (4, on touch screens 2), those on screen first (`queueVideo()`). A project's stills load as they come near.
+- Pictures that fail are asked for again, six times over about a minute and when back online (`revivePicture()`); the tiny copy shows meanwhile. Me loads four photos at a time, nearest first.
+- Phones (under 700px wide) get smaller copies of the photos on Work and Me (user, 2026-12-27: faster, without losing quality): `images/phone/**.avif`, made by `npm run media:phone` (run it after changing a thumbnail or a Me photo), listed in `src/data/phone-photos.json`, used through `phoneSet()` in `media.js`. Wider screens keep the originals. AVIF, as WebP visibly loses colour detail; a browser that can't open it falls back to the original (`revivePicture()`). **Not on R2 yet: run `npm run media:upload` before publishing (30 files).**
 - Frame rate: Chrome draws the whole page at 30 frames a second while all videos on screen are slower than that. `keepPace()` plays a 2px, nearly transparent 120 fps clip (`public/brand/pace.mp4`) that prevents it. Do not remove it: Play drops from 59 to 30.
 - Videos that fail or lose their connection load themselves again (`reviveVideo()`: six tries over about 30s, then when back online or, on Play, when the clip next comes near); a missing light copy falls back to the original. At most about 30 clips stay loaded, 16 on touch screens (`releaseClips()`), because phones limit open videos per page. The local server answers range requests, which looping needs; do not remove that (`localMediaPlugin()` in `astro.config.mjs`).
 - Every video loops. Play clips behave like GIFs: silent, no controls, and a click enlarges the wall (below).
@@ -74,18 +80,19 @@ Read this section first. The dated entries below are history, and later entries 
 
 ### Open items
 
-- Me: the crops and order of the photos are not yet confirmed by the user, nor is the move to it. More GIFs or videos may come. `images/me/` is not on R2 yet: `npm run media:upload` before the push. Mist, balcony and blue-green are small files (769 to 1130px wide) and look a little soft on sharp screens; better originals would help.
-- R2 is up to date (2026-12-25): all 575 files the new site uses are online. The bucket `ayush-portfolio-media` belongs to the user's ayushinmotion Cloudflare account (not ayushsharma00765 or themographman). 618 files, 399 MB; the free plan has 10 GB, 1 million writes and 10 million reads a month, and **must not be exceeded** (user).
-- **No duplicates or leftovers in R2** (user, 2026-12-25). Everything there is used by the live or the new site. 43 files (30.6 MB) are used only by the live site: remove them after the new site is published, not before, and ask first.
+- Me: the crops and order of the photos are not yet confirmed by the user, nor is the move to it. More GIFs or videos may come. `images/me/` is on R2 (2026-12-27). Mist, balcony and blue-green are small files (769 to 1130px wide) and look a little soft on sharp screens; better originals would help.
+- R2 is up to date (2026-12-27): all 620 files the site uses are online. The bucket `ayush-portfolio-media` belongs to the user's ayushinmotion Cloudflare account (not ayushsharma00765 or themographman). 618 files, 399 MB on 2026-12-25, 57 added since; the free plan has 10 GB, 1 million writes and 10 million reads a month, and **must not be exceeded** (user).
+- **No duplicates or leftovers in R2** (user, 2026-12-25). Everything there is used by the live or the new site. 43 files (30.6 MB) are used only by the live site: the new site is published now, so they can go, but ask first, and keep them while the user may still want to roll back.
 - Not yet confirmed by the user: the down-scrolling project page, its upright move, the 16:9 thumbnails.
 - Sharper artwork wanted from the user: the Space wallet (only an 808 x 632 picture was found, enlarged 2.3 times), the Livsain cover (only an 808 x 632 copy was found, so it is a little soft) and the MPL logo animation (made from the Behance GIF).
 - Filling the other projects from Behance: the user directs each one. Done: Animated reels, Showreel 2025, Dropbox, Space, Karan showreel, Berger Paints, Adrush, Livsain, Trisecure, M11 Studio and Karan showreel (the last six in full, in Behance's order). On Karan showreel the goal of the project comes right after About Client, and Behance's closing "Book a call" and follow links are left out (user, 2026-12-25); do not put them back. No project has a "View full project here" link to Behance (user, 2026-12-25). None waiting. All listed on https://www.behance.net/themographman.
 - Animated reels: on Behance, reels 6 and 7 have the same description ("prioritize excellence, success will follow"), probably a copy-paste slip. Ask the user for the right one. Behance says the year is 2022 and the tools Illustrator and After Effects; the site says 2022-2023, After Effects and Premiere Pro (left as is).
 - Not yet confirmed by the user: the new Animated reels page.
-- The media address (`PUBLIC_MEDIA_URL`) is R2's `r2.dev` one, which Cloudflare slows down under load and does not cache; it recommends a custom domain for a live site. Worth doing before Play goes live, as it loads many clips. Not raised with the user before 2026-12-24.
+- Moving the media from R2's `r2.dev` address (rate-limited, for development only) to `media.mographman.com`: **prepared on 2026-12-27, DNSSEC off at Squarespace since 21:38 that day (India time), nameservers not switched**. Not before 2026-12-28 21:40, and only once no DNS service rejects the domain any more. See the last entries for the steps left. The user wants to stay on Cloudflare's free plan.
 - Is Berger Paints client work? It is marked Case Study and is still on home and all projects.
 - The first move from Work to Play is much smoother but not perfect: about 50 frames a second with one pause of .1 to .15s, against 60 and none from the second move on (2026-12-26, headless Chrome). Only tried in Chrome on one computer.
-- Publish to mographman.com.
+- The merge of 2026-12-22 into `main` was never published by Vercel; the cause is unknown. The one of 2026-12-27 was, at once.
+- In the Claude app's browser pane the view changes crawl (about 2 frames a second); the same build runs at 55 to 61 in headless Chrome. Measure there, not in the pane.
 - Approved on screen (2026-12-23): delayed follow, grain, glows, return to home without jerk, tablet spacing.
 - Play clips the user may want to drop: the MTV logo clip that swears, and one of the two near-identical Garden Atelier clips. No answer yet.
 - Not yet confirmed by the user, from 2026-12-24: the bottom buttons no longer jumping, the spacing pass, the category menu making room, and the logo disc's spin.
@@ -2316,3 +2323,86 @@ All six moves take 1.7s, with a match cut and a short blur at top speed. With re
 - Also: turning back part-way, the wheel taking over, a project left part-way down, a project opened from a side card, back and forward, reduced motion. No script errors, build passes.
 - Open: the first time Play or a project opens after loading the page, single frames can still take 0.1 to 0.2s while its media loads; after that moves run at 60 frames a second but for an odd frame. Not tried on a real phone or tablet, nor in Safari or Firefox.
 - Local only: not committed, pushed or uploaded. Copies from before: `F:\mographman webiste revamp\backups\*-before-seamless-moves-2026-12-27.*`.
+
+## 2026-12-27 · Published to mographman.com
+
+### Release
+
+- The user asked to publish. 57 media files uploaded to R2 (none replaced or deleted), work committed (`454b961`), pushed, and merged into `main` through pull request 3 (`9483c27`). Vercel published it within a minute. No change to the domain or DNS: the domain is registered at Squarespace and points at Vercel.
+- To go back: Vercel, Deployments, Instant Rollback. The old site's media is still on R2.
+
+### Verification
+
+- Preview: all 14 pages and the files they name load; Work, Play, Me and a project at 1440 x 900, Work and Me at 375 x 812, Work at 768 x 1024. No console errors.
+- Headless Chrome, 1440 x 900, on the same build: moves between Work, Play and Me at 55 to 61 frames a second, longest single frame 109 ms (first move to Play), no script errors.
+- Live: every page answers, old addresses included; mographman.com leads to www.mographman.com.
+- Not tried on a real phone or tablet, nor in Safari or Firefox.
+- Live `homepage.js`: fetched uncompressed with curl, 4 of 12 downloads stalled part-way; compressed, as browsers ask for it, 0 of 12, and 12 of 12 were quick in the browser. Cause not found, seen from the user's connection only. Give curl a time limit when checking.
+
+## 2026-12-27 · Media address: Cloudflare prepared, nothing switched
+
+- A custom address for R2 needs the domain's DNS at Cloudflare, in the account that holds the bucket (`media.` alone needs their Business plan). `mographman.com` is added there on the Free plan (user) and is "pending". The domain stays registered at Squarespace.
+- All 12 records of Squarespace are in Cloudflare with the same values: A, `www`, `_domainconnect`, five Google MX, two Google and two Vercel TXT. All are "DNS only"; Cloudflare had set three to "Proxied". Keep them so: the site goes straight to Vercel. Two extras were turned off when adding it: changing robots.txt and sharing site insights.
+- Verified: both Cloudflare nameservers answer the same as the current ones for all 12 records. For the public nothing changed: old nameservers, DNSSEC on, site up.
+- Steps left, each with the user's yes: 1. DNSSEC off at Squarespace, then wait a day (with it on, the switch can take site and email down). 2. Compare the records again, then nameservers at Squarespace to `asa.ns.cloudflare.com` and `damon.ns.cloudflare.com` (up to 48 hours). 3. Check site and email both ways; DNSSEC on again through Cloudflare. 4. R2 bucket, Settings, Custom Domains: `media.mographman.com`. 5. Check all files there, then `PUBLIC_MEDIA_URL` in Vercel and `.env`, preview, publish. Keep `r2.dev` on while a rollback may be needed.
+- Until the switch, a DNS change at Squarespace must be made in Cloudflare as well.
+- The domain has no SPF or DMARC record, and no DKIM was found; Cloudflare recommends SPF and DMARC against fake mail in its name. Not added: not asked for.
+
+## 2026-12-27 · Media address: DNSSEC off
+
+- Turned off at Squarespace on the user's yes, at about 21:38 India time. The .com registry dropped it at once. Nameservers, records and email settings are untouched.
+- **Side effect, not foreseen:** Squarespace stopped signing at the same moment, while DNS services may remember for up to 24 hours that the domain should be signed. Until then some of them reject it, so some visitors and mail may not get through. Lookups that failed within the first minute or so: Google 8, 7, then 16 of 24; Cloudflare 4, 0, then 1 of 24. All were right with the DNSSEC check left out.
+- Do not turn DNSSEC on again to mend it: new keys may not match what is remembered. It ends by itself by about 21:40 on 2026-12-28. Google's https://dns.google/cache (type DS) should clear it sooner; it has a robot check, so the user has to do it.
+- When DNSSEC goes on again at Cloudflare and is ever to be turned off, remove the DS record at the registrar first and wait a day before the signing stops.
+- The user cleared Google's cache (type DS). At 21:40 no lookup failed any more, 0 of 24 at Google and 0 of 24 at Cloudflare; Quad9 and OpenDNS answer too. Other providers may still reject the domain until about 21:40 on 2026-12-28. Next: check again then, compare the records, and only then the nameservers, with the user's yes.
+
+## 2026-12-27 · Opening animation, drifting strip, pictures that load again
+
+### All pages
+
+- New opening with the logo (user), as under Start here. No scrollbar and no sideways shift during it. The warm-up of the graphics now waits until it is over.
+- Pictures that fail load again. A view's title no longer gets a blue focus box.
+
+### Work
+
+- The strip drifts when left alone; the hovered card glides to the middle (user). Coming back from Play or Me it stands exactly where it was left, also between two cards.
+
+### Me
+
+- A friend of the user saw no photos in Chrome on Android, on 4G (screenshot). Every photo request had failed. Reproduced by refusing each photo once: the published site then never shows any of the 22, the new code shows all. All 22 loaded here from the live site. Why they failed on that phone is not known; the likely cause is the `r2.dev` address, which limits traffic. If that network blocks the address, loading again does not help: only the move to `media.mographman.com` does.
+
+### Throttle test
+
+- This build, media from R2, Chrome as an Android phone, an empty cache. Seconds until the page is open / until everything on the first screen is loaded:
+  - 4G (9 Mbps): Work 4.5 / 2.3, Play 4.2 / 9.9, Me 3.9 / 3.6, Dropbox 3.9 / 2.1.
+  - Slow 4G (1.4 Mbps): Work 8.1 / 12.2, Play 6.2 / one of seven clips after 25, Me 5.9 / 21.9, Dropbox 5.6 / 10.8.
+  - 3G (.4 Mbps): Work 14.1 / 41.9, Me 14.3 / none after 42.
+- Nothing refused or failed. 57 to 60 frames a second, but for Work on 4G: about 25 for the first moment after opening, longest frame .3s, while the graphics warm up.
+
+### Verification and release
+
+- Headless Chrome. Opening: 1440 x 900 (Work and a project), 768 x 1024 and 375 x 812 (Work), 375 x 812 (Play), 812 x 375 (Me): in the exact middle, no jump at the end, fold and rise within .01 of each other. Drift and hover at 1440 x 900: sides, leaving mid-glide, wheel, click on a glided card, back, turning a move round, keyboard. Touch at 375 x 812: finger down, tap, swipe. Reduced motion. No script errors, build passes.
+- Not tried on a real phone or tablet, nor in Safari or Firefox.
+- Open: the drift starts 1.5 to 3s after the page opens, as it waits for the warm-up. Smaller photos for phones: see the last entry.
+- Local only: not committed or pushed. No new media. Copies from before: `F:\mographman webiste revamp\backups\*-before-idle-drift-2026-12-27.js` and `*-before-loader-2026-12-27.*`.
+
+## 2026-12-27 · Opening: tighter easing, drift from the start
+
+- The rise and the fold of the logo are 25% tighter (user). The drift runs at full speed from the first moment the page shows (user); this replaces the wait of 1.5 to 3s in the entry before.
+- That wait was for `warmUp()`. Run together, a browser's first visit drifted at 40 frames a second with pauses up to .27s; now 60 and none. The cost: going to Play on a first visit without having hovered a card or scrolled, that first move runs at about 23 frames a second instead of 37; after a hover 39.
+- Headless Chrome, 1440 x 900: fold and rise within .01 of each other. Hover, wheel, touch (375 x 812), keyboard, view changes and reduced motion tried again. Build passes. Not tried on a real phone, nor in Safari or Firefox.
+- Local only: not committed or pushed, waiting for the user's review.
+
+## 2026-12-27 · Smaller photos for phones
+
+### Work, Me
+
+- 30 of 32 photos have a phone copy: 4.6 MB in all became 2.1 MB. Each was compared with the original at the size a phone shows it: 39 to 46 dB, no difference to the eye. Crime Master and blue-green keep the original, as no copy was good enough. The moving clip on Me (437 KB) is unchanged and now the heaviest thing there.
+- The upload script reads srcset addresses too, and knows AVIF.
+
+### Verification and release
+
+- Headless Chrome, pictures served from this computer at a slowed speed, seconds until the photos on the first screen are there, before > now. Slow 4G: Work 8.8 > 6.8, Me 22.8 > 16.0. 3G: Work 24.3 > 14.1. On 4G now: Work 1.4, Me 2.4.
+- 390 x 844 takes the copies; 768 x 1024 and 1440 x 900 the originals; no photo loaded in both sizes. With AVIF refused, all 33 pictures still showed. Build passes. Not tried on a real phone.
+- Open: Play's clips are still slow on weak connections; lighter phone versions of those are not made.
+- Local only: not committed, pushed or uploaded.

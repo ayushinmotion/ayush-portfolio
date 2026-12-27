@@ -24,6 +24,51 @@ let ignoreClickUntil = 0;
 let wheel;
 let wheelTimer;
 
+// A picture that fails, on a weak connection or when the media address turns it away, is asked for again: six
+// times over about a minute, and once more whenever the connection is back.
+const pictureTries = new WeakMap();
+function revivePicture(image) {
+  const tried = pictureTries.get(image) ?? 0;
+  if (tried > 5 || !image.getAttribute('src')) return;
+  pictureTries.set(image, tried + 1);
+  setTimeout(() => {
+    // The copy for phones may be the trouble, so after a second failure the original is used.
+    if (tried) image.removeAttribute('srcset');
+    if (image.isConnected) image.src = image.getAttribute('src');
+  }, Math.min(1000 * 2 ** tried, 20000) * (.75 + Math.random() / 2));
+}
+const failedPictures = () => [...document.images].filter(image => image.getAttribute('src') && !image.closest('.slice') && image.complete && !image.naturalWidth);
+document.addEventListener('error', event => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement)) return;
+  // Hidden meanwhile, so its tiny copy shows and not a broken picture with its description.
+  image.setAttribute('data-failed', '');
+  // A bent card's slices hold copies, which follow the picture itself.
+  if (!image.closest('.slice')) revivePicture(image);
+}, true);
+document.addEventListener('load', event => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement)) return;
+  image.removeAttribute('data-failed');
+  if (!pictureTries.has(image)) return;
+  pictureTries.delete(image);
+  image.closest('[style*="--tiny"]')?.style.removeProperty('--tiny');
+  for (const copy of image.closest('.slide')?.querySelectorAll('.slice img[data-failed]') ?? []) {
+    if (!image.srcset) copy.removeAttribute('srcset');
+    copy.src = copy.getAttribute('src');
+  }
+}, true);
+window.addEventListener('online', () => {
+  for (const image of failedPictures()) {
+    pictureTries.delete(image);
+    revivePicture(image);
+  }
+});
+// Those that failed before this ran.
+for (const image of failedPictures()) {
+  image.setAttribute('data-failed', '');
+  revivePicture(image);
+}
 
 // The strip bends while it moves, the faster the more, and lies flat at rest. Scrolling
 // forward brings its ends towards you; scrolling back curves them away.
@@ -154,6 +199,11 @@ function followSpeed(now) {
 // again in .4s. One at a time, and only while the strip and the views are still. Touch has no hover.
 let mouse;
 let previewed;
+// The card brought to the middle for the mouse, whether it is still on its way, and where the mouse was when
+// the strip last came to rest.
+let held;
+let gliding = false;
+let heldFrom;
 let previewsWanted = false;
 const canHover = matchMedia('(any-hover: hover)');
 
@@ -162,8 +212,19 @@ function updatePreview() {
   const still = Math.abs(position - destination) < .03 && Math.abs(velocity) < .3 && Math.abs(bend) < .15
     && !wheel && !gesture?.dragging && !motion && !home.hidden && !document.hidden;
   // Looked up each time, as cards also move under a mouse that lies still.
-  const wanted = mouse && still && !reduceMotion.matches
+  let wanted = mouse && still && !reduceMotion.matches
     ? document.elementFromPoint(mouse.x, mouse.y)?.closest('.slide') ?? undefined : undefined;
+  // The hovered card glides to the middle (user asked), by idle(). One from the side slides away from under the mouse, so
+  // it is kept until the mouse has clearly moved to another card, or off the strip.
+  if (!mouse || !still || reduceMotion.matches) held = undefined;
+  else {
+    const free = !heldFrom || Math.hypot(mouse.x - heldFrom.x, mouse.y - heldFrom.y) > 40;
+    if (held && (gliding || !free || !wanted)) wanted = held;
+    else if (wanted && free && wanted !== held) {
+      held = wanted;
+      gliding = true;
+    }
+  }
   if (wanted === previewed) return;
   if (previewed) endPreview(previewed);
   previewed = wanted;
@@ -213,6 +274,7 @@ function restPreview(slide) {
   slide.previewing = false;
   slide.preview.pause();
   if (slide.preview.currentTime) slide.preview.currentTime = 0;
+  keepPace();
 }
 
 function loadPreview(preview) {
@@ -267,7 +329,7 @@ for (const type of ['pointerover', 'pointermove']) {
   });
 }
 carouselWindow.addEventListener('pointerleave', () => {
-  mouse = undefined;
+  mouse = heldFrom = undefined;
   updatePreview();
 });
 document.addEventListener('visibilitychange', updatePreview);
@@ -339,7 +401,7 @@ function measure() {
   centreChrome();
 }
 
-function markActive(index) {
+function markActive(index, quiet = false) {
   if (index === activeIndex) return;
   const oldSlide = slides[activeIndex];
   const moveFocus = oldSlide === document.activeElement;
@@ -354,6 +416,8 @@ function markActive(index) {
     slide.setAttribute('aria-hidden', 'true');
   });
 
+  // The strip drifting by itself is not read out.
+  if (quiet) return;
   const title = slides[index].getAttribute('aria-label').replace(/^Open /, '');
   status.textContent = title + ', ' + (index + 1) + ' of ' + slideCount;
 }
@@ -415,10 +479,99 @@ function moveTo(index, releaseVelocity = velocity) {
   else if (!animation) animation = requestAnimationFrame(tick);
 }
 
+// The next card this way. The strip may have been caught between two; one as good as in the middle counts as there.
+function nextFrom(spot, direction) {
+  const nearest = Math.round(spot);
+  if (Math.abs(spot - nearest) < .2) return nearest + direction;
+  return direction > 0 ? Math.ceil(spot) : Math.floor(spot);
+}
+
 function step(direction) {
   const nearest = Math.round(position);
-  moveTo(clamp(Math.round(destination) + direction, nearest - 2, nearest + 2));
+  moveTo(clamp(nextFrom(destination, direction), nearest - 2, nearest + 2));
 }
+
+// Left alone, the strip drifts slowly from right to left like a film strip (user asked). It stops while
+// the mouse is on a card, which glides to the middle and plays its montage, while a finger is down and while a card has the
+// keyboard's focus, and goes on after. Flat, without the bend and trailing of a scroll. Not with
+// reduced motion.
+const idlePace = () => 24 + innerWidth * .012; // Pixels a second: 41 on a laptop, 28 on a phone.
+const idleWait = 600; // After a scroll, a swipe or a view change has come to rest, in milliseconds.
+// The logo is still playing on the empty screen: see openSite() in brand-motion.js.
+const siteOpening = () => document.documentElement.hasAttribute('data-loading');
+let idleFrame = 0;
+let idleTime = 0;
+let idleRate = 0; // Its speed, in shares of idlePace().
+let idleAim = 0;
+let idleFrom = 0;
+
+function idle(now) {
+  idleFrame = 0;
+  if (home.hidden || reduceMotion.matches) {
+    idleTime = idleRate = 0;
+    return;
+  }
+  idleFrame = requestAnimationFrame(idle);
+  const elapsed = idleTime ? clamp((now - idleTime) / 1000, 0, .05) : 0;
+  idleTime = now;
+  if (animation || Math.abs(bend) > .02 || wheel || gesture?.dragging || motion) {
+    idleRate = 0;
+    // A card that stops under a still mouse stays where it is.
+    heldFrom = mouse;
+    // The last of the spring and the bend is too slight to see, so the wait runs through it.
+    if (wheel || gesture?.dragging || motion || Math.abs(position - destination) > .03 || Math.abs(bend) > .1) idleFrom = now + idleWait;
+    return;
+  }
+  if (!geometry) return;
+  const pace = idlePace() / geometry.step;
+  if (held) {
+    if (!gliding) return;
+    const away = relativePosition(slides.indexOf(held) - position);
+    if (Math.abs(away) < .0008 && Math.abs(idleRate * pace) < .01) {
+      gliding = false;
+      idleRate = idleAim = 0;
+      heldFrom = mouse;
+      moveIdly(away);
+      return;
+    }
+    // A spring towards a point that itself eases over to the card, so it sets off as softly as it lands,
+    // from whatever speed the strip has.
+    idleAim += (away - idleAim) * (1 - Math.exp(-elapsed / .1));
+    const [moved, speed] = spring(0, idleRate * pace, idleAim, 8.5, elapsed);
+    idleAim -= moved;
+    idleRate = speed / pace;
+    moveIdly(moved);
+    return;
+  }
+  gliding = false;
+  idleAim = 0;
+  // It is already moving as the page fades in (user asked).
+  const { loading } = document.documentElement.dataset;
+  if (loading === 'leaving') idleRate = 1;
+  const wanted = loading !== '' && now >= idleFrom
+    && !previewed && !gesture && !carousel.querySelector('.slide:focus-visible');
+  // Eases in, and out somewhat quicker, as does what is left of a glide.
+  idleRate += ((wanted ? 1 : 0) - idleRate) * (1 - Math.exp(-elapsed / (wanted && Math.abs(idleRate) <= 1 ? .5 : .12)));
+  if (!wanted && Math.abs(idleRate) < .02) idleRate = 0;
+  if (idleRate) moveIdly(idleRate * pace * elapsed);
+}
+function moveIdly(by) {
+  position = destination = bendFrom = wrap(position + by);
+  velocity = 0;
+  render();
+  const middle = wrap(Math.round(position));
+  if (middle === activeIndex) return;
+  markActive(middle, true);
+  loadPreviews();
+}
+function startIdle() {
+  idleFrame ||= requestAnimationFrame(idle);
+}
+reduceMotion.addEventListener('change', startIdle);
+// Reached with the keyboard, the card comes to the middle.
+carousel.addEventListener('focusin', event => {
+  if (!motion && !wheel && !animation && position % 1 && event.target.matches('.slide:focus-visible')) moveTo(Math.round(position));
+});
 
 function dragStart(event) {
   if (!event.isPrimary || event.button !== 0 || !geometry || gesture || (rush && rush.onFar === rush.rate < 0)) return;
@@ -490,9 +643,17 @@ carouselWindow.addEventListener('pointerleave', event => {
 
 carouselWindow.addEventListener('click', event => {
   const slide = event.target.closest('.slide');
-  if (!slide) return;
+  if (!slide && !held) return;
   if (event.detail && performance.now() < ignoreClickUntil) {
     event.preventDefault();
+    return;
+  }
+  // It opens the card that plays, also where that has glided away from under the mouse.
+  if (event.detail && held && slide !== held) {
+    event.preventDefault();
+    event.stopPropagation();
+    const { ctrlKey, metaKey, shiftKey } = event;
+    held.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey, metaKey, shiftKey }));
     return;
   }
   // A tap while the strip is still flying only brings that card to the middle.
@@ -515,8 +676,9 @@ function finishWheel() {
   const distance = wheel.target - wheel.start;
   let index = Math.round(wheel.target);
   // A wheel detent can advance a project without requiring a full trackpad swipe.
-  if (index === wheel.start && Math.abs(distance) >= .18) {
-    index += Math.sign(distance);
+  if (Math.abs(distance) >= .18) {
+    const next = nextFrom(wheel.start, Math.sign(distance));
+    index = distance > 0 ? Math.max(index, next) : Math.min(index, next);
   }
   moveTo(index);
 }
@@ -530,7 +692,7 @@ home.addEventListener('wheel', event => {
   if (!delta) return;
   event.preventDefault();
 
-  wheel ??= { start: Math.round(position), target: position };
+  wheel ??= { start: animation ? Math.round(position) : position, target: position };
   const distance = delta * unit / Math.min(geometry.step, 400);
   wheel.target += clamp(distance, -1, 1);
 
@@ -564,14 +726,28 @@ const meStrip = (() => {
   const box = region.querySelector('.carousel-window');
   const cards = [...box.querySelectorAll('.slide')];
   for (const card of cards) addSlices(card, card.querySelector('picture'));
-  // The first cards to be seen load once the page itself has, the rest when Me is first opened.
+  // The first cards to be seen load once the page itself has, the rest when Me is first opened. Nearest the middle
+  // first and four at a time: all at once they held one another up on a phone's connection, and the media
+  // address turns some away when asked for too many.
+  const waiting = new Set();
+  let loading = 0;
   function load(some) {
-    for (const card of some) {
-      if (card.loaded) continue;
+    for (const card of some) if (!card.loaded) waiting.add(card);
+    while (waiting.size && loading < 4) {
+      const away = card => Math.abs(offsetOf(cards.indexOf(card)));
+      const card = [...waiting].reduce((one, other) => away(other) < away(one) ? other : one);
+      waiting.delete(card);
       card.loaded = true;
+      loading += 1;
       for (const source of card.querySelectorAll('source')) source.srcset = source.dataset.srcset;
-      for (const image of card.querySelectorAll('img')) image.src = image.dataset.src;
-      card.querySelector('img').decode().then(() => card.style.removeProperty('--tiny'), () => {});
+      for (const image of card.querySelectorAll('img')) {
+        if (image.dataset.srcset) image.srcset = image.dataset.srcset;
+        image.src = image.dataset.src;
+      }
+      card.querySelector('img').decode().then(() => card.style.removeProperty('--tiny'), () => {}).then(() => {
+        loading -= 1;
+        load([]);
+      });
     }
   }
   // Further to the left, as those rush past on the way from Work.
@@ -870,7 +1046,7 @@ window.addEventListener('resize', () => {
 let pace;
 let warming = false;
 function keepPace() {
-  const wanted = Boolean(navigator.userAgentData) && !document.hidden && !reduceMotion.matches && (clipsInView.size + caseInView.size > 0 || Boolean(previewed) || rush?.far === playView || rush?.near === playView || Boolean(rush?.playing) || warming);
+  const wanted = Boolean(navigator.userAgentData) && !document.hidden && !reduceMotion.matches && (clipsInView.size + caseInView.size > 0 || Boolean(previewed) || slides.some(slide => slide.previewing) || rush?.far === playView || rush?.near === playView || Boolean(rush?.playing) || warming);
   if (!wanted) return pace?.pause();
   if (!pace) {
     pace = document.createElement('video');
@@ -1850,6 +2026,7 @@ function showView(moveFocus = false, selected = requestedView()) {
   markLinks(selected);
   if (selected.id === 'home') {
     measure();
+    startIdle();
     if (projectIndex >= 0) {
       destination = projectIndex;
       // A jump straight to a project is not scrolling, so it doesn't bend.
@@ -2078,7 +2255,7 @@ function startRush(opening, near, far) {
   const toCard = card < 0 ? 0 : relativePosition(card - position);
   const glide = Math.abs(toCard) > .001 ? { from: position, by: toCard, time: 0 } : undefined;
 
-  const stripSpot = opening ? position + (glide?.by ?? 0) : Math.round(position);
+  const stripSpot = opening ? position + (glide?.by ?? 0) : position;
   const meSpot = meStrip.at;
   // How far each side runs: a third of its top speed's worth before the swap, a quarter after it.
   let nearSpeed = speed / (near === home ? geometry.step : .9) / nearZoom;
@@ -2095,7 +2272,7 @@ function startRush(opening, near, far) {
   rush = {
     side: 0, glide,
     near, far, heading, leaving, nearChrome, farChrome, nearZoom, farZoom,
-    // Home's end of the move is a strip at rest; it may have been caught between two cards.
+    // Home's end of the move, which may be between two cards, as the strip drifts.
     stripSpot,
     wallSpot: wallAt,
     meSpot,
@@ -2348,10 +2525,10 @@ function endRush() {
   // Both views come to rest where they were left, unless someone has moved them on.
   const moved = handed && (onFar ? far : near);
   if (near === home && moved !== home) {
-    position = destination = bendFrom = wrap(Math.round(stripSpot));
+    position = destination = bendFrom = wrap(stripSpot);
     velocity = 0;
     render();
-    markActive(destination);
+    markActive(wrap(Math.round(position)));
   }
   if (far === meView && moved !== meView) {
     if (meView.hidden) meStrip.jump(meStrip.stopAt(meSpot));
@@ -2510,9 +2687,15 @@ copyButton.addEventListener('click', async () => {
 // The first time an effect is drawn, the browser has to build the graphics programs for it, and the
 // page stands still meanwhile: the first move to Play lost most of its frames to that. So everything
 // the move draws (the click's stroke and glow, the logo's glow, the bent strip and the wall, growing
-// and blurred) is drawn once ahead of time, on copies too faint to see, right after the page has loaded.
+// and blurred) is drawn once ahead of time, on copies too faint to see. On a browser's first visit that takes
+// some seconds of late frames, which made the drifting strip stutter, so on Work it is done only while the strip
+// stands still: under a held card, or after a scroll.
 const warmClip = '/play/web1.mp4';
 async function warmUp() {
+  // Stands aside while a preview fades or the strip moves, and gives way at once when a move starts.
+  const busy = () => siteOpening() || (!home.hidden && idleRate) || gliding || animation || bendFrame || gesture || wallFrame || lens.frame || wallPan || pinch
+    || (previewed?.preview?.readyState > 2 && !previewed.hasAttribute('data-preview')) || slides.some(slide => slide.preview?.getAnimations().length);
+  while (busy() && !motion) await new Promise(requestAnimationFrame);
   // Opened on Play, only the enlarging is left to warm up for.
   const fromHome = !home.hidden;
   if ((!fromHome && playView.hidden) || motion || reduceMotion.matches || document.hidden) return;
@@ -2523,12 +2706,17 @@ async function warmUp() {
   document.body.append(stage);
   warming = true;
   keepPace();
-  // Stands aside while a preview fades or the strip moves, and gives way at once when a move starts.
-  const busy = () => animation || bendFrame || gesture || wallFrame || lens.frame || wallPan || pinch
-    || (previewed?.preview?.readyState > 2 && !previewed.hasAttribute('data-preview')) || slides.some(slide => slide.preview?.getAnimations().length);
   const frames = async (count, draw) => {
     for (let index = 0; index < count && !motion; index += 1) {
-      while (busy() && !motion) await new Promise(requestAnimationFrame);
+      if (busy()) {
+        stage.hidden = true;
+        warming = false;
+        keepPace();
+        while (busy() && !motion) await new Promise(requestAnimationFrame);
+        stage.hidden = false;
+        warming = true;
+        keepPace();
+      }
       draw?.(index / (count - 1));
       await new Promise(requestAnimationFrame);
     }
