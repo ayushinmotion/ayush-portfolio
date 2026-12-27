@@ -285,6 +285,105 @@ function paint(current) {
   }
 }
 
+// A quiet sound of a code being cracked while the symbols scramble (user asked): MGM in real Morse, off key at first
+// and settling as the symbols drop away, then a chord that opens up as the letters appear. Round like the logo (user asked:
+// neither sharp nor too soft): low, warm beeps with rounded edges, and
+// clear silence between them so they read as code (user asked).
+// Browsers allow no sound before the first click, tap or key on the page; until then it is silent.
+const soundVolume = .06
+const code = '-- --. --'
+const homePitch = 523
+// Seconds into the reveal at which it reaches a frame.
+const timeOf = frame => sample(revealTiming.map(([time, at]) => [at, time]), frame)[0] / 1000
+let speaker
+let voice
+let quieting
+
+// A tone with a little of its octave for body, silent until its gain is raised.
+function makeTone(pitch, ends) {
+  const shape = new GainNode(speaker, { gain: 0 })
+  shape.connect(voice)
+  const tones = [[1, 1], [2, .22]].map(([times, loud]) => {
+    const tone = new OscillatorNode(speaker, { frequency: pitch * times })
+    tone.connect(new GainNode(speaker, { gain: loud })).connect(shape)
+    tone.start()
+    tone.stop(ends)
+    return tone
+  })
+  const glide = (to, at, pace) => tones.forEach((tone, index) => tone.frequency.setTargetAtTime(to * (index + 1), at, pace))
+  return [shape.gain, glide]
+}
+
+function hush() {
+  voice?.gain.setTargetAtTime(0, speaker.currentTime, .025)
+  voice = undefined
+}
+
+async function playReveal() {
+  if (!speaker) return
+  clearTimeout(quieting)
+  if (speaker.state !== 'running') await speaker.resume().catch(() => {})
+  if (mode !== 'reveal' || speaker.state !== 'running') return
+  hush()
+  voice = new GainNode(speaker, { gain: soundVolume })
+  const muffle = new BiquadFilterNode(speaker, { type: 'lowpass', frequency: 1500, Q: .3 })
+  voice.connect(muffle).connect(speaker.destination)
+  // Where the reveal's first frame falls on the speaker's clock.
+  const began = speaker.currentTime - (playhead + performance.now() - lastFrame) / 1000
+
+  // A dash lasts three dots; there is one dot of silence between signs and three between letters.
+  const first = began + timeOf(27)
+  const last = began + timeOf(lockFrame)
+  const units = [...code].reduce((total, sign) => total + ({ '-': 4, '.': 2, ' ': 2 })[sign], -1)
+  const dot = (last - first) / units
+  const [swell, glide] = makeTone(homePitch, last + .2)
+  let unit = 0
+  for (const sign of code) {
+    const at = first + unit * dot
+    // Heard from here on when it starts part-way.
+    if (sign !== ' ' && at >= speaker.currentTime) {
+      const astray = 1 - unit / units
+      // It changes pitch in the silence before, so each sign holds one note.
+      glide(homePitch * 2 ** ((Math.random() - .5) * .8 * astray), at - .008, .0015)
+      swell.setTargetAtTime(.8, at, .005)
+      swell.setTargetAtTime(0, at + (sign === '-' ? 2.7 : 1) * dot, .005)
+    }
+    unit += { '-': 4, '.': 2, ' ': 2 }[sign]
+  }
+  // The answer (user asked for a reveal at the end). Once the code has locked, a low tone rises an octave into the
+  // moment the letters appear, and there it opens up into a warm chord: one note for each letter, just apart.
+  const landing = began + timeOf(57.5)
+  if (last >= speaker.currentTime) {
+    muffle.frequency.setTargetAtTime(2600, landing - .03, .05)
+    const [swellUp, climb] = makeTone(homePitch / 2, landing + 2)
+    climb(homePitch, last + .02, (landing - last) / 3)
+    swellUp.setTargetAtTime(.5, last, (landing - last) / 2)
+    swellUp.setTargetAtTime(0, landing + .05, .12)
+    for (const [index, [times, loud]] of [[.5, .42], [1, .42], [1.25, .3], [1.5, .3]].entries()) {
+      // The low note under the chord comes in with the first letter.
+      const at = landing + Math.max(0, index - 1) * .05
+      const [rise, reach] = makeTone(homePitch * times * .96, landing + 2)
+      reach(homePitch * times, at, .025)
+      rise.setTargetAtTime(loud, at, .022)
+      rise.setTargetAtTime(0, at + .13, .24)
+    }
+  }
+  // Nothing runs on in the background afterwards.
+  quieting = setTimeout(() => speaker.suspend(), 3000)
+}
+
+// The first click, tap or key lets the page make sound. One that also set the logo off is heard from there on.
+function allowSound() {
+  if (!window.AudioContext || reducedMotion.matches) return
+  speaker ??= new AudioContext()
+  speaker.resume().then(() => {
+    for (const type of ['pointerup', 'keydown']) removeEventListener(type, allowSound, true)
+    if (mode === 'reveal' && !voice) playReveal()
+    else if (!voice) quieting = setTimeout(() => speaker.suspend(), 2500)
+  }, () => {})
+}
+for (const type of ['pointerup', 'keydown']) addEventListener(type, allowSound, true)
+
 function stop() {
   cancelAnimationFrame(animation)
   animation = 0
@@ -386,6 +485,8 @@ function update() {
   if (fromIdle) setGlow(Number(getComputedStyle(idle, '::after').opacity))
   paint(pose)
   brand.setAttribute('data-playing', '')
+  if (reveal) playReveal()
+  else hush()
   schedule()
 }
 
@@ -435,7 +536,10 @@ if (typeof drawing?.createConicGradient === 'function' && typeof drawing.roundRe
   })
   reducedMotion.addEventListener('change', update)
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stop()
+    if (document.hidden) {
+      stop()
+      hush()
+    }
     else if (mode !== 'idle' && !reducedMotion.matches) schedule()
   })
 }

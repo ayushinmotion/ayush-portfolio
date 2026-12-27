@@ -87,6 +87,12 @@ button { font: inherit; cursor: pointer; }
 a { text-decoration: none; }
 img { display: block; max-width: 100%; }
 [hidden] { display: none !important; }
+/* On the way into and out of a project both views show, laid over one another. Between Work and Me the
+   hidden one is only laid out ahead of the swap. Nothing here may be inherited by what is in them, or
+   the swap restyles every card, which holds it up. */
+.view:is([data-along], [data-ready]) { display: block !important; position: fixed; inset: 0; }
+.home:is([data-along], [data-ready]) { display: grid !important; }
+.view[hidden][data-ready] { opacity: 0; z-index: -1; }
 :focus-visible { outline: 2px solid #63c0ff; outline-offset: 3px; }
 
 .sr-only {
@@ -312,7 +318,7 @@ img { display: block; max-width: 100%; }
 /* While the strip bends, each card is drawn as upright slices so it can curve smoothly.
    At rest the whole image shows, so no joins can be seen. */
 .carousel-window .slide[data-bent] { overflow: visible; background: none; transform-style: preserve-3d; }
-.slide[data-bent] > img, .slide[data-bent] > .preview { visibility: hidden; }
+.slide[data-bent] > :is(img, picture, .preview) { visibility: hidden; }
 .slide:not([data-bent]) .slice { visibility: hidden; }
 .slice {
   position: absolute;
@@ -344,6 +350,12 @@ img { display: block; max-width: 100%; }
 .carousel[data-dragging] .slide { cursor: grabbing; }
 .slide:focus-visible { outline-offset: 3px; }
 
+/* During a view change red and blue part slightly at every edge (user asked), under the logo and buttons. */
+.rush-fringe { position: fixed; inset: 0; z-index: 4; display: none; pointer-events: none; backdrop-filter: url(#rush-fringe); mask: linear-gradient(to right, transparent 7px, #000 24px calc(100% - 24px), transparent calc(100% - 7px)); }
+.rush-fringe[data-on] { display: block; }
+/* No focus ring on what is flying past: blurred, it was a coloured line around the card. */
+[data-moving] .view :focus-visible { outline: none; }
+
 /* Copies for warmUp() in homepage.js: drawn, but not seen. At .001 no pixel changes; at .004 they
    showed on the dark background. */
 .warm-up { position: fixed; inset: 0; z-index: 9; display: grid; align-items: center; overflow: clip; pointer-events: none; opacity: .001; }
@@ -370,40 +382,63 @@ img { display: block; max-width: 100%; }
    at the sides, for a view change that starts meanwhile. */
 .wall[data-zoomed] {
   clip-path: inset(calc(var(--wall-inset, 0px) - 1px) -100vw);
-  /* At the top and bottom the cards fade away into the background (user), further in as the wall grows
-     (--fade, 0 to 1). A mask, so the grain shows through. */
+  /* The rim of the lenses: outside it the cards fade away into the background. A mask, so the grain shows
+     through. A short fade at the top and bottom keeps those edges soft on the way there. */
   --edge: var(--wall-inset, 0px);
-  --deep: calc(16vmin * var(--fade));
-  --melt: transparent var(--edge), rgb(0 0 0 / .06) calc(var(--edge) + var(--deep) * .15), rgb(0 0 0 / .3) calc(var(--edge) + var(--deep) * .38),
-    rgb(0 0 0 / .7) calc(var(--edge) + var(--deep) * .65), rgb(0 0 0 / .94) calc(var(--edge) + var(--deep) * .87), #000 calc(var(--edge) + var(--deep));
-  mask: linear-gradient(var(--melt), #000 50%, transparent 50%) repeat-x, linear-gradient(to top, var(--melt), #000 50%, transparent 50%) repeat-x;
+  --melt: transparent var(--edge), #000 calc(var(--edge) + 5vmin * var(--zoomed));
+  --rim: #000 81%, rgb(0 0 0 / .93) 84.5%, rgb(0 0 0 / .5) 90.5%, rgb(0 0 0 / .07) 96.5%, transparent 100%;
+  mask: linear-gradient(var(--melt)) repeat-x, linear-gradient(to top, var(--melt)) repeat-x,
+    radial-gradient(var(--lens) at calc(50% - var(--apart)) 50%, var(--rim)) repeat-x,
+    radial-gradient(var(--lens) at calc(50% + var(--apart)) 50%, var(--rim)) repeat-x;
+  mask-composite: intersect, intersect, add;
   mask-clip: no-clip;
 }
-@property --fade { syntax: "<number>"; inherits: false; initial-value: 0; }
+/* Two round lenses side by side that run into one another, as in the user's picture from a game (Red Dead
+   Redemption 2); on upright screens they lie on top of each other. They close in from outside the screen as
+   the wall is enlarged (--zoomed, 0 to 1), and open again on the way back. */
+.wall, .wall-edges {
+  --round: calc((100svh - 2 * var(--band) - 2 * var(--wall-inset, 0px)) / 2 - 14px);
+  --wide: min(var(--round) * 1.28, 49.5vw);
+  --apart: clamp(0px, 49.5vw - var(--wide), var(--wide) * .55);
+  --lens: calc(var(--wide) * (2.2 - 1.2 * var(--zoomed, 0))) calc(var(--round) * (2.2 - 1.2 * var(--zoomed, 0)));
+}
 /* Reduced motion: enlarged, it scrolls both ways. */
 .wall[data-zoomed]:not([data-loop]) { overflow: auto; }
 .wall[data-zoomed]:not([data-loop]) .wall-sheet::after { content: ""; position: absolute; top: 100%; width: 1px; height: 10vmin; }
-/* A slight blur along the edges, growing and going with the enlargement (--zoomed, 0 to 1): a wide
-   soft one, and a stronger one closer to the edge. Strength and reach set by the user. */
-.wall-edges { position: absolute; inset: calc(var(--band) + var(--wall-inset, 0px) - 1px) 0; visibility: hidden; pointer-events: none; }
-.wall-edges::before, .wall-edges::after {
-  --reach: 20vmin;
-  content: "";
+/* Enlarged, the wall is seen as through binoculars (user asked): clear in the middle, and towards the rim
+   ever more blurred, in five steps that overlap so that none of them can be seen, with colour fringes that
+   show most on the rim itself: blue on the left, red on the right. */
+/* It reaches 12px past the cards at the top and bottom, still clear of the logo and buttons, or the blurred
+   rim would be cut off straight there. */
+.wall-edges { position: absolute; inset: calc(var(--band) + var(--wall-inset, 0px) - 12px) 0; visibility: hidden; pointer-events: none; }
+.wall-edges > i {
+  --out: transparent var(--from), rgb(0 0 0 / .1) calc(var(--from) + var(--over) * .25), rgb(0 0 0 / .5) calc(var(--from) + var(--over) * .5),
+    rgb(0 0 0 / .9) calc(var(--from) + var(--over) * .75), #000 calc(var(--from) + var(--over));
+  /* And gone again past the rim, where it would smooth the grain on the bare background. */
+  --in: #000 100%, transparent 112%;
   position: absolute;
   inset: 0;
+  mask: linear-gradient(to right, var(--sides, #000, #000)), radial-gradient(var(--lens) at calc(50% - var(--apart)) 50%, var(--out)), radial-gradient(var(--lens) at calc(50% + var(--apart)) 50%, var(--out)),
+    radial-gradient(var(--lens) at calc(50% - var(--apart)) 50%, var(--in)), radial-gradient(var(--lens) at calc(50% + var(--apart)) 50%, var(--in));
+  mask-composite: intersect, intersect, intersect, add;
+}
+/* The blur's radius grows, never its opacity: at less than full opacity browsers skip a backdrop blur. */
+.wall-edges .soft {
   -webkit-backdrop-filter: blur(calc(var(--soft) * var(--zoomed, 0)));
   backdrop-filter: blur(calc(var(--soft) * var(--zoomed, 0)));
-  /* --full: at the top and bottom, at full strength this far in, where the cards fade away. */
-  --full: 0px;
-  mask: linear-gradient(transparent, #000 5vmin calc(100% - 5vmin), transparent),
-    linear-gradient(to right, #000, transparent var(--reach) calc(100% - var(--reach)), #000),
-    linear-gradient(#000 var(--full), transparent calc(var(--full) + var(--reach)) calc(100% - var(--full) - var(--reach)), #000 calc(100% - var(--full)));
-  /* The first one takes the blur off again at the very top and bottom, where the cards are gone: on the
-     bare background it would smooth the grain and draw a line. */
-  mask-composite: intersect, add;
 }
-.wall-edges::before { --soft: 2.5px; }
-.wall-edges::after { --reach: 11vmin; --soft: 7.5px; --full: 9vmin; }
+.soft:nth-child(1) { --soft: .8px; --from: 38%; --over: 29%; }
+.soft:nth-child(2) { --soft: 1.6px; --from: 47%; --over: 30%; }
+.soft:nth-child(3) { --soft: 3px; --from: 57%; --over: 31%; }
+.soft:nth-child(4) { --soft: 5.5px; --from: 66%; --over: 31%; }
+.soft:nth-child(5) { --soft: 9px; --from: 76%; --over: 29%; }
+.wall-edges .fringe {
+  --from: 52%;
+  --over: 41%;
+  /* Off the very sides of the screen, past which there are no colours to shift in. */
+  --sides: transparent 7px, #000 20px calc(100% - 20px), transparent calc(100% - 7px);
+  backdrop-filter: url(#fringe);
+}
 .clip {
   position: absolute;
   border-radius: var(--corner);
@@ -594,24 +629,87 @@ img { display: block; max-width: 100%; }
   .reel-copy h3 { font: var(--title-large); font-weight: 600; }
 }
 
-.about {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Me: words, Get in touch and the social links on top (user asked), under them a smaller strip like the one on Work. */
+.about { height: 100vh; height: 100svh; padding-block: var(--band); overflow: clip; }
+.about-sheet {
+  /* Least room above the strip and between it and the buttons (never close; user), and the room between
+     Get in touch and the links. */
+  --about-gap: 34px;
+  --strip-clear: 56px;
+  --links-gap: 20px;
+  /* A little smaller than a card on Work (50vw). */
+  --about-card: 44vw;
+  height: 100%;
+  /* The words start as far below the logo as on a project (.case-intro; user asked). Any room
+     left over is shared equally between above and below the strip. */
+  padding-block: 40px 6px;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  /* In the middle of the screen, like the work on the other views. */
-  align-content: center;
-  min-height: 100vh;
-  min-height: 100svh;
-  gap: clamp(20px, 5vw, 72px);
-  max-width: 1120px;
-  margin: auto;
-  padding: var(--band) max(var(--gutter), 3vw);
 }
-.about h1 { margin: 0; font: var(--display-medium); letter-spacing: -.02em; }
-.about p { max-width: 400px; margin: 0 0 16px; font: var(--body-large); color: rgb(252 252 241 / .8); }
-.about .nav-pill { margin-top: 8px; }
-.social-links { display: flex; flex-wrap: wrap; gap: var(--gutter) 20px; margin-top: 24px; font: var(--label-large); }
-.social-links a { text-decoration: underline; text-underline-offset: .2em; }
+.about-sheet::before, .about-sheet::after { content: ""; flex: 1 0 var(--about-gap); }
+.about-sheet::before, .about-strip { order: 1; }
+.about-sheet::after { order: 2; flex-basis: var(--strip-clear); }
+.about-text { order: 0; }
+.about-text { flex: none; width: min(100% - 2 * clamp(20px, 4vw, 64px), 640px); text-align: center; }
+.about h1 { margin: 0 0 24px; font: var(--display-medium); letter-spacing: -.02em; }
+.about p { margin: 0; font: var(--body-large); color: rgb(252 252 241 / .8); text-wrap: pretty; }
+.about p + p { margin-top: 8px; }
+/* As tall as its cards, or less where the words and links leave less; the cards then shrink with it. */
+.about-strip { flex: 0 1 calc(var(--about-card) * 9 / 16 + 2px); min-height: 0; width: 100%; container-type: size; }
+.about-strip .carousel-window { --frame-width: min(var(--about-card), (100cqh - 2px) * 16 / 9); }
+.about-strip .slide { background: #3a3a3a; }
+/* As tall as the others, in the shape of its picture (user asked). */
+.about-strip .slide[data-shape] { width: calc(var(--frame-width) * 9 / 16 * var(--shape)); height: calc(var(--frame-width) * 9 / 16); aspect-ratio: auto; }
+.about-strip .slice { background: #3a3a3a; }
+.about-strip[data-dragging] .slide { cursor: grabbing; }
+/* Get in touch copies the email address (user asked): the words in it change to a prompt on hover
+   and to "Copied" on a click, with the buttons' gradient stroke, and a tick drawn in the same gradient and glow. */
+/* Under the words (user asked). */
+.copy-mail { position: relative; width: fit-content; margin: 24px auto 0; }
+.copy-mail .nav-pill { position: relative; display: inline-flex; justify-content: center; align-items: center; color: inherit; }
+.copy-mail .nav-glow { inset: -3px; }
+/* The words move up through the button, which cuts them off, and the next ones rise from below (user asked). Each
+   waits below, shows, and leaves above. The button takes the width of the words it shows, so the space on either
+   side stays the same all the way (user asked): `--width-1` to `--width-3` are measured in homepage.js. */
+.copy-mail { --slide-time: .3s; --slide: var(--slide-time) cubic-bezier(.32, .72, 0, 1); --tick: 22px; }
+/* Up to the inside of the stroke, over the button's padding. */
+.copy-words { align-self: stretch; margin-block: -2.5px; display: grid; grid-template-columns: 100%; justify-items: center; align-items: stretch; overflow-x: visible; overflow-y: clip; white-space: nowrap; width: var(--width-1, auto); transition: width var(--slide); }
+.copy-words > span { grid-area: 1 / 1; display: grid; align-items: center; transition: translate var(--slide), visibility 0s; }
+/* Out of sight it is hidden too, once it has left, so none is seen passing by on its way back. */
+.copy-words > :not(:first-child), [data-copied] .copy-words > :nth-child(2) { visibility: hidden; transition-delay: 0s, var(--slide-time); }
+.copy-words > :not(:first-child) { translate: 0 100%; }
+/* The tick grows beside the words, so they make up for half of it and stay in the middle meanwhile. */
+.copy-words > :last-child { translate: calc(var(--tick) / -2) 100%; }
+[data-copied] .copy-words { width: var(--width-3); }
+[data-copied] .copy-words > :not(:last-child) { translate: calc(var(--tick) / 2) -100%; }
+[data-copied] .copy-words > :last-child { translate: 0; visibility: visible; transition-delay: 0s; }
+.copy-tick { position: relative; width: 0; height: 18px; transition: width var(--slide); }
+.copy-tick svg { position: absolute; right: 0; width: 18px; height: 18px; overflow: visible; opacity: 0; transition: opacity .2s; }
+.copy-tick path { fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; }
+.copy-tick g { filter: url(#nav-glow); }
+.copy-tick .tick-colour { stroke: url(#tick-gradient); opacity: 0; }
+[data-copied] .copy-tick { width: var(--tick); }
+[data-copied] .copy-tick svg { opacity: 1; }
+/* Hover only where there is a pointer, so the prompt doesn't stick after a tap. */
+@media (hover: hover) and (pointer: fine) {
+  .copy-mail:not([data-copied]) .nav-pill:hover .copy-words { width: var(--width-2); }
+  .copy-mail:not([data-copied]) .nav-pill:hover .copy-words > :first-child { translate: 0 -100%; }
+  .copy-mail:not([data-copied]) .nav-pill:hover .copy-words > :nth-child(2) { translate: 0; visibility: visible; transition-delay: 0s; }
+}
+.copy-mail:not([data-copied]) .nav-pill:focus-visible .copy-words { width: var(--width-2); }
+.copy-mail:not([data-copied]) .nav-pill:focus-visible .copy-words > :first-child { translate: 0 -100%; }
+.copy-mail:not([data-copied]) .nav-pill:focus-visible .copy-words > :nth-child(2) { translate: 0; visibility: visible; transition-delay: 0s; }
+@media (prefers-reduced-motion: reduce) {
+  .copy-tick, .copy-words, .copy-words > span { transition: none; }
+}
+/* While it shrinks on the way to Me, nothing cuts it off at the sides. */
+.carousel-window[data-rush] { overflow: visible; }
+.social-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gutter) 20px; margin-top: var(--links-gap); font: var(--label-large); }
+/* The line shows only under the one pointed at (user asked), or reached with the keyboard. */
+.social-links a { text-decoration: underline transparent; text-underline-offset: .2em; transition: text-decoration-color .2s; }
+.social-links a:is(:focus-visible, :active) { text-decoration-color: currentColor; }
+@media (hover: hover) and (pointer: fine) { .social-links a:hover { text-decoration-color: currentColor; } }
 
 @media (min-width: 700px) {
   :root {
@@ -630,7 +728,11 @@ img { display: block; max-width: 100%; }
     --header-control-size: 55px;
     --nav-height: 55px;
   }
-  .about { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 699px) {
+  .about-sheet { --about-card: 68vw; --about-gap: 24px; --links-gap: 20px; --strip-clear: 44px; padding-block: 24px 0; }
+  .about h1 { font: var(--display-small); }
 }
 
 @media (max-width: 699px) and (max-height: 560px) {
@@ -647,17 +749,52 @@ img { display: block; max-width: 100%; }
 @media (pointer: coarse) {
   :root { --nav-height: 55px; }
   .social-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  /* The targets reach into the space around the links rather than adding to it. */
+  .social-links { margin-block: max(0px, var(--links-gap) - 12px) -12px; }
 }
 
-/* Phones held sideways. */
-@media (max-height: 500px) {
-  .about { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-  .about p { margin: 0 0 8px; font: var(--body-medium); }
-  .about h1 { font: var(--headline-medium); }
-  .social-links { margin-top: 4px; }
-  /* Short and wide: a wider text column, so it all fits above the buttons. */
-  .about { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-  .about p { max-width: 56ch; margin-bottom: 6px; }
+/* Upright tablets have height to spare: larger cards, rather than large gaps around the strip. */
+@media (min-width: 700px) and (orientation: portrait) {
+  .about-sheet { --about-card: 72vw; }
+}
+
+/* Low windows on a computer: tighter, so the strip keeps some size. */
+@media (min-width: 700px) and (min-height: 501px) and (max-height: 760px) {
+  .about-sheet { --about-gap: 30px; --links-gap: 16px; --strip-clear: 48px; padding-top: 20px; }
+  .about h1 { margin-bottom: 12px; }
+  .copy-mail { margin-top: 16px; }
+}
+
+/* Small upright phones. */
+@media (max-width: 699px) and (max-height: 700px) {
+  .about-sheet { --about-gap: 10px; --links-gap: 10px; --strip-clear: 14px; padding-block: 8px 0; }
+  .about h1 { margin-bottom: 6px; font: var(--headline-medium); }
+  .about p { font: var(--body-medium); }
+  .about p + p { margin-top: 4px; }
+  .copy-mail { margin-top: 10px; }
+}
+
+/* Phones held sideways: too short for rows, so the strip stands beside the words. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .about-sheet { --about-card: 32vw; padding-block: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1.5fr) minmax(0, 1fr); --links-gap: 8px; align-items: center; justify-items: center; gap: 0 20px; }
+  .about-text { grid-area: 1 / 1; width: auto; padding-left: 20px; }
+  .about h1 { margin-bottom: 4px; font: var(--headline-small); }
+  .about p { font: var(--body-medium); }
+  .about p + p { margin-top: 0; }
+  .about-sheet::before, .about-sheet::after { content: none; }
+  .copy-mail { margin-top: 6px; }
+  .copy-mail .nav-pill { min-height: 44px; padding-inline: 14px; font: var(--label-large); }
+  .about-strip { grid-area: 1 / 2; height: 100%; display: grid; align-items: center; }
+  .social-links { gap: 0 12px; }
+}
+
+/* The small ones have no room for another row, so the links stand beside Get in touch. */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 799px), (max-height: 374px) and (orientation: landscape) {
+  /* The button keeps its place while its width changes, and so do the links. */
+  .about-text { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 8px; padding-left: 14px; }
+  .about-text > :is(h1, p) { flex: 0 0 100%; }
+  .copy-mail { min-width: 116px; margin: 6px 0 0; text-align: center; }
+  .social-links { margin-block: 6px 0; gap: 0 10px; }
 }
 
 /* Narrow phones can't hold the row at full padding. Last, so it wins. */

@@ -5,6 +5,7 @@ import BaseLayout from '../layouts/BaseLayout.astro'
 import ProjectTiles from './ProjectTiles.astro'
 import { PROJECTS, HOME_PROJECTS } from '../data/projects.js'
 import { PLAY } from '../data/play.js'
+import { ME } from '../data/me.js'
 import { PREVIEWS } from '../data/previews.js'
 import { mediaSrc, tinyStyle, videoMedia } from '../data/media.js'
 import wordmarkSvg from '../assets/mgm-wordmark.svg?raw'
@@ -85,6 +86,27 @@ const showsFirst = (index: number) => index < 2 || index === homeProjects.length
         <!-- k3 is the exposure. -->
         <feComposite in="SourceGraphic" in2="glow" operator="arithmetic" k2="1" k3="0.7" />
       </filter>
+      <!-- Colour fringes on Play while enlarged: red moves right and blue left, so the lens has a blue rim on the
+           left and a red one on the right. The shift, in shares of the most, grows with the zoom (drawLens()). -->
+      <filter id="fringe" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix in="SourceGraphic" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1" />
+        <feOffset data-shift="1" result="red" />
+        <feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 0 1" />
+        <feOffset data-shift="-1" result="blue" />
+        <feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 0 1" result="green" />
+        <feBlend in="red" in2="green" mode="screen" result="warm" />
+        <feBlend in="warm" in2="blue" mode="screen" />
+      </filter>
+      <!-- The same over the whole page during a view change (fringeRush()). -->
+      <filter id="rush-fringe" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix in="SourceGraphic" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1" />
+        <feOffset data-rush-shift="1" result="red" />
+        <feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 0 1" />
+        <feOffset data-rush-shift="-1" result="blue" />
+        <feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 0 1" result="green" />
+        <feBlend in="red" in2="green" mode="screen" result="warm" />
+        <feBlend in="warm" in2="blue" mode="screen" />
+      </filter>
     </svg>
     <a class="brand" href="/" aria-label="Mographman home" draggable="false">
       <span class="brand-art" aria-hidden="true">
@@ -100,6 +122,8 @@ const showsFirst = (index: number) => index < 2 || index === homeProjects.length
     <a class="nav-pill" href="/" data-view-link="home" aria-current={opened ? undefined : 'page'}><span class="nav-glow" aria-hidden="true"><span class="nav-stroke"></span></span>Work</a>
     <a class="nav-pill" href="/#me" data-view-link="me"><span class="nav-glow" aria-hidden="true"><span class="nav-stroke"></span></span>Me</a>
   </nav>
+
+  <div class="rush-fringe" aria-hidden="true"></div>
 
   <main>
     <section class="home view" id="home" aria-labelledby="home-title" data-title={homeTitle} hidden={Boolean(opened)}>
@@ -147,7 +171,11 @@ const showsFirst = (index: number) => index < 2 || index === homeProjects.length
           ))}
         </div>
       </div>
-      <div class="wall-edges" aria-hidden="true"></div>
+      <!-- The view through binoculars while Play is enlarged: five steps of blur, and colour fringes. -->
+      <div class="wall-edges" aria-hidden="true">
+        <i class="soft"></i><i class="soft"></i><i class="soft"></i><i class="soft"></i><i class="soft"></i>
+        <i class="fringe"></i>
+      </div>
     </section>
 
     <section class="case view" id="project" aria-labelledby="project-title" hidden={!opened}>
@@ -158,16 +186,47 @@ const showsFirst = (index: number) => index < 2 || index === homeProjects.length
     </section>
 
     <section class="about view" id="me" aria-labelledby="about-title" hidden>
-      <h1 id="about-title" tabindex="-1">Hi, I’m Ayush.</h1>
-      <div>
-        <p>I’ve been working as a motion designer since 2020, creating motion branding and showreels for global companies.</p>
-        <p>I’m looking to join a multidisciplinary team where I can collaborate with creative directors and work across a wider range of projects.</p>
-        <a class="nav-pill" href="mailto:connect@mographman.com">Get in touch ↗</a>
-        <div class="social-links" aria-label="Social profiles">
-          <a href="https://www.instagram.com/mographman">Instagram</a>
-          <a href="https://x.com/mographman">X</a>
-          <a href="https://www.linkedin.com/in/mographman/">LinkedIn</a>
-          <a href="https://www.behance.net/themographman">Behance</a>
+      <div class="about-sheet">
+        <div class="about-text">
+          <h1 id="about-title" tabindex="-1">Hi, I’m Ayush.</h1>
+          <p>I’ve been working as a motion designer since 2021, creating motion branding, showreels and launch videos for global companies.</p>
+          <p>I’m looking to join a multidisciplinary team where I can collaborate with creative directors and work across a wider range of projects.</p>
+          <div class="copy-mail">
+            <button class="nav-pill" type="button" data-email="connect@mographman.com" aria-describedby="copy-help">
+              <span class="nav-glow" aria-hidden="true"><span class="nav-stroke"></span></span>
+              <span class="copy-words"><span>Get in touch</span><span aria-hidden="true">Click to copy</span><span aria-hidden="true">Copied</span></span>
+              <span class="copy-tick" aria-hidden="true">
+                <svg viewBox="0 0 18 18">
+                  <linearGradient id="tick-gradient" gradientUnits="userSpaceOnUse" x1="1" y1="9" x2="17" y2="9">
+                    <stop offset="0" stop-color="#00dbb4" /><stop offset=".33" stop-color="#fefff4" /><stop offset=".66" stop-color="#e9272a" /><stop offset="1" stop-color="#fff600" />
+                    <animateTransform attributeName="gradientTransform" type="rotate" from="0 9 9" to="-360 9 9" dur="1s" begin="indefinite" />
+                  </linearGradient>
+                  <path d="M2.5 9.5 7 14 15.5 4.5" pathLength="1" />
+                  <g><path class="tick-colour" d="M2.5 9.5 7 14 15.5 4.5" pathLength="1" /></g>
+                </svg>
+              </span>
+            </button>
+            <span class="sr-only" id="copy-help">Click to copy my email address</span>
+            <span class="sr-only" id="copy-status" role="status"></span>
+          </div>
+          <div class="social-links" role="group" aria-label="Social profiles">
+            <a href="https://www.instagram.com/mographman">Instagram</a>
+            <a href="https://x.com/mographman">X</a>
+            <a href="https://www.linkedin.com/in/mographman/">LinkedIn</a>
+            <a href="https://www.behance.net/themographman">Behance</a>
+          </div>
+        </div>
+        <div class="about-strip" role="region" aria-roledescription="carousel" aria-label="Photos and clips of Ayush" tabindex="0">
+          <div class="carousel-window">
+            {ME.map(({ id, shape, still, alt }) => (
+              <div class="slide" data-shape={shape} style={[shape && `--shape: ${shape}`, tinyStyle(`images/me/${still ?? id}.webp`)].filter(Boolean).join('; ')}>
+                <picture>
+                  {still && <source media="(prefers-reduced-motion: reduce)" data-srcset={mediaSrc(`images/me/${still}.webp`)} />}
+                  <img data-src={mediaSrc(`images/me/${id}.webp`)} alt={alt} decoding="async" draggable="false" />
+                </picture>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>

@@ -2,7 +2,7 @@
 
 Record one consolidated entry when a work session wraps up. Group changes by page and include verification, release status, and any open work. Keep earlier entries as a record of decisions and progress.
 
-## Start here · current state (2026-12-26)
+## Start here · current state (2026-12-27)
 
 Read this section first. The dated entries below are history, and later entries replace earlier ones. When work changes anything here, update this section and add a dated entry at the end.
 
@@ -16,22 +16,26 @@ Read this section first. The dated entries below are history, and later entries 
 ### What the site does now
 
 - Always dark. No theme button. The Astro dev toolbar is off.
-- Logo, top center: on hover or keyboard focus, seven symbols scramble, drop to three, then become MGM (1230 ms). On touch, a tap plays it and folds back after 0.9s; holding keeps it open. Glow filter `#logo-glow`, exposure 0.10, only while hovered (or tapped, or keyboard focused) or while the disc spins with a view change (`data-spinning`); none at rest. The disc's glow is a second copy (`.brand-idle::after`) that fades in and out; on hover `brand-motion.js` fades the filter's `k3`.
+- Logo, top center: on hover or keyboard focus, seven symbols scramble, drop to three, then become MGM (1230 ms). On touch, a tap plays it and folds back after 0.9s; holding keeps it open. Glow filter `#logo-glow`, exposure 0.10, only while hovered (or tapped, or keyboard focused) or while the disc spins with a view change (`data-spinning`); none at rest. The disc's glow is a second copy (`.brand-idle::after`) that fades in and out; on hover `brand-motion.js` fades the filter's `k3`. **It has a quiet sound** (user, 2026-12-27): MGM in real Morse (seven signs, as many as the symbols), off key at first and settling as symbols drop, then a reveal: a low tone rises an octave and opens into a warm chord as the letters appear, a note for each; low, warm beeps with rounded edges to match the round logo, with clear silence between them so they read as code (user) (`playReveal()` in `brand-motion.js`, made live, no files; `soundVolume`, `homePitch`). Browsers keep it silent until the first click, tap or key on the page. None with reduced motion.
 - Sizes (2026-12-23): logo and buttons are 25% larger than before (buttons 39px, 55px on touch). The space above and below the work is `--band` (button height + 28px); use it, never fixed paddings.
-- Spacing: every gap between cards, thumbnails, clips, buttons and social links is `--gutter` (10px), and the logo and buttons sit midway between the work and the screen edge on every view (`centreChrome()`; on Me they use the same band). Me is centred on the screen. Nothing may overlap, at rest or in motion (user, 2026-12-24).
-- Logo disc and view changes (user, 2026-12-24): each view change flips the disc's direction once. It speeds up in the new direction (to 6 turns a second), eases down to idle speed and keeps that direction, hover included, until the next change (`spinDisc()`, `spinWithView()`). Between Work and Play its speed follows the scroll's own easing; to and from Me it is a fixed .7s spin. Going back part-way keeps the current direction, as it is the same move reversed. A page load starts anticlockwise.
+- Spacing: every gap between cards, thumbnails, clips, buttons and social links is `--gutter` (10px), and the logo and buttons sit midway between the work and the screen edge on every view (`centreChrome()`). On Me the logo is in the same band as on a project, and the buttons stand exactly midway between the strip and the bottom of the screen (user, 2026-12-27; worked out in `centreChrome()`, `--below` is gone). Nothing may overlap, at rest or in motion (user, 2026-12-24).
+- Logo disc and view changes (user, 2026-12-24): each view change flips the disc's direction once. It speeds up in the new direction (to 7.5 turns a second; user, 2026-12-27: 25% faster than before), eases down to idle speed and keeps that direction, hover included, until the next change (`spinDisc()`, `spinWithView()`). Between Work and Play its speed follows the scroll's own easing; to and from Me too (2026-12-26). Going back part-way keeps the current direction, as it is the same move reversed. A page load starts anticlockwise.
 - Button shape (user, 2026-12-24): plain round ends (`border-radius: 999px`). Apple-style smooth corners were tried and turned down; do not bring them back.
+- Me (`#me`; user, 2026-12-26): words about the user, Get in touch and, **right under it, the social links** (user, 2026-12-27; they were under the strip), then a strip that scrolls sideways like Work's, a bit smaller, all centred. The strip holds **21 of the user's photos and one clip** (2026-12-27; the one with the drawing was removed, user), listed in order in `src/data/me.js`, made from `F:\mographman webiste revamp\Me media` by `scripts/make-me-photos.mjs`, each cropped to only the part that matters (user). **When a photo is cropped, the crop is 16:9** (user, 2026-12-27). **Only a picture the user wants to see whole, or that loses too much at 16:9, gets a card in its own shape, as tall as the others; no blurred or added sides, and no awkward close-ups** (user, 2026-12-27): `shape` in `me.js`, so far Crime Master Motion, the portrait, the cold coffee, the flower, the suit, the blue-green one the black and white one by the window and the motorbike; the last five show the whole photo (user). **The "animation is my pasion" clip is in the middle every time Me is opened** (user, 2026-12-27): it stands first in `me.js`, and `changeView()` puts the strip back to it. The strip then stops at each card's own middle (`stops`, `stopAt()`, `stopAfter()`, `layStops()` in `meStrip`). **The words start as far below the logo as on a project** (user, 2026-12-26: centred on the screen left a huge gap); the links stand 20px below Get in touch, the strip keeps clear of the Play, Work and Me buttons, and the room left over is shared equally between above and below the strip. Cards are 16:9 unless given a shape, a little smaller than Work's (44vw; 68vw on phones; 72vw on upright tablets, larger than Work's there, to keep the gaps down), and shrink where the screen is short; phones held sideways have the strip beside the words, and small ones the links beside Get in touch. `meStrip` in `homepage.js` (shares `bendCards()`, `placeCards()`, `driftCards()`, `spring()` with Work), `.about-*` in `homepage.css`, `ME` in `Site.astro`. The clip is an animated WebP, so the slices of a bent card show it like a photo; a still stands in under reduced motion. The five cards nearest the middle load after the page, the rest when Me is first opened.
+- Get in touch (user, 2026-12-26): stands **under the words, above the social links and the strip**. No arrow. **The words in the button change** (user, 2026-12-27): "Get in touch", on hover "Click to copy", after a click "Copied" with the tick. **They slide up through the capsule, which masks them, and the next ones rise from below; in .3s (`--slide-time`; user: 50% faster than the first .45s); the capsule takes the width of the words it shows, with 23px on either side all the way** (user; `--width-1` to `--width-3`, `copyWidths` in `homepage.js`). On touch it goes straight to "Copied". A click copies connect@mographman.com, runs the Play, Work and Me buttons' gradient stroke and glow round it, and draws a round-ended tick in the same gradient and glow, plain after a second; the words come back after 2.4s. The social links have a line only on hover or keyboard focus (user, 2026-12-27). If copying fails the mail app opens. `.copy-*` in `homepage.css`, `copyMail` in `homepage.js`. `--strip-clear` is the least room kept under the strip on top of the button band (less on small screens).
+- **No break anywhere in a move (user, 2026-12-27).** The middle and height of the work go from one view's to the other's along one smooth path, `travelled()`, on both sides of the swap, and the logo and buttons with it (`drawRush()`). So Work to Me feels like the strip itself sinking a little. Between Work and Me both strips have a card on the same spot at the swap, with the same bend and spread, and the next strip lies laid out ahead of it (`data-ready`). Into and out of a project both views show, one right behind the other as on one sheet (`data-along`), so the screen is never empty. During a move do not load all pictures, change CSS values on `:root` or restyle whole views: that is what made it stutter.
+- Work to Me (user liked the idea, 2026-12-26): the same move as Work to Play, right to left, but shrinking down to Me's strip (`travelled()`); the words and links fade in as it lands and out before it leaves, so nothing overlaps. Play and Me go straight to each other the same way; Me and a project use the upright move.
 - Bottom bar: Play, Work, Me. **Work is the home page** (user, 2026-12-25): the site opens on it, with its button filled. There is no Show all projects section, search or filter any more; do not bring them back. An old `/#projects` link opens Work. A click flashes a glowing gradient stroke for 1 second (one full turn). The glow is its own filter, `#nav-glow` (exposure 0.7), brighter than the logo's.
 - Background: no colour glow or blur (`glow` colours in `src/data/projects.js` are unused). A fine film grain (`public/grain.png`) sits on the black on every page, behind all content; it also hides banding in the glows. It moves in 8 jumps every .667s (`film-grain`, on `:root::after` / `html.dark::after`); still when reduced motion is on. Strength is halved with `opacity: .5`. Movement and strength approved (2026-12-23).
 - Glows: `#logo-glow` (logo, exposure .10), `#button-glow` (buttons, only while hovered or pressed, .075), `#nav-glow` (button click). Nothing glows at rest, the current page's filled button included (user, 2026-12-24). All mixed in sRGB.
 - Carousel: a flat horizontal strip of 16:9 rounded cards. From 700px wide, **exactly half of the project on either side shows** (user, 2026-12-26): card width `50vw - var(--gutter)`; phones 78vw. Corners of every thumbnail, picture and video on the site are `--corner`, 15px (user, 2026-12-26). It bends while moving (`bendSlides()`, 12 slices a card), and each card follows the scroll with a slight delay (`driftSlides()`): gaps open by up to about 6% of a card width per place from the middle, the outer cards settling last. Neither with reduced motion.
-- View changes: Work to Play is one move (`startRush()`, 1.7s), and the way back undoes it, shrinking instead of growing. Changes to or from Me are a plain switch. Pressing back or another view's button part-way turns it round from where it is (`motion`, `turn()`, `turnRound()`). Only translate, scale and a short blur are animated. **The logo and buttons start, move and stop with the work's scale, on both sides of the cut and both ways** (user, 2026-12-25; `chromeShare` in `startRush()`, `settled` in `drawRush()`). The clips on Play go on playing all through a move to or from Play, both ways (user, 2026-12-26); `keepPace()` keeps that at 60 frames a second. A project's videos hold still during its move and start on landing. The home strip returns to where it was left, with no nudge (user asked).
-- Home to Play (user asked, replaces the dissolve): the bent strip speeds up right to left and grows; at top speed, blurred (16px at most, 9px on a phone; `rushBlur()`; doubled on 2026-12-26, user asked for more; an even blur, not a directional one), it cuts to the clips, which carry on at the same speed, direction and rate of growth and glide to a stop. Going home runs left to right. Once past the cut, a wheel or drag takes over from the glide.
+- View changes: Work to Play is one move (`startRush()`, 1.36s; **all moves 25% faster**, user, 2026-12-27), and the way back undoes it, shrinking instead of growing. Me is one of these moves too (2026-12-26, see Me below); only reduced motion gives a plain switch. Pressing back or another view's button part-way turns it round from where it is (`motion`, `turn()`, `turnRound()`). Only translate, scale and a short blur are animated. **The logo and buttons start, move and stop with the work's scale, on both sides of the cut and both ways** (user, 2026-12-25; `gone` in `drawRush()`). The clips on Play go on playing all through a move to or from Play, both ways (user, 2026-12-26); `keepPace()` keeps that at 60 frames a second. A project's videos hold still during its move and start on landing. The home strip returns to where it was left, with no nudge (user asked).
+- Home to Play (user asked, replaces the dissolve): the bent strip speeds up right to left and grows; at top speed, blurred (19.2px at most, 10.8px on a phone, half of that into and out of a project; user, 2026-12-27: 20% more; it sets in earlier and more evenly, `rushSoftness()`; with a subtle red and blue split at every edge, `.rush-fringe` and `fringeRush()`; `rushBlur()`; doubled on 2026-12-26, user asked for more; an even blur, not a directional one), it cuts to the clips, which carry on at the same speed, direction and rate of growth and glide to a stop. Going home runs left to right. Once past the cut, a wheel or drag takes over from the glide.
 - The bottom bar is centred by its margins and moved up and down with `translate` alone, in plain pixels. Do not move it with `bottom` or a `-50%` translate during a view change: the browser then paints it in the next view's place, over the thumbnails.
 - Content: Work has exactly these 11 (`HOME_PROJECTS`; user, 2026-12-25): Showreel 2025, Dropbox, Space, Berger Paints, Animated reels, Karan showreel, Adrush, Livsain, Trisecure, M11 Studio, Logo animations. Cred and Exploration have pages that nothing links to.
 - Opening a card from the side of the home strip (user, 2026-12-25): it glides to the middle while the upright move begins (`rush.glide`, `rushTiming.lead` and `.glide` in `homepage.js`).
 - A project (user, 2026-12-25, replaces the side-scrolling blocks): opens in the same page, from any card, and **scrolls down**, like Behance. Everywhere else still scrolls sideways. `.case-wall` is a native scroller between the logo and the buttons, so nothing passes under them; the layout is all CSS (`.case-*`), one centred column with `half` items in pairs. The wheel and keys work wherever the pointer is (`scrollCase()`). Nothing opens a pop-up (user, 2026-12-25). **No blur or fade at its top and bottom edges, in any project** (user, 2026-12-26: tried and turned down). Between the media, `images` can hold `{ intro: true }`, `{ heading, text }` (with `links` for words that link), `{ quote }`, `{ row }` and `{ text }` (a short title).
-- Into and out of a project (user, 2026-12-25): the same move as the others (1.7s, same easing and disc spin; blur 8px at most, half of the sideways moves') turned upright: work rises going in and comes down going back. `rush.upright` in `startRush()`; the view being left rises out of the way and the project rises in behind it. **No other thumbnails may show in between** (user); the old fillers (`stackBelow()`, `sendAhead()`) are gone, do not bring them back. A `clip-path` window keeps the work off the logo and buttons, cut off straight: **melting or blurring those edges during the move was tried and turned down as ugly** (user, 2026-12-26). Loops playing in the project go on until it is out of sight, on all projects (user; `rush.playing`), and a reel's sound fades with it. No wheel takeover from the view being left; during the landing the wheel moves the landing place. Work and Play moves between each other stay sideways. Addresses are still `/projects/<name>/`; direct links, back and forward work.
+- Into and out of a project (user, 2026-12-25): the same move as the others (1.36s, same easing and disc spin; blur 9.6px at most, half of the sideways moves') turned upright: work rises going in and comes down going back. `rush.upright` in `startRush()`; the view being left rises out of the way with the project right behind it, both in sight. **No other thumbnails may show in between** (user); the old fillers (`stackBelow()`, `sendAhead()`) are gone, do not bring them back. A `clip-path` window keeps the work off the logo and buttons, cut off straight: **melting or blurring those edges during the move was tried and turned down as ugly** (user, 2026-12-26). Loops playing in the project go on until it is out of sight, on all projects (user; `rush.playing`), and a reel's sound fades with it. No wheel takeover from the view being left; during the landing the wheel moves the landing place. Work and Play moves between each other stay sideways. Addresses are still `/projects/<name>/`; direct links, back and forward work.
 - Animated reels (user, 2026-12-25): no GIFs, no packed grid, no pop-up. An open introduction, then ten numbered reels, **two side by side** with the pair in the middle (user, 2026-12-25; one per row on phones) 40px apart (`--reel-gap`). **Each title sits right on its own film and far from the one above** (user, 2026-12-25), so it is plain whose they are: 20px to its own (`--reel-near`, 16px on phones), at least 120px from the film before (`--reel-far`, 96px on phones), each with only its number and title on one line, as "7. Money balance", and its main video: **no description and no big number** (user, 2026-12-25). Then the client's quote. `reel()` in `src/data/projects.js`, `ProjectTiles.astro`, `setUpReel()` in `homepage.js`, `.reel-*` in `homepage.css`.
 - Logo Animations (user, 2026-12-25): a wall from side to side, Pinterest style, `--gutter` everywhere including the page edges: 2 columns, 3 from 1000px, 4 from 2200px. `wall: true` on the project; `wall()` in `ProjectTiles.astro` works out the places at build time, items with `top: true` (listed first) keep the top rows, `.case-brick` in `homepage.css` uses them, no script. It has 38 logo animations: all 34 of the six Behance volumes and 4 more, each logo once. Items may be put in any order or added, the columns still end level: `wall()` moves items between columns until they nearly do, and the last one or two take up the rest.
 - Order on Work (`HOME_PROJECTS` in `src/data/projects.js`): **Dropbox is in the middle whenever the site opens** (user, 2026-12-26), so it stands first in the list; the strip is a loop, with Showreel 2025, last in the list, to its left. **Adrush and Livsain never next to each other** (user, 2026-12-26), both are green; Trisecure stands between them.
@@ -52,8 +56,10 @@ Read this section first. The dated entries below are history, and later entries 
 - Frame rate: Chrome draws the whole page at 30 frames a second while all videos on screen are slower than that. `keepPace()` plays a 2px, nearly transparent 120 fps clip (`public/brand/pace.mp4`) that prevents it. Do not remove it: Play drops from 59 to 30.
 - Videos that fail or lose their connection load themselves again (`reviveVideo()`: six tries over about 30s, then when back online or, on Play, when the clip next comes near); a missing light copy falls back to the original. At most about 30 clips stay loaded, 16 on touch screens (`releaseClips()`), because phones limit open videos per page. The local server answers range requests, which looping needs; do not remove that (`localMediaPlugin()` in `astro.config.mjs`).
 - Every video loops. Play clips behave like GIFs: silent, no controls, and a click enlarges the wall (below).
-- Enlarging Play (user, 2026-12-26; replaces "nothing happens when clicked"): a magnifying glass is the cursor over the whole wall, plus at rest, minus when enlarged. A click or tap enlarges the wall to **200%, never more**, around the pointer, in .8s, slow then fast then slow; another brings it back, also part-way. Enlarged, it drags any way: up and down past the ends of the rows by 20vmin (`lensPast()`), so the outermost designs come clear of the soft edge (user), sideways without end. On touch screens two fingers do it as well (user, 2026-12-26): spread to zoom in, up to the same 200%, pinch to zoom out, and move both to look around; it stays at the size they leave it (`lens.rest`; within a little of 100% or 200% it goes all the way). Tap and one-finger drag still work, and the mouse is unchanged. `startPinch()`, `drawPinch()`, `endPinch()`, `toggleLens()`, `runLens()`, `drawLens()` in `homepage.js`, `.wall-sheet` and `.wall-edges` in `homepage.css`. **Only the grid may change: it keeps to the area the rows fill, and the logo, buttons and spacing stay as they are** (user).
-- Edge blur while enlarged (user, 2026-12-26): on all four edges, growing together with the zoom and going with it. Two layers, 2.5px reaching 20vmin in and 7.5px reaching 11vmin. Grow the blur's radius (`--zoomed`), never its opacity: at less than full opacity browsers skip a backdrop blur, so it would pop in. At the top and bottom the cards also fade into the background over 16vmin (`--fade`, mask on `.wall[data-zoomed]`), no hard line (user), and stay clear of the logo and buttons.
+- Enlarging Play (user, 2026-12-26; replaces "nothing happens when clicked"): a magnifying glass is the cursor over the whole wall, plus at rest, minus when enlarged. A click or tap enlarges the wall to **200%, never more**, around the pointer, in 1s (user, 2026-12-27), slow then fast then slow; another brings it back, also part-way. Enlarged, it drags any way: up and down past the ends of the rows by 20vmin (`lensPast()`), so the outermost designs come clear of the soft edge (user), sideways without end. On touch screens two fingers do it as well (user, 2026-12-26): spread to zoom in, up to the same 200%, pinch to zoom out, and move both to look around; it stays at the size they leave it (`lens.rest`; within a little of 100% or 200% it goes all the way). Tap and one-finger drag still work, and the mouse is unchanged. `startPinch()`, `drawPinch()`, `endPinch()`, `toggleLens()`, `runLens()`, `drawLens()` in `homepage.js`, `.wall-sheet` and `.wall-edges` in `homepage.css`. **Only the grid may change: it keeps to the area the rows fill, and the logo, buttons and spacing stay as they are** (user).
+- Play enlarged looks as through binoculars (user, 2026-12-27, with a picture from Red Dead Redemption 2; replaces the straight edge blur of 2026-12-26): two round lenses that run into one another, sized by the height between the logo and buttons (one tall one on upright screens; as wide as the screen was tried and turned down, user, 2026-12-27), clear in the middle, then blur in five overlapping steps (.8 to 9px, `.wall-edges .soft`) up to a soft rim, outside which the cards fade into the page background. Red and blue part by up to 7.6px towards the rim (`#fringe`, an eighth more than `fringeMost()`, which the view changes use; 3.2px on a phone), so it is blue on the left and red on the right. The lenses close in with the zoom and open again (`--zoomed`, `--lens` in `homepage.css`). Grow the blur's radius, never its opacity: at less than full opacity browsers skip a backdrop blur. The colour split needs a browser that takes an SVG filter as `backdrop-filter`; one that does not, as Safari is thought not to, shows the blur alone.
+- The binoculars have a sound (user, 2026-12-27, after Red Dead Redemption 2's; made from scratch by `scripts/make-lens-sounds.mjs`, nothing taken from the game): leather, a dial ticking in time with the zoom, a click as it lands; a quieter one with a lower dial on the way out. On a click, tap or key only (`soundLens()`), not on a pinch. Clicked again part-way it starts from as far along as the zoom is. `lensVolume` sets how loud. The zoom takes 1s each way (`lensTime`, was .8s); change it or its easing and the sounds must be made again.
+- While the binoculars are up there is air around you (user, 2026-12-27): very quiet dark noise, looped without a seam, that wanders at random between the ears, stronger and weaker, mostly crossing over (`openAir()`). It comes and goes with the zoom, however that is entered or left, and everything is stopped 2.2s after. Dragging adds a light whoosh to the side the work moves to, by its speed (`rushAir()`). Levels: `airVolume`, `rushVolume`. Earlier whooshes were too harsh for the user: keep it low and dark.
 - Enlarged, clips playing a light copy get the original laid on top once it runs in step (`sharpenClips()`), to keep the quality rule.
 - Clicking any home card opens its project; coming back lands on that card. There is no nudge any more, as the move itself brings it back.
 - Thumbnails on Work are all stills, 1920 x 1080 (16:9), with a montage on hover (below). Play: 2 rows, 3 on narrow screens, 1 on short ones.
@@ -68,6 +74,7 @@ Read this section first. The dated entries below are history, and later entries 
 
 ### Open items
 
+- Me: the crops and order of the photos are not yet confirmed by the user, nor is the move to it. More GIFs or videos may come. `images/me/` is not on R2 yet: `npm run media:upload` before the push. Mist, balcony and blue-green are small files (769 to 1130px wide) and look a little soft on sharp screens; better originals would help.
 - R2 is up to date (2026-12-25): all 575 files the new site uses are online. The bucket `ayush-portfolio-media` belongs to the user's ayushinmotion Cloudflare account (not ayushsharma00765 or themographman). 618 files, 399 MB; the free plan has 10 GB, 1 million writes and 10 million reads a month, and **must not be exceeded** (user).
 - **No duplicates or leftovers in R2** (user, 2026-12-25). Everything there is used by the live or the new site. 43 files (30.6 MB) are used only by the live site: remove them after the new site is published, not before, and ask first.
 - Not yet confirmed by the user: the down-scrolling project page, its upright move, the 16:9 thumbnails.
@@ -2091,3 +2098,221 @@ All six moves take 1.7s, with a match cut and a short blur at top speed. With re
 - Desktop 1440 x 900: click zoom 60 frames a second, same drag limits as before. No script errors. Build passes.
 - Not tried on a real phone or tablet, nor in Safari or Firefox. Pinch most needs a real iPhone or iPad.
 - Local only: not committed, pushed or uploaded. mographman.com unchanged.
+
+## 2026-12-26 · Me: a strip in the middle, and a move from Work
+
+### Me
+
+- New layout (user): words on top, a sideways strip in the middle, links below. The strip loops, bends, trails and snaps like the one on Work, by wheel, drag, swipe or arrow keys, at three quarters of its size. Blank grey boxes with the usual corners until the user uploads media. Text and links are the old ones.
+- Work to Me and back is now a sideways move instead of a plain switch (user's idea); Play to Me, and Me to and from a project, move as well. It can be turned round part-way like the others.
+
+### Work
+
+- The strip's bend, placing, trailing and spring are now functions shared with Me; how it looks and moves is meant to be unchanged.
+
+### Verification and release
+
+- Built-in browser, 1440 x 900, 768 x 1024, 375 x 812, 812 x 375 and 320 x 568: nothing cut off or overlapping at rest. At the first three, the move was read frame by frame both ways: the strip is one size on both sides of the cut (within 5px) and stays at least 23px from the words and links whenever they show.
+- At 1440 x 900: wheel, drag, turning round before and after the cut, Play, a project and the back button all end on the right view, with no leftovers. No script errors. Build passes.
+- Smoothness not measured: that browser runs at about 30 frames a second even when idle. Arrow keys, touch swiping and reduced motion not tried, nor a real phone or tablet, Safari or Firefox.
+- Local only: not committed, pushed or uploaded. mographman.com unchanged.
+
+## 2026-12-26 · Me: spacing as on the projects
+
+### Me
+
+- The words moved up under the logo, with the project page's spacing: 55px from logo to title, 24px from title to text (user). Everything was centred on the screen before.
+- The strip stands midway between words and links, and is a little larger than in the first version (44vw, was 37.5vw).
+- The Play, Work and Me buttons are higher on this page: as far from the links as from the bottom of the screen (user: they were too low). They glide there and back with the view change.
+
+### Verification and release
+
+- Built-in browser. Logo to title is 55px on both Me and Dropbox at 1440 x 900. Gaps around the strip: 53px at 1440 x 900, 83px at 1920 x 1080, 137px at 768 x 1024, 62px at 375 x 812. Buttons centred in their space at all of these and at 320 x 568 and 812 x 375. Nothing overlaps.
+- Moves to and from Work: at least 25px between words, strip, links and buttons whenever the words show, on desktop, tablet and phone sizes. Me and Play: the same on tablet and phone sizes; not finished at desktop size after this change, as the browser had slowed to 2 frames a second. No script errors. Build passes.
+- Not tried on a real phone or tablet, nor in Safari or Firefox.
+- Local only: not committed, pushed or uploaded. mographman.com unchanged.
+
+## 2026-12-26 · Me: links close to the strip
+
+### Me
+
+- Get in touch and the social links moved up to 24px below the strip (20px on phones); they were too close to the Play, Work and Me buttons (user). Those buttons stay where they were.
+
+### Verification and release
+
+- Built-in browser, links to strip and links to buttons: 24 and 58px at 1440 x 900, 24 and 88px at 1920 x 1080, 24 and 142px at 768 x 1024, 20 and 66px at 375 x 812. On a phone on its side (812 x 375) the links are still 23px from the buttons, as there is no more height. No script errors. Build passes. The view moves were not run again.
+- Local only: not committed, pushed or uploaded. mographman.com unchanged.
+
+## 2026-12-26 · Me: Get in touch copies the email address
+
+### Me
+
+- Get in touch moved from beside the social links to under the words (user), and is now a click-to-copy button with a hover prompt, the gradient stroke and an animated tick in place of the arrow (user).
+- Low windows on a computer (under 760px) are set a little tighter, so the strip keeps some size. Phones held sideways have the social links under the strip instead of under the words.
+
+### Verification and release
+
+- Built-in browser: hover prompt, click, coloured tick and closing seen at 1280 x 800; the address was on the Windows clipboard afterwards. That browser refused the usual way of copying, so it was the fallback that ran.
+- Layout at 1280 x 800, 1440 x 900, 1366 x 650, 768 x 1024, 375 x 812, 320 x 568 and 812 x 375: nothing overlaps. Links to buttons 56px on desktop, 131px on tablet, 69px on phone. The strip gave up some height for the button (240px at 1280 x 800, 340px at 1440 x 900). No script errors. Build passes.
+- The view moves were not run again. Not tried on a real phone or tablet, nor in Safari or Firefox; there the gradient turning in the tick is most worth a look.
+- Local only: not committed, pushed or uploaded. mographman.com unchanged.
+
+## 2026-12-27 · Binocular zoom on Play, faster moves with more blur
+
+### Play
+
+- Enlarged, the wall is seen through binoculars: progressive blur, slight colour fringes and a soft rim, after the user's picture. The corners outside the lenses are now empty; the wall can still be dragged to see everything.
+
+### All view changes and projects
+
+- 25% faster, both ways, opening and leaving a project included: 1.7s is now 1.36s, plus .2s when a card at the side is opened first. The logo's disc turns 25% faster during them (user).
+- Blur up 20%, setting in earlier and more evenly, with a subtle colour split (user). No focus ring while moving: blurred, it showed as a teal line around the card in the user's screenshot.
+
+### Verification and release
+
+- Headless Chrome. Zooming, dragging and zooming out: 58 to 61 frames a second at 1440 x 900, 1920 x 1080, 768 x 1024, 375 x 812 and 812 x 375. Looked at still pictures of the lens at 1440 x 900 and 375 x 812 only.
+- Moves at 1440 x 900 and 375 x 812, with blur and colour split: 1.37 to 1.4s and 58 to 60 frames a second. The first move to Play (47 to 49) and the first into a project (53 to 54) still pause once, for .09 to .13s, as before. At 768 x 1024 measured only before the new blur.
+- All moves end on the right view, nothing left behind, no script errors. Build passes.
+- Not tried on a real phone or tablet, nor in Safari or Firefox.
+- Local only: not committed, pushed or uploaded. mographman.com unchanged.
+
+## 2026-12-27 · Play: wider binoculars, softer edge
+
+### Play
+
+- The lens reaches both sides of the screen on computers and any screen wider than tall (user); it stopped short of them on wide screens. A little taller too.
+- The soft rim and the blur reach 20% further in, and the colour split of the lens is 12.5% stronger (user). The view changes keep theirs.
+
+- Sounds for the binoculars with a turning dial, its opening whoosh then halved and dulled as it was too harsh (user), and a zoom of a full second each way instead of .8s (user). The two files in `public/brand` are new and must go along when the site is published.
+
+### Verification and release
+
+- Headless Chrome. Looked at 2000 x 1019 (the user's window), 1366 x 650, 812 x 375 and 375 x 812; 768 x 1024 only before the last small change of height and colour. Nothing cut off straight, nothing over the logo or buttons.
+- Zooming, dragging and zooming out: 60 frames a second at 2000 x 1019 with the 1s zoom; 59 to 61 at 375 x 812, measured at .8s.
+- Sound: starts on a click within about .01s, in and out, from part-way when turned round, and not after a drag; the dial's ticks fall where the zoom passes them. Nobody has judged by ear yet how it sounds or how loud it is: checked by measurements only.
+- No script errors. Build passes.
+- Not tried on a real phone or tablet, nor in Safari or Firefox.
+- Local only: not committed, pushed or uploaded. mographman.com unchanged.
+
+## 2026-12-27 · Play: binoculars back to their first size
+
+- As wide as the screen was too far out to the sides (user): the lens has its earlier width and height again. The softer rim, wider blur, stronger colour split, 1s zoom and sounds stay.
+- Looked at 2000 x 1019, 1366 x 650 and 375 x 812 in headless Chrome. Build passes. Not tried on a real phone or tablet, nor in Safari or Firefox. Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · Logo: a quiet code-cracking sound
+
+- On hover, tap or keyboard focus the logo's reveal has a sound (user): the Morse for MGM coming into tune, then a rise into a warm chord as the letters appear, as the reveal (user). Round and smooth, neither sharp nor too soft (user). Leaving early fades it out at once.
+- Headless Chrome: in time with the reveal, silent before the first click or key, plays after a rest, stops when left early; on a 375 x 812 touch screen the first tap starts it part-way and later taps play it whole. No script errors, build passes. Measured only, nobody has judged it by ear yet. Not tried on a real phone or tablet, nor in Safari or Firefox.
+- Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · Logo sound: more like code
+
+- The Morse signs are separate beeps with silence between them, each on one steady note (user: more code-like, still round). They ran into one another before. The reveal at the end is the same.
+- Headless Chrome, hover at 1440 x 900 and taps at 375 x 812; no script errors, build passes. Measured, not judged by ear. Not tried on a real phone or tablet, nor in Safari or Firefox. Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · Play: air around the binoculars
+
+- Soft moving air for as long as the wall is enlarged, and a light whoosh while dragging it (user); at random and in an endless loop (user).
+- Headless Chrome, both ears measured: click in and out, drag both ways, two-finger pinch at 375 x 812, leaving for Work while enlarged. It fades each time and nothing is left running. No script errors, build passes. With reduced motion the wall scrolls by itself, so there is no whoosh there.
+- Measured, not judged by ear. Not tried on a real phone or tablet, nor in Safari or Firefox. Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · Play: softer drag whoosh
+
+- The whoosh while dragging is a quarter as strong (`rushVolume` 4.5 to 1.5, then 25% less again, 1.125; user), swells more slowly and brightens less (user: too strong). The air itself is the same.
+- Measured in headless Chrome, not judged by ear. Build passes. Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · Play: quieter dial
+
+- The dial's clicks are 25% quieter, zooming in and out (user; `loud` of `dial` in `scripts/make-lens-sounds.mjs`, .3 to .225, both files made again). The leather, lens click, air and drag whoosh are the same.
+- Measured, not judged by ear. Build passes. Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · Me: the prompt is inside Get in touch
+
+- "Get in touch" turns into "Click to copy" on hover or keyboard focus and into "Copied" with the tick on a click; the line under the button is gone (user). The gradient stroke, glow, widening and tick are the same.
+- Headless Chrome at 1440 x 900 (hover, click, leaving, keyboard) and 375 x 812 (tap). No script errors, build passes. Not tried on a real phone or tablet, nor in Safari or Firefox. Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · Me: social links under Get in touch
+
+- Instagram, X, LinkedIn and Behance moved from under the strip to right under Get in touch (user). Their 44px touch targets no longer add to the space around them.
+- Headless Chrome, with touch on the small ones: 1440 x 900, 1366 x 650, 768 x 1024, 375 x 812, 320 x 568, 812 x 375, 740 x 360 and 667 x 375. Nothing overlaps, no sideways scrolling, no script errors, build passes. Get in touch goes back to its own words after a tap. Not tried on a real phone or tablet, nor in Safari or Firefox. Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · Me: words slide through Get in touch, links underlined on hover only
+
+- The words change by a masked slide upwards instead of a fade, in .3s (first .45s; user: 50% faster), and the capsule resizes with them; it was far too wide around "Copied" (user). The space on both sides is equal all the way (user).
+- The tick stands 4px from "Copied" instead of 9px (user; `--tick` is its 18px plus that space).
+- No blue focus ring after a mouse click: it showed where the browser refuses the newer way of copying. The keyboard still gets it.
+- The social links' line shows only under the one pointed at (user).
+- The bio says since 2021, not 2020, and names launch videos beside motion branding and showreels (user).
+- Headless Chrome at 1440 x 900 and 375 x 812 (touch), with the animation stopped part-way to measure both sides. No script errors, build passes. Not tried on a real phone or tablet, nor in Safari or Firefox. Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · Me: the user's photos in the strip
+
+- 19 photos and the "animation is my pasion" clip replace the 10 grey boxes. Each is cropped tightly to the user (user: only the necessary part): 16:9, at most 1920px wide, without the place and camera details. White borders on two of them are cut off.
+- Crime Master Motion: title and face, no credits at the bottom (user). They are taller than a 16:9 card, so the poster stands whole in the middle with a soft copy of itself at the sides. Design for Today's Generation: the user alone.
+- `addSlices()` now copies a `<picture>` with what is in it. Tiny copies of the photos show until the real ones arrive.
+- Headless Chrome at 1440 x 900, also with reduced motion, and 375 x 812: all 20 cards and their slices load, bend and stop well, no sideways scrolling, no errors, build passes. The layout is unchanged, so tablet was not checked. Not tried on a real phone or tablet, nor in Safari or Firefox.
+- Local only: not committed, pushed or uploaded. Copies from before: `F:\mographman webiste revamp\backups\*-before-me-photos-2026-12-27.*`.
+
+## 2026-12-27 · Me: buttons midway under the strip
+
+- Play, Work and Me have the same space above them, up to the strip, as below them, down to the end of the screen (user). It is measured from the strip itself, so it holds on every screen; on phones held sideways, where the strip stands beside the words, it is measured from the words, which reach lower.
+- Headless Chrome, space above / below: 1440 x 900 45.5 / 45.5, 1920 x 1080 56.9 / 57.5, 1366 x 650 41.5 / 41.5, 768 x 1024 73 / 73, 375 x 812 53.8 / 54, 320 x 568 21.5 / 21.5, sideways 812 x 375 17 / 16.5 and 667 x 375 15 / 14.5. The same after going to Work and back and when Me is opened directly. No script errors, build passes. Not tried on a real phone or tablet, nor in Safari or Firefox. Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · Me: cards in the shape of their picture
+
+- Crime Master Motion has no blurred sides any more (user): its card is upright and shows the whole poster but the credits at the bottom. The portrait to its left is zoomed out to the whole square photo (user: awkwardly close up). The cold coffee, left of the black and white street photo, now shows the glass (user).
+- The photo with the drawing is out of the strip (user). The original is still in `Me media`.
+- Cards on Me may differ in width; the gaps stay 10px and every card stops in the middle of the screen.
+- Headless Chrome at 1440 x 900, 768 x 1024 and 375 x 812, and 1366 x 650 with reduced motion: arrow keys once round the whole loop, wheel, mouse drag, resizing, going to Work and Play and back. Each card stops exactly in the middle, gaps 10px at rest, all of one height, the strip always fills the screen. No script errors, build passes. Not tried with a finger on a real phone or tablet, nor in Safari or Firefox.
+- Local only: not committed, pushed or uploaded. Copies from before: `F:\mographman webiste revamp\backups\*-before-me-shapes-2026-12-27.*`.
+
+## 2026-12-27 · Me: three more whole photos, the clip in the middle
+
+- The flower, suit and blue-green photos are no longer cropped: each card has the shape of its photo (user). The flower is upright, the other two square.
+- The "animation is my pasion" clip is in the middle whenever Me is opened, also when coming back (user); the strip used to stay where it was left. The order round the loop is the same.
+- Headless Chrome at 1440 x 900, 768 x 1024, 375 x 812, and 1366 x 650 with reduced motion: from Work, Play, a project, the browser's forward button and a direct link, each after scrolling away. Cards stop in the middle, gaps 10px at rest. No script errors, build passes. Not tried on a real phone or tablet, nor in Safari or Firefox. Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · Me: the window photo in full
+
+- The black and white photo by the window is no longer cropped; its card is upright, in the shape of the photo (user).
+- Headless Chrome at 1440 x 900, 768 x 1024, 375 x 812, and 1366 x 650 with reduced motion: it stops in the middle, gaps 10px. No script errors, build passes. Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · Me: two more photos
+
+- Added, whole and at 16:9 (user): the playing field, between Crime Master Motion and the white T-shirt, and the beach with shells, between the cold coffee and the black and white street. They are kept apart as both show the same shirt. The user's pasted copies (2000px wide) are saved as `playing-field.jpg` and `beach-shells.jpg` in `Me media`.
+- The descriptions for screen readers no longer say "his".
+- Headless Chrome at 1440 x 900, 768 x 1024, 375 x 812, and 1366 x 650 with reduced motion: once round the loop, both stop in the middle, gaps 10px, the clip still in the middle on opening. No script errors, build passes. Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · Me: playing field cropped
+
+- The playing field photo shows only the user's face and body (user), in an upright card. The part used is 616 x 754px of the pasted copy, so it may look a little soft on large sharp screens; the camera original would help.
+- Headless Chrome at 1440 x 900, 768 x 1024, 375 x 812, and 1366 x 650 with reduced motion: it stops in the middle, gaps 10px. No script errors, build passes. Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · Me: playing field back to 16:9
+
+- The crop around the user's face and body is now 16:9 instead of upright; crops keep to 16:9 from now on (user). The part used is 1067px wide, so it may look a little soft on large sharp screens.
+- Headless Chrome at 1440 x 900, 768 x 1024, 375 x 812, and 1366 x 650 with reduced motion: it stops in the middle, gaps 10px. No script errors, build passes. Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · Me: motorbike photo
+
+- Added whole, in an upright 3:4 card (user), between the rooftop and the balcony, away from the other night photo. The pasted copy (1500 x 2000) is saved as `motorbike.jpg` in `Me media`.
+- Headless Chrome at 1440 x 900, 768 x 1024, 375 x 812, and 1366 x 650 with reduced motion: it stops in the middle, gaps 10px, the clip still in the middle on opening. No script errors, build passes. Local only: not committed, pushed or uploaded.
+
+## 2026-12-27 · All moves between views: no break
+
+### All views
+
+- User: Work to Me and back must feel like the strip itself moves down a little and up again, with no break, and the same for every move on the site. Before, the strip jumped about 150px in a single frame at the swap (248px sideways on a phone held sideways), Play changed size in one frame, and going into a project left the screen empty for a moment.
+- Work, Play and Me: position and size now follow one smooth path over the whole move, both ways. Projects: the view being left and the one coming in move together, one right behind the other.
+- Less stutter: only the pictures a move passes are loaded during it, and the swap itself does far less work.
+
+### Me
+
+- The made pictures are at most 1920 x 1080 now. The "animation is my pasion" clip holds only what moves in each frame, as unpacking it held up the move for a tenth of a second; its white page is one even white.
+
+### Verification and release
+
+- Headless Chrome, position and size recorded at every frame. 1440 x 900 and 375 x 812: all moves between Work, Play, Me and a project, both ways. 768 x 1024, 1920 x 1080 and 320 x 568: Me, Play, Work, project. 812 x 375: Me, project and turning back. No jump at any swap (at most about 3px a frame sideways moves up or down), no overlap, no empty frame.
+- Also: turning back part-way, the wheel taking over, a project left part-way down, a project opened from a side card, back and forward, reduced motion. No script errors, build passes.
+- Open: the first time Play or a project opens after loading the page, single frames can still take 0.1 to 0.2s while its media loads; after that moves run at 60 frames a second but for an odd frame. Not tried on a real phone or tablet, nor in Safari or Firefox.
+- Local only: not committed, pushed or uploaded. Copies from before: `F:\mographman webiste revamp\backups\*-before-seamless-moves-2026-12-27.*`.

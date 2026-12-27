@@ -28,21 +28,26 @@ let wheelTimer;
 // The strip bends while it moves, the faster the more, and lies flat at rest. Scrolling
 // forward brings its ends towards you; scrolling back curves them away.
 const sliceCount = 12;
-for (const slide of slides) {
-  const image = slide.querySelector('img');
-  image.decode().then(() => slide.style.removeProperty('--tiny'), () => {});
+function addSlices(slide, image) {
   slide.slices = Array.from({ length: sliceCount }, (_, index) => {
     const slice = document.createElement('span');
     slice.className = 'slice';
     slice.setAttribute('aria-hidden', 'true');
     slice.style.setProperty('--slice', index);
-    const copy = image.cloneNode();
-    copy.removeAttribute('fetchpriority');
-    copy.decoding = 'async';
-    slice.append(copy);
+    if (image) {
+      const copy = image.cloneNode(true);
+      copy.removeAttribute('fetchpriority');
+      copy.decoding = 'async';
+      slice.append(copy);
+    }
     slide.append(slice);
     return slice;
   });
+}
+for (const slide of slides) {
+  const image = slide.querySelector('img');
+  image.decode().then(() => slide.style.removeProperty('--tiny'), () => {});
+  addSlices(slide, image);
 }
 
 let bend = 0;
@@ -50,19 +55,22 @@ let bendFrame = 0;
 let bendTime = 0;
 let bendFrom = 0;
 
-function bendSlides() {
-  const { width, viewport } = geometry;
-  const piece = width / sliceCount;
+// The strips on Work and Me share these three: `cards` are placed around the middle by `offsetOf(index)`,
+// in cards.
+function bendCards(cards, bend, { width, viewport }) {
   // How far towards or away from you the strip reaches at the screen edges.
   const depth = bend * viewport * .2;
   const depthAt = x => depth * Math.min(Math.abs(x) / (viewport / 2), 1.3) ** 2;
-  for (const slide of slides) {
+  for (const slide of cards) {
     if (bend && slide.previewing) copyPreview(slide);
     slide.toggleAttribute('data-bent', Boolean(bend));
     if (!bend || slide.style.visibility === 'hidden') continue;
+    // Cards on Me may have a width of their own.
+    const wide = slide.wide ?? width;
+    const piece = wide / sliceCount;
     slide.slices.forEach((slice, index) => {
       // Each slice joins the curve at both its edges, so neighbours always meet.
-      const left = slide.x - width / 2 + index * piece;
+      const left = slide.x - wide / 2 + index * piece;
       const near = depthAt(left);
       const far = depthAt(left + piece);
       slice.style.transform = 'translateZ(' + (near + far) / 2 + 'px) rotateY(' + -Math.atan2(far - near, piece) +
@@ -71,29 +79,33 @@ function bendSlides() {
   }
 }
 
-function placeSlides() {
+function placeCards(cards, offsetOf, bend, geometry) {
   const { width, viewport, step } = geometry;
-  slides.forEach((slide, index) => {
-    const x = relativePosition(index - position) * step + (slide.drift ?? 0);
+  // Further out where the strip is drawn smaller for a while, on the way to Me.
+  const reach = viewport * .65 / Math.min(1, rush?.nearZoom ?? 1, rush?.farZoom ?? 1);
+  cards.forEach((slide, index) => {
+    const x = offsetOf(index) * step + (slide.drift ?? 0);
     // Cards curving away draw in from further out, so keep a margin past the edges.
-    const visible = Math.abs(x) - width / 2 < viewport * .65;
+    const visible = Math.abs(x) - width / 2 < reach;
     const visibility = visible ? 'visible' : 'hidden';
     if (slide.style.visibility !== visibility) slide.style.visibility = visibility;
     slide.x = x;
     if (visible) slide.style.transform = 'translateX(calc(-50% + ' + x + 'px))';
   });
-  bendSlides();
+  bendCards(cards, bend, geometry);
 }
+const slideOffset = index => relativePosition(index - position);
+const placeSlides = () => placeCards(slides, slideOffset, bend, geometry);
 
 // Each card trails the scroll by a moment, the further from the middle the longer, so the
 // gaps open while moving and close in turn when it stops. Returns true once all are home.
-function driftSlides(pace, elapsed) {
+function driftCards(cards, offsetOf, { width }, pace, elapsed) {
   let home_ = true;
-  slides.forEach((slide, index) => {
-    const offset = relativePosition(index - position);
-    const target = pace * geometry.width * .075 * offset;
+  cards.forEach((slide, index) => {
+    const offset = offsetOf(index);
+    const target = pace * width * .075 * offset;
     // A card that wraps round to the other end starts there rather than crossing over.
-    const wrapped = Math.abs(offset - (slide.offset ?? offset)) > slideCount / 2;
+    const wrapped = Math.abs(offset - (slide.offset ?? offset)) > cards.length / 2;
     slide.offset = offset;
     slide.drift = wrapped ? target
       : (slide.drift ?? 0) + (target - (slide.drift ?? 0)) * (1 - Math.exp(-elapsed / (.06 + .09 * Math.abs(offset))));
@@ -101,6 +113,19 @@ function driftSlides(pace, elapsed) {
     if (slide.drift) home_ = false;
   });
   return home_;
+}
+
+// How far each card trails behind its place, for a strip that takes over in the middle of a move to go on
+// from: by how many cards it is from the middle, in card widths.
+function trailOf(cards, offsetOf, { width }) {
+  const seen = cards.map((slide, index) => ({ offset: offsetOf(index), drift: (slide.drift ?? 0) / width }));
+  return offset => seen.reduce((one, other) => Math.abs(other.offset - offset) < Math.abs(one.offset - offset) ? other : one).drift;
+}
+function followOn(cards, offsetOf, { width }, trail) {
+  cards.forEach((slide, index) => {
+    slide.offset = offsetOf(index);
+    slide.drift = trail(slide.offset) * width;
+  });
 }
 
 function followSpeed(now) {
@@ -117,7 +142,7 @@ function followSpeed(now) {
   if (geometry) {
     const still = home.hidden || reduceMotion.matches;
     if (still) for (const slide of slides) slide.drift = 0;
-    else settled = driftSlides(Math.abs(moved) < .0005 ? 0 : Math.min(Math.abs(moved) / elapsed / 2.5, 1), elapsed);
+    else settled = driftCards(slides, slideOffset, geometry, Math.abs(moved) < .0005 ? 0 : Math.min(Math.abs(moved) / elapsed / 2.5, 1), elapsed);
     if (!home.hidden) placeSlides();
   }
   if (bend || !settled || Math.abs(moved) >= .0005) bendFrame = requestAnimationFrame(followSpeed);
@@ -261,6 +286,9 @@ const pageStyle = document.documentElement.style;
 // How far the work on the view that is showing starts from the top and the bottom of the screen.
 const workEdges = { top: 0, below: 0 };
 function centreChrome() {
+  // A move places them itself, and finishMotion() comes back here. Every element inherits these values, so
+  // setting them at the swap would hold it up.
+  if (rush) return;
   // The block on whichever view is showing. Layout positions are read, not on-screen boxes,
   // which move and shrink during the view change. On Work the card is centred on the screen; its
   // exact height gives the same places as --frame-top in the CSS, so nothing moves on loading.
@@ -270,13 +298,22 @@ function centreChrome() {
     : !caseView.hidden && caseWall.block ? { element: caseWall, ...caseWall.block } : null;
   const brand = document.querySelector('.brand');
   const nav = document.querySelector('.site-nav');
-  // With no such block, on Me, they sit in the same band Play leaves (--band).
+  // On Me the logo sits in the same band as on Play and a project (--band), and the buttons midway
+  // between the strip, or the words where those reach lower, and the bottom of the screen (user asked).
   let top = nav.offsetHeight + 28;
   let below = top;
   if (block) {
     top = block.inset;
     for (let element = block.element; element; element = element.offsetParent) top += element.offsetTop;
     below = innerHeight - top - block.height;
+  } else if (!meView.hidden) {
+    const endOf = element => {
+      let end = element.offsetHeight;
+      for (let part = element; part; part = part.offsetParent) end += part.offsetTop;
+      return end;
+    };
+    // The strip has a pixel of its own below the cards.
+    below = innerHeight - Math.max(endOf(meStrip.box) - 1, endOf(meWords));
   }
   Object.assign(workEdges, { top, below });
   pageStyle.setProperty('--logo-drop', (top / 2 - brand.offsetTop - brand.offsetHeight / 2) + 'px');
@@ -342,15 +379,17 @@ function settle() {
   loadPreviews();
 }
 
-function tick(now) {
-  // A critically damped spring keeps its velocity when an input changes direction.
-  const dt = previousFrame ? Math.min((now - previousFrame) / 1000, .05) : 1 / 60;
-  const frequency = wheel ? 18 : 10;
+// A critically damped spring keeps its velocity when an input changes direction.
+function spring(position, velocity, destination, frequency, dt) {
   const displacement = position - destination;
   const decay = Math.exp(-frequency * dt);
   const slope = velocity + frequency * displacement;
-  position = destination + (displacement + slope * dt) * decay;
-  velocity = (velocity - frequency * slope * dt) * decay;
+  return [destination + (displacement + slope * dt) * decay, (velocity - frequency * slope * dt) * decay];
+}
+
+function tick(now) {
+  const dt = previousFrame ? Math.min((now - previousFrame) / 1000, .05) : 1 / 60;
+  [position, velocity] = spring(position, velocity, destination, wheel ? 18 : 10, dt);
   previousFrame = now;
 
   if (Math.abs(position - destination) < .001 && Math.abs(velocity) < .01) {
@@ -516,6 +555,232 @@ const views = [...document.querySelectorAll('.view')];
 const viewLinks = [...document.querySelectorAll('[data-view-link]')];
 let visibleView;
 
+// The strip on Me (user asked): scrolls, bends and trails like the one on Work, with cards that open nothing.
+const meView = document.querySelector('#me');
+const meSheet = meView.querySelector('.about-sheet');
+const meWords = meView.querySelector('.about-text');
+const meStrip = (() => {
+  const region = meView.querySelector('.about-strip');
+  const box = region.querySelector('.carousel-window');
+  const cards = [...box.querySelectorAll('.slide')];
+  for (const card of cards) addSlices(card, card.querySelector('picture'));
+  // The first cards to be seen load once the page itself has, the rest when Me is first opened.
+  function load(some) {
+    for (const card of some) {
+      if (card.loaded) continue;
+      card.loaded = true;
+      for (const source of card.querySelectorAll('source')) source.srcset = source.dataset.srcset;
+      for (const image of card.querySelectorAll('img')) image.src = image.dataset.src;
+      card.querySelector('img').decode().then(() => card.style.removeProperty('--tiny'), () => {});
+    }
+  }
+  // Further to the left, as those rush past on the way from Work.
+  const loadFirst = () => load(cards.filter((_, index) => near(stops[index]) > -5 && near(stops[index]) < 3));
+  // Places along the strip are counted in 16:9 cards. The cards differ in width (user asked), so each has
+  // a place of its own to stop at, `stops`, and `round` is the length of the whole loop.
+  let stops = cards.map((_, index) => index), round = cards.length;
+  const near = value => value - Math.round(value / round) * round;
+  const offsetOf = index => near(stops[index] - at);
+  // The stop nearest to a place, and the next one along from it either way.
+  const stopAt = spot => spot + stops.map(stop => near(stop - spot)).reduce((one, other) => Math.abs(other) < Math.abs(one) ? other : one);
+  const stopAfter = (spot, way) => spot + way * Math.min(...stops.map(stop => {
+    const ahead = ((way * (stop - spot)) % round + round) % round;
+    return ahead < .001 || ahead > round - .001 ? round : ahead;
+  }));
+  let size, at = 0, to = 0, speed = 0, bend = 0;
+  let frame = 0, last = 0, drawn = 0;
+  let hold, wheel, wheelTimer;
+
+  const place = () => size && placeCards(cards, offsetOf, bend, size);
+
+  // One loop for all of it: the glide, then the bend and the trailing cards coming to rest.
+  function run(now) {
+    const elapsed = last ? clamp((now - last) / 1000, .001, .05) : 1 / 60;
+    last = now;
+    frame = 0;
+    if (meView.hidden || !size) return halt();
+    const gliding = !hold?.dragging && !(rush && !rush.handed);
+    if (gliding) {
+      [at, speed] = spring(at, speed, to, wheel ? 18 : 10, elapsed);
+      if (Math.abs(at - to) < .001 && Math.abs(speed) < .01) { at = to; speed = 0; }
+    }
+    const moved = at - drawn;
+    drawn = at;
+    const pace = moved / elapsed / 2.5;
+    const target = clamp(pace, -1, 1);
+    bend += (target - bend) * (1 - Math.exp(-elapsed / (Math.abs(target) > Math.abs(bend) ? .09 : .2)));
+    const still = Math.abs(moved) < .0005;
+    if (still && Math.abs(bend) < .004) bend = 0;
+    const home = driftCards(cards, offsetOf, size, still ? 0 : Math.min(Math.abs(pace), 1), elapsed);
+    place();
+    if (bend || !home || !still || (gliding && (at !== to || speed))) frame = requestAnimationFrame(run);
+    else last = 0;
+  }
+  const wake = () => { frame ||= requestAnimationFrame(run); };
+
+  function halt() {
+    cancelAnimationFrame(frame);
+    clearTimeout(wheelTimer);
+    frame = last = speed = bend = 0;
+    wheel = undefined;
+    for (const card of cards) card.drift = card.offset = undefined;
+  }
+  // Straight to a place, without scrolling there.
+  function jump(spot, bent = 0, trail) {
+    halt();
+    at = to = drawn = spot;
+    bend = bent;
+    // Taken over in full motion: not mistaken for standing still at its first frame.
+    if (bent) drawn -= Math.sign(bent) * .2;
+    if (trail) followOn(cards, offsetOf, size, trail);
+    place();
+    if (bent) wake();
+  }
+  function go(spot, push = speed) {
+    clearTimeout(wheelTimer);
+    wheel = undefined;
+    if (reduceMotion.matches) return jump(spot);
+    to = spot;
+    speed = push;
+    wake();
+  }
+  // The cards stand side by side with the same gap between them all, whatever their widths.
+  function layStops() {
+    const { width, step } = size;
+    let edge = 0;
+    const laid = cards.map(card => {
+      const { shape } = card.dataset;
+      card.wide = shape ? Math.round(width * 9 / 16 * shape) : width;
+      if (shape) card.style.setProperty('--card', card.wide + 'px');
+      const middle = edge + card.wide / 2;
+      edge += card.wide + step - width;
+      return middle / step;
+    });
+    const places = laid.map(place => place - laid[0]);
+    // The card in the middle stays there when the sizes change.
+    const held = stopAt(to), index = stops.findIndex(stop => Math.abs(near(stop - held)) < .001);
+    const turns = Math.round((held - stops[index]) / round);
+    round = edge / step;
+    stops = places;
+    const shift = stops[index] + turns * round - held;
+    at += shift;
+    to += shift;
+    drawn += shift;
+  }
+  function measure() {
+    if (meView.hidden) return;
+    // Never in the middle of a move, which it would hold up; finishMotion() does it then.
+    if (motion) loadFirst();
+    else load(cards);
+    const width = Math.round(parseFloat(getComputedStyle(box, '::before').width));
+    if (!width) return;
+    const viewport = box.clientWidth;
+    size = { width, viewport, step: width + parseFloat(getComputedStyle(box).getPropertyValue('--gutter')) };
+    box.style.perspective = viewport * 1.25 + 'px';
+    box.style.setProperty('--card', width + 'px');
+    layStops();
+    place();
+    centreChrome();
+  }
+
+  box.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button || !size || hold || (rush && rush.onFar === rush.rate < 0)) return;
+    hold = { id: event.pointerId, x: event.clientX, y: event.clientY, lastX: event.clientX, time: event.timeStamp, speed: 0 };
+  });
+  box.addEventListener('pointermove', event => {
+    if (event.pointerId !== hold?.id) return;
+    const distance = event.clientX - hold.x;
+    if (!hold.dragging) {
+      if (Math.abs(distance) < 7) return;
+      if (Math.abs(event.clientY - hold.y) > Math.abs(distance)) { hold = undefined; return; }
+      if (!takeOverRush()) return;
+      clearTimeout(wheelTimer);
+      wheel = undefined;
+      Object.assign(hold, { dragging: true, from: at });
+      box.setPointerCapture(event.pointerId);
+      region.setAttribute('data-dragging', '');
+    }
+    const sample = (hold.lastX - event.clientX) / size.step * 1000 / Math.max(1, event.timeStamp - hold.time);
+    hold.speed = hold.speed * .55 + sample * .45;
+    hold.lastX = event.clientX;
+    hold.time = event.timeStamp;
+    hold.spot = hold.from - distance / size.step;
+    if (reduceMotion.matches) return;
+    at = hold.spot;
+    wake();
+  });
+  const release = event => {
+    if (event.pointerId !== hold?.id) return;
+    const held = hold;
+    hold = undefined;
+    if (!held.dragging) return;
+    region.removeAttribute('data-dragging');
+    const push = event.type === 'pointerup' && event.timeStamp - held.time < 90 ? clamp(held.speed, -3, 3) : 0;
+    go(stopAt(held.spot + push * .17), push);
+  };
+  for (const type of ['pointerup', 'pointercancel']) box.addEventListener(type, release);
+  box.addEventListener('lostpointercapture', event => { if (event.target === box) release(event); });
+  box.addEventListener('pointerleave', event => { if (!hold?.dragging) release(event); });
+
+  region.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+    event.preventDefault();
+    if (!takeOverRush()) return;
+    const way = event.key === 'ArrowLeft' ? -1 : 1;
+    // Never more than two cards ahead of what shows.
+    const furthest = stopAfter(stopAfter(stopAt(at), way), way);
+    go(way * Math.min(way * stopAfter(stopAt(to), way), way * furthest));
+  });
+
+  meView.addEventListener('wheel', event => {
+    if (rush) event.preventDefault();
+    if (event.ctrlKey || !size || hold?.dragging || !takeOverRush()) return;
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    if (!delta) return;
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? size.step : 1;
+    wheel ??= { start: stopAt(at), target: at };
+    wheel.target += clamp(delta * unit / Math.min(size.step, 400), -1, 1);
+    if (!reduceMotion.matches) {
+      to = wheel.target;
+      wake();
+    }
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => {
+      const { start, target } = wheel;
+      const nearest = stopAt(target);
+      // One notch of a wheel is enough for the next card.
+      go(Math.abs(nearest - start) < .001 && Math.abs(target - start) >= .18 ? stopAfter(start, Math.sign(target - start)) : nearest);
+    }, 145);
+  }, { passive: false });
+
+  // The words too, as the strip moves when their height changes.
+  const sizes = new ResizeObserver(measure);
+  sizes.observe(region);
+  sizes.observe(meWords);
+  if (document.readyState === 'complete') setTimeout(loadFirst);
+  else window.addEventListener('load', loadFirst, { once: true });
+  reduceMotion.addEventListener('change', () => { if (reduceMotion.matches) jump(stopAt(to)); });
+
+  return {
+    box, measure, jump, go, halt,
+    get at() { return at; },
+    get size() { return size; },
+    get bend() { return bend; },
+    stopAt,
+    loadAll: () => load(cards),
+    trail: () => trailOf(cards, offsetOf, size),
+    // Has the pictures that a move passes over ready to draw, so none of them holds it up.
+    prepare(from, until) {
+      const passed = cards.filter((_, index) => near(stops[index] - (from + until) / 2) ** 2 < ((until - from) / 2 + 1.5) ** 2);
+      load(passed);
+      for (const card of passed) card.querySelector('img').decode().catch(() => {});
+    },
+    // Carried along by a view change.
+    carry(spot) { at = to = spot; speed = 0; place(); wake(); },
+  };
+})();
+
 // How many rows fit on the Play wall, how tall they are, and the widest a clip may be.
 function rowSizes(area, gap) {
   const narrow = area.clientWidth <= 520;
@@ -605,7 +870,7 @@ window.addEventListener('resize', () => {
 let pace;
 let warming = false;
 function keepPace() {
-  const wanted = Boolean(navigator.userAgentData) && !document.hidden && !reduceMotion.matches && (clipsInView.size + caseInView.size > 0 || Boolean(previewed) || rush?.far === playView || Boolean(rush?.playing) || warming);
+  const wanted = Boolean(navigator.userAgentData) && !document.hidden && !reduceMotion.matches && (clipsInView.size + caseInView.size > 0 || Boolean(previewed) || rush?.far === playView || rush?.near === playView || Boolean(rush?.playing) || warming);
   if (!wanted) return pace?.pause();
   if (!pace) {
     pace = document.createElement('video');
@@ -758,9 +1023,14 @@ function stopWall() {
 // without end, all rows together. `x` and `y` are the spot on the wall that stays put, `side` how far
 // the rows have been dragged sideways. It keeps to the area the rows fill, off the logo and buttons.
 const lensMost = 2;
-const lensTime = 800;
+// A full second, so the change of view and its dial register (user asked).
+const lensTime = 1000; // The dial in the sound keeps to it: scripts/make-lens-sounds.mjs.
 const sheet = wall.querySelector('.wall-sheet');
 const wallEdges = playView.querySelector('.wall-edges');
+// How far red and blue each part from green at most, in px: less on small screens. An eighth more while
+// enlarged (user asked), in drawLens().
+const fringeMost = () => Math.min(innerWidth, innerHeight, 900) * .0075;
+const fringes = document.querySelectorAll('.glow-defs [data-shift]');
 // `rest` is where the clock stops when open: at its end, or wherever a pinch left it.
 const lens = { open: false, clock: 0, rest: lensTime, rate: 0, x: 0, y: 0, yTo: 0, side: 0, sideTo: 0, frame: 0, time: 0 };
 const lensShare = () => easeBoth(lens.clock / lensTime);
@@ -778,8 +1048,10 @@ function drawLens() {
   sheet.style.transform = lens.clock ? 'translate(' + lens.x * (1 - zoom) + 'px, ' + lens.y * (1 - zoom) + 'px) scale(' + zoom + ')' : '';
   // The blur itself grows with the zoom. Fading it in with opacity would make the browser skip it on the way.
   wallEdges.style.setProperty('--zoomed', lensShare());
-  wall.style.setProperty('--fade', lensShare());
+  for (const fringe of fringes) fringe.setAttribute('dx', fringe.dataset.shift * fringeMost() * 1.125 * lensShare());
+  wall.style.setProperty('--zoomed', lensShare());
   wallEdges.style.visibility = lens.clock ? 'visible' : '';
+  stirAir();
 }
 
 function runLens(now) {
@@ -789,15 +1061,20 @@ function runLens(now) {
   const way = lens.open ? 1 : -1;
   lens.rate += clamp(way - lens.rate, -11 * elapsed, 11 * elapsed);
   lens.clock = clamp(lens.clock + elapsed * 1000 * lens.rate, 0, lens.open ? lens.rest : lensTime);
+  const { side, y } = lens;
   if (lens.side !== lens.sideTo) {
     lens.side = glideTowards(lens.side, lens.sideTo, wallPan?.moved, elapsed);
     applyWall();
   }
   lens.y = glideTowards(lens.y, lens.yTo, wallPan?.moved, elapsed);
   drawLens();
+  rushAir((side - lens.side) * lensZoom() / elapsed, (y - lens.y) * (lensZoom() - 1) / elapsed);
   const landed = lens.clock === (lens.open ? lens.rest : 0);
   if (landed) sharpenClips();
-  if (landed && lens.side === lens.sideTo && lens.y === lens.yTo) lens.frame = lens.time = 0;
+  if (landed && lens.side === lens.sideTo && lens.y === lens.yTo) {
+    lens.frame = lens.time = 0;
+    rushAir(0, 0);
+  }
   else lens.frame = requestAnimationFrame(runLens);
 }
 
@@ -837,11 +1114,156 @@ function toggleLens(x = wall.clientWidth / 2, y = wall.clientHeight / 2) {
   drawLens();
 }
 
+// A soft sound as the binoculars come up, a dial turning with the zoom, and a quieter one as they go
+// down (user asked): only on a click, a tap or a key, which is also when browsers allow it. Made by scripts/make-lens-sounds.mjs.
+const lensVolume = .45;
+const lensSounds = {};
+let lensAudio, lensPlaying;
+function loadLensSounds() {
+  if (lensSounds.in || !window.OfflineAudioContext) return;
+  makeNoise();
+  const decoder = new OfflineAudioContext(2, 1, 44100);
+  for (const name of ['in', 'out']) {
+    lensSounds[name] = fetch('/brand/lens-' + name + '.mp3').then(answer => answer.arrayBuffer())
+      .then(data => decoder.decodeAudioData(data)).catch(() => {});
+  }
+}
+// Called during the click itself, or phones keep it silent.
+function wakeLensAudio() {
+  if (!window.AudioContext) return;
+  clearTimeout(lensQuiet);
+  lensAudio ??= new AudioContext();
+  if (lensAudio.state !== 'running') lensAudio.resume().catch(() => {});
+  stirAir();
+}
+
+// The air outside, for as long as the binoculars are up (user asked): barely there, moving at random from one ear
+// to the other, coming and going with the zoom. Dragging adds a light rush of it to the side the work moves
+// to, stronger the faster it goes. Low and dark, as a brighter one was too harsh for the user.
+const airVolume = .06;
+const rushVolume = 1.125; // Next to the air's own. 4.5 was far too strong for the user.
+let airNoise, air, lensQuiet;
+function makeNoise() {
+  // Five seconds whose end runs into its start, so the loop has no seam.
+  const rate = 22050;
+  const length = rate * 5;
+  const seam = rate / 2;
+  airNoise = new AudioBuffer({ length, sampleRate: rate });
+  const data = airNoise.getChannelData(0);
+  let soft = 0;
+  const next = () => soft += (Math.random() * 2 - 1 - soft) * .3;
+  for (let index = 0; index < length; index += 1) data[index] = next();
+  for (let index = 0; index < seam; index += 1) {
+    const turn = index / seam * Math.PI / 2;
+    data[index] = data[index] * Math.sin(turn) + next() * Math.cos(turn);
+  }
+  // `next()` went on from the last sample, so the start above follows from the end.
+}
+function openAir() {
+  const make = (type, options) => new type(lensAudio, options);
+  const started = [];
+  const noise = (offset, speed = 1) => {
+    const source = make(AudioBufferSourceNode, { buffer: airNoise, loop: true, playbackRate: speed });
+    source.start(0, offset);
+    started.push(source);
+    return source;
+  };
+  const [level, gust, rush] = [0, .5, 0].map(gain => make(GainNode, { gain }));
+  const [tone, rushTone] = [520, 480].map(frequency => make(BiquadFilterNode, { type: 'bandpass', frequency, Q: .55 }));
+  const [side, rushSide] = [0, 0].map(pan => make(StereoPannerNode, { pan }));
+  // Two loops of unequal length, so together they never come round to the same sound.
+  noise(0).connect(tone);
+  noise(1.7, .83).connect(tone);
+  tone.connect(gust).connect(side).connect(level).connect(lensAudio.destination);
+  noise(2.3).connect(rushTone).connect(rush).connect(rushSide).connect(level);
+  // No pattern to it (user asked): every few seconds the air sets off somewhere else, at its own pace, now
+  // stronger, now almost still. Mostly it crosses to the other ear. The first goes from right to left.
+  const between = (low, high) => low + Math.random() * (high - low);
+  let to = 1;
+  let timer;
+  side.pan.value = .5;
+  const wander = () => {
+    if (Math.random() < .88 || to > 0 && timer === undefined) to = -to;
+    const now = lensAudio.currentTime;
+    const pace = between(.7, 1.8);
+    side.pan.setTargetAtTime(to * between(.4, .8), now, pace);
+    gust.gain.setTargetAtTime(between(.3, .75), now, pace * between(.5, .9));
+    tone.frequency.setTargetAtTime(between(360, 700), now, pace);
+    timer = setTimeout(wander, between(1.4, 4.5) * 1000);
+  };
+  wander();
+  const stop = () => {
+    clearTimeout(timer);
+    started.forEach(node => node.stop());
+  };
+  return { level, rush, rushTone, rushSide, stop };
+}
+function stirAir() {
+  if (!lensAudio || !airNoise) return;
+  const share = lensShare();
+  if (!air) {
+    if (!share && !lens.open) return;
+    air = { ...openAir(), share: 0 };
+  }
+  if (share === air.share) return;
+  air.share = share;
+  clearTimeout(lensQuiet);
+  air.level.gain.setTargetAtTime(share * airVolume, lensAudio.currentTime, .3);
+  if (share) return;
+  // Down again and faded out: nothing runs on in the background.
+  const leaving = air;
+  lensQuiet = setTimeout(() => {
+    leaving.stop();
+    air = undefined;
+    lensAudio.suspend();
+  }, 2200);
+}
+function rushAir(across, down) {
+  if (!air) return;
+  const speed = clamp(Math.hypot(across, down) / 2600, 0, 1);
+  if (!speed && !air.speed) return;
+  // It swells quickly and dies away slowly, like air does.
+  const pace = speed > (air.speed || 0) ? .18 : .35;
+  air.speed = speed;
+  const now = lensAudio.currentTime;
+  air.rush.gain.setTargetAtTime(speed * rushVolume, now, pace);
+  air.rushTone.frequency.setTargetAtTime(480 + 160 * speed, now, .15);
+  if (speed) air.rushSide.pan.setTargetAtTime(clamp(across / 2600, -.7, .7), now, .12);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!air) return;
+  if (document.hidden) lensAudio.suspend();
+  else lensAudio.resume().catch(() => {});
+});
+
+async function soundLens() {
+  if (!window.AudioContext) return;
+  loadLensSounds();
+  wakeLensAudio();
+  const asked = performance.now();
+  const opening = lens.open;
+  const sound = await lensSounds[opening ? 'in' : 'out'];
+  // Too late to belong to the zoom, or already turned round.
+  if (!sound || performance.now() - asked > 200 || lens.open !== opening) return;
+  const now = lensAudio.currentTime;
+  lensPlaying?.gain.setTargetAtTime(0, now, .03);
+  const source = lensAudio.createBufferSource();
+  source.buffer = sound;
+  lensPlaying = lensAudio.createGain();
+  // Turned round part-way, it starts from as far along as the zoom is, to end with it.
+  const along = (opening ? lens.clock : lensTime - lens.clock) / 1000;
+  lensPlaying.gain.setValueAtTime(along > .1 ? 0 : lensVolume, now);
+  lensPlaying.gain.linearRampToValueAtTime(lensVolume, now + .02);
+  source.connect(lensPlaying).connect(lensAudio.destination);
+  source.start(now, along);
+}
+
 function resetLens() {
   dropPinch();
   cancelAnimationFrame(lens.frame);
   Object.assign(lens, { open: false, clock: 0, rest: lensTime, frame: 0, time: 0, sideTo: lens.side });
   drawLens();
+  rushAir(0, 0);
   sharpenClips();
 }
 
@@ -959,7 +1381,7 @@ const clipsInView = new Set();
 function playWallVideos() {
   keepPace();
   for (const video of wallVideos) {
-    if (clipsInView.has(video) && (!motion || rush?.far === playView) && !reduceMotion.matches) {
+    if (clipsInView.has(video) && (!motion || rush?.far === playView || rush?.near === playView) && !reduceMotion.matches) {
       // One still waiting for its turn to load plays when that comes.
       if (video.hasAttribute('src')) video.play().catch(() => {});
       // Those only rushing past in a view change aren't loaded for that.
@@ -1044,7 +1466,11 @@ window.addEventListener('wheel', event => {
 window.addEventListener('keydown', event => {
   if (playView.hidden || event.altKey || event.ctrlKey || event.metaKey) return;
   // The keyboard's way to enlarge, look up and down, and come back.
-  if (!rush && (lens.open ? ['-', 'Escape'] : ['+', '=']).includes(event.key)) return toggleLens();
+  if (!rush && (lens.open ? ['-', 'Escape'] : ['+', '=']).includes(event.key)) {
+    toggleLens();
+    soundLens();
+    return;
+  }
   const down = { ArrowUp: -1, ArrowDown: 1 }[event.key];
   if (down && lens.open) {
     event.preventDefault();
@@ -1111,7 +1537,11 @@ wall.addEventListener('pointermove', event => {
 for (const type of ['pointerup', 'pointercancel']) {
   window.addEventListener(type, event => {
     touches.delete(event.pointerId);
-    if (pinch?.ids.includes(event.pointerId)) return endPinch(event.timeStamp);
+    if (pinch?.ids.includes(event.pointerId)) {
+      endPinch(event.timeStamp);
+      if (lens.open) wakeLensAudio();
+      return;
+    }
     if (event.pointerId !== wallPan?.id) return;
     const pan = wallPan;
     wallPan = undefined;
@@ -1120,6 +1550,7 @@ for (const type of ['pointerup', 'pointercancel']) {
       if (type === 'pointercancel' || rush || playView.hidden || !wall.contains(event.target)) return;
       const box = wall.getBoundingClientRect();
       toggleLens(event.clientX - box.left, event.clientY - box.top);
+      soundLens();
     } else if (wallLoops() && event.timeStamp - pan.lastTime < 90) {
       const on = speed => clamp(speed, -4, 4) * 350;
       if (pan.zoomed) moveLens(lens.sideTo + on(pan.speed) / lensRestZoom(), lens.yTo + on(pan.speedDown) / (lensRestZoom() - 1));
@@ -1198,7 +1629,7 @@ function playCaseVideos() {
     const { video } = tile;
     if (!video) continue;
     // On the way out of a project, what was playing goes on until it is out of sight (user asked).
-    const inView = rush?.playing ? rush.onFar && rush.playing.has(video) : caseInView.has(video) && !motion;
+    const inView = rush?.playing ? rush.playing.has(video) : caseInView.has(video) && !motion;
     // A reel does what its own button last said.
     if (inView && (tile.wanted ?? !reduceMotion.matches)) {
       // Its address first: setting it after play() would cancel the playing.
@@ -1407,6 +1838,7 @@ function showView(moveFocus = false, selected = requestedView()) {
   centreChrome();
   if (selected === playView) {
     loadStills();
+    loadLensSounds();
     layoutWall();
   } else resetLens();
   if (selected === caseView) {
@@ -1414,6 +1846,7 @@ function showView(moveFocus = false, selected = requestedView()) {
     // A phone's limit on open videos goes to the project; Play's clips load again when it is shown.
     if (matchMedia('(pointer: coarse)').matches) releaseAllClips();
   }
+  if (selected === meView) meStrip.measure();
   markLinks(selected);
   if (selected.id === 'home') {
     measure();
@@ -1434,7 +1867,7 @@ function showView(moveFocus = false, selected = requestedView()) {
   }
 }
 
-// Home and Play change into one another in one continuous move. The way back undoes it,
+// Home, Play and Me change into one another in one continuous move. The way back undoes it,
 // and either can be turned round part-way from wherever it has got to.
 const header = document.querySelector('.site-header');
 const chrome = [header, siteNav];
@@ -1494,6 +1927,7 @@ function stopViewMotion() {
 function finishMotion(view) {
   stopViewMotion();
   if (view !== caseView) emptyCase();
+  if (view === meView) meStrip.loadAll();
   // They are already in place, so their own short glide must not start again.
   for (const element of chrome) element.style.transition = 'none';
   markLinks(view);
@@ -1506,10 +1940,10 @@ function finishMotion(view) {
 
 // Every view change turns the logo's disc the other way: it spins up in the new direction, eases
 // down to its idle speed as the view lands, and keeps that direction until the next change.
-// Rates are multiples of the idle speed; negative is clockwise. The top speed is 6 turns a second:
+// Rates are multiples of the idle speed; negative is clockwise. The top speed is 7.5 turns a second (user asked for 25% more than 6):
 // much faster and the colours would seem to stand still, or turn the wrong way.
-const discTop = 12;
-const discChange = 700;
+const discTop = 15;
+const discChange = 560;
 const disc = { rate: 1, way: 1, frame: 0 };
 
 // `speed` gives how fast it should turn at this moment, whichever way, or undefined once the view change is over.
@@ -1559,20 +1993,47 @@ function spinWithView() {
   });
 }
 
-// Home and Play change into one another in one sideways rush. The work on the first view
-// gathers speed and grows until it is at its fastest and slightly blurred; there it cuts to the
-// next view's, which carries on at the same speed, in the same direction and still growing, and
+// Work, Play and Me change into one another in one sideways rush. The work gathers speed until it is at
+// its fastest and slightly blurred; there the one view's work is swapped for the next's, which
 // glides to a stop. `near` is the view nearer home and `far` the other; `opening` goes from near to
-// far, and the way back shrinks instead. Home to Play runs right to left, and back left to right.
-// Opening a project is the same move turned upright (user asked): same timing, easing and blur,
-// bottom to top, and top to bottom on the way back. Nothing goes past in between and nothing changes
-// size (user asked): the one view leaves, and the project comes in right behind it.
+// far, right to left, and the way back undoes it, left to right.
+// Nothing may jump at the swap (user asked, 2026-12-27): the work's middle and height go from the one
+// view's to the other's along a single smooth path, travelled(), which both views are drawn on, and the
+// logo and buttons with it. So on the way to Me the strip sinks and shrinks in one movement.
+// Opening a project is the same turned upright (user asked), bottom to top, and top to bottom on the way
+// back. Nothing changes size (user asked). Both views show then, one right behind the other as on one
+// sheet, so the screen is never empty (`data-along`).
+// Me's words fade in as the strip lands.
 // A card opened from the side of the strip glides to the middle first (user asked): `lead` of its
 // `glide` passes before the strip starts to rise, and the rest while it is still slow.
-const rushTiming = { near: 800, far: 900, lead: 250, glide: 500 };
-// At the cut (user asked for more than the 8px it was).
-const rushBlur = () => Math.min(16, innerWidth * .024);
-const rushBox = view => view === home ? carouselWindow : view === playView ? wall : caseWall;
+// All 25% faster since 2026-12-27 (user asked): the same way in four fifths of the time.
+const rushTiming = { near: 640, far: 720, lead: 200, glide: 400 };
+// How much of its way a move has gone at this moment of its clock, from 0 to 1. Sideways it is gentle all through;
+// upright, where it is the only movement, slow, fast at the middle and slow.
+function travelled(clock, upright) {
+  const { near, far } = rushTiming;
+  const at = clamp(clock / (near + far), 0, 1);
+  if (!upright) return at * at * (3 - 2 * at);
+  const share = near / (near + far);
+  return at < share ? share * (at / share) ** 3 : 1 - (1 - share) * ((1 - at) / (1 - share)) ** 3;
+}
+// At the cut. 20% more since 2026-12-27 (user asked; it was 16px at most).
+const rushBlur = () => Math.min(19.2, innerWidth * .0288);
+// How much of it there is, from 0 to 1, by how near the cut is. It sets in early and gently and gathers
+// evenly, so the work never just looks out of focus.
+const rushSoftness = near => {
+  const at = clamp((near - .4) / .6, 0, 1);
+  return at * at * (3 - 2 * at);
+};
+const rushFringe = document.querySelector('.rush-fringe');
+const rushShifts = document.querySelectorAll('.glow-defs [data-rush-shift]');
+// Red and blue part by up to about 7px at the cut, less on small screens (user asked for a subtle amount).
+function fringeRush(amount, layer = rushFringe) {
+  layer.toggleAttribute('data-on', amount > .02);
+  for (const shift of rushShifts) shift.setAttribute('dx', shift.dataset.rushShift * fringeMost() * amount);
+}
+const rushBox = view => view === home ? carouselWindow : view === playView ? wall
+  : view === meView ? (rush?.upright ? meSheet : meStrip.box) : caseWall;
 let rush;
 
 function startRush(opening, near, far) {
@@ -1587,49 +2048,60 @@ function startRush(opening, near, far) {
   const heading = opening ? far : near;
   const leaving = opening ? near : far;
   markLinks(heading);
-  if (far === playView) loadStills();
+  if (far === playView || heading === playView) loadStills();
+  if (far === meView || near === meView) meStrip.halt();
 
-  const homeChrome = peekAt(home, () => { measure(); return readChrome(); });
+  // Where the work's middle is at rest, and how tall it is.
+  const spotOf = view => {
+    const { left, top, width, height } = rushBox(view).getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2, left, right: left + width,
+      height: view === home ? geometry.width * 9 / 16 : view === playView ? wall.block.height : view === meView ? meStrip.size.width * 9 / 16 : height };
+  };
+  const homeChrome = peekAt(home, () => { measure(); return { ...readChrome(), spot: spotOf(home) }; });
   const [nearChrome, farChrome] = [near, far].map(view => view === home ? homeChrome : peekAt(view, () => {
     if (view === playView) layoutWall();
+    else if (view === meView) meStrip.measure();
     else layoutCase();
-    return readChrome();
+    // The words fade in as the strip comes clear of them.
+    const words = view === meView && meWords.getBoundingClientRect();
+    return { ...readChrome(), spot: spotOf(view), words };
   }));
   const resting = opening ? nearChrome : farChrome;
-  const cardHeight = geometry.width * 9 / 16;
-  const { block } = rushBox(far);
-  // The strip grows to the next view's row height, or to all its rows' where that is within reach.
-  const nearZoom = near !== home || upright ? 1 : Math.max(block.row, Math.min(block.height, cardHeight * 2)) / cardHeight;
-  // The size of what follows the cut is chosen so it goes on growing at the rate the strip was.
-  const growth = 2.5 * (nearZoom - 1) / nearZoom / rushTiming.near;
-  const farZoom = upright ? 1 : Math.max(.7, 1 / (1 + growth * rushTiming.far / 3));
-  // On-screen speed at the cut, the same on both sides of it: five screens a second.
-  const speed = innerWidth * 5;
-  // Upright, each view goes just far enough to be out of sight at the cut.
-  const rise = upright && Math.min(innerHeight, peekAt(near, () => bottomOf(near)) * 1.1);
+  // The size of each view's work at the swap, where both are equally tall.
+  const swapHeight = mix(nearChrome.spot.height, farChrome.spot.height, travelled(rushTiming.near));
+  const nearZoom = upright ? 1 : swapHeight / nearChrome.spot.height;
+  const farZoom = upright ? 1 : swapHeight / farChrome.spot.height;
+  // On-screen speed at the cut, the same on both sides of it: a little over six screens a second.
+  const speed = innerWidth * 4000 / rushTiming.near;
 
   const card = upright && opening && near === home ? slides.findIndex(slide => slide.dataset.project === caseShown) : -1;
   const toCard = card < 0 ? 0 : relativePosition(card - position);
   const glide = Math.abs(toCard) > .001 ? { from: position, by: toCard, time: 0 } : undefined;
 
-  // The logo and buttons move with the work's scale on both sides of the cut (user asked). This is the
-  // share of their way they cover on the near side: about half, or more where the strip grows so tall
-  // that they would otherwise be too close to it.
-  const stripEdge = nearChrome.top - cardHeight * (nearZoom - 1) / 2;
-  const closest = stripEdge - siteNav.offsetHeight / 2 - 10;
-  const travel = (nearChrome.top - farChrome.top) / 2;
-  const chromeShare = upright || travel < 1 ? .55 : clamp((nearChrome.top / 2 - closest) / travel, .55, 1);
+  const stripSpot = opening ? position + (glide?.by ?? 0) : Math.round(position);
+  const meSpot = meStrip.at;
+  // How far each side runs: a third of its top speed's worth before the swap, a quarter after it.
+  let nearSpeed = speed / (near === home ? geometry.step : .9) / nearZoom;
+  let farSpeed = speed / (far === meView ? meStrip.size.step : .9) / farZoom;
+  if (near === home && far === meView) {
+    // A shade faster or slower, so both strips have a card right in the middle at the swap, on the same spot.
+    const middle = Math.round(stripSpot + nearSpeed * rushTiming.near / 3000);
+    if (middle > stripSpot) nearSpeed = (middle - stripSpot) * 3000 / rushTiming.near;
+    const passing = meSpot - meStrip.stopAt(meSpot - farSpeed * rushTiming.far / 4000);
+    if (passing > 0) farSpeed = passing * 4000 / rushTiming.far;
+  }
+  if (heading === meView && !upright) meStrip.prepare(meSpot - farSpeed * rushTiming.far / 4000, meSpot);
 
   rush = {
-    side: 0, glide, chromeShare,
+    side: 0, glide,
     near, far, heading, leaving, nearChrome, farChrome, nearZoom, farZoom,
     // Home's end of the move is a strip at rest; it may have been caught between two cards.
-    stripSpot: opening ? position + (glide?.by ?? 0) : Math.round(position),
+    stripSpot,
     wallSpot: wallAt,
+    meSpot,
     upright, caseSpot,
     // Sideways, rows run at .6 to 1 of the wall's own.
-    nearSpeed: upright ? rise * 3000 / rushTiming.near : speed / (near === home ? geometry.step : .9) / nearZoom,
-    farSpeed: upright ? innerHeight * 3.75 : speed / .9 / farZoom,
+    nearSpeed, farSpeed,
     // Where the logo and buttons were caught, if not at rest.
     caught: { logo: seen.logo - resting.logo, nav: seen.nav - resting.nav, at: performance.now() },
     playing: leaving === caseView ? new Set(caseInView) : undefined,
@@ -1656,11 +2128,12 @@ function startRush(opening, near, far) {
     stop: endRush
   };
   motion = rush;
+  document.documentElement.setAttribute('data-moving', '');
   updatePreview();
   // The clips on Play go on playing all through the move, both ways (user asked).
   playWallVideos();
   playCaseVideos();
-  if (far === playView) {
+  if (far === playView || (far === meView && heading === playView)) {
     // The clips it will land on load on the way, to play as it lands.
     const landing = videoClips.filter(clip => {
       const x = clip.base + clip.shift;
@@ -1674,8 +2147,24 @@ function startRush(opening, near, far) {
       return caseWall.scrollHeight - caseWall.clientHeight;
     });
   }
-  if (upright && leaving === near) keepSide(near);
-  openEdges(leaving);
+  if (upright) {
+    for (const view of [near, far]) {
+      view.setAttribute('data-along', '');
+      openEdges(view);
+    }
+    keepSide(near);
+  } else openEdges(leaving);
+  // Between Work and Me the strip to come lies ready, unseen, where it will be at the swap, so the swap takes no time.
+  if (near === home && far === meView) {
+    for (const view of [near, far]) view.setAttribute('data-ready', '');
+    if (opening) meStrip.jump(meSpot - farSpeed * rushTiming.far / 4000, 1);
+    else {
+      jumpTo(Math.round(stripSpot));
+      position = bendFrom = stripSpot + nearSpeed * rushTiming.near / 3000;
+      bend = -1;
+      placeSlides();
+    }
+  }
   centreChrome();
   drawRush();
   rush.frame = requestAnimationFrame(runRush);
@@ -1683,19 +2172,12 @@ function startRush(opening, near, far) {
 
 // Rows reach a little past both edges of the screen, so the blur doesn't darken them there, and
 // further where they are drawn smaller for a while.
-const pastEdge = () => innerWidth * (1 / rush.farZoom - 1) / 2 + 2.5 * rush.blur;
+const pastEdge = () => innerWidth * Math.max(0, 1 / (rush.far === playView ? rush.farZoom : rush.nearZoom) - 1) / 2 + 2.5 * rush.blur;
 function openEdges(view) {
-  if (view === home) return;
+  if (view === home && rush.far !== meView) return;
   rushBox(view).setAttribute('data-rush', '');
   if (view === caseView) caseWall.scrollTop = 0;
   if (view === playView) wallMargin = pastEdge();
-}
-
-// How far down the screen a view's work reaches.
-function bottomOf(view) {
-  if (view !== home) return innerHeight;
-  const { top, height } = carouselWindow.getBoundingClientRect();
-  return top + (height + geometry.width * 9 / 16) / 2;
 }
 
 // Moves the strip without the bend and trailing it has when scrolled.
@@ -1724,50 +2206,71 @@ function runAlong(view, distance) {
   if (view === home) {
     position = rush.stripSpot + distance;
     render();
-  } else {
+  } else if (view === meView) meStrip.carry(rush.meSpot + distance);
+  else {
     wallAt = wallTo = rush.wallSpot + distance;
     applyWall();
   }
 }
 
 function drawRush() {
-  const { near, far, nearChrome, farChrome, caught, onFar, clock, chromeShare } = rush;
-  // How far the logo and buttons have gone from their places on the near view to those on the far one.
-  let settled;
-  if (!onFar) {
-    const at = clamp(clock / rushTiming.near, 0, 1);
-    const grown = at ** 2.5;
-    const zoom = mix(1, rush.nearZoom, grown);
-    settled = chromeShare * grown;
-    const distance = rush.nearSpeed * rushTiming.near / 1000 * at ** 3 / 3;
-    if (!rush.handed && !rush.upright) runAlong(near, distance);
-    dress(rushBox(near), zoom, Math.max(0, (at - .6) / .4), rush.upright ? distance * zoom : 0, rush.side);
-  } else {
-    const left = clamp(1 - (clock - rushTiming.near) / rushTiming.far, 0, 1);
-    const zoom = mix(1, rush.farZoom, left ** 3);
-    settled = 1 - (1 - chromeShare) * left ** 3;
-    const distance = -rush.farSpeed * rushTiming.far / 1000 * left ** 4 / 4;
-    if (!rush.handed && !rush.upright) runAlong(far, distance);
-    dress(rushBox(far), zoom, Math.max(0, (left - .6) / .4), rush.upright ? (rush.caseSpot + distance) * zoom : 0);
+  const { near, far, nearChrome, farChrome, caught, onFar, clock, upright } = rush;
+  // How far the whole move has gone, on one path from the one view to the other.
+  const gone = travelled(clock, upright);
+  const at = clamp(clock / rushTiming.near, 0, 1);
+  const left = clamp(1 - (clock - rushTiming.near) / rushTiming.far, 0, 1);
+  const soft = rushSoftness(onFar ? left : at);
+  if (upright) {
+    // As on one sheet, a screen apart.
+    dress(rushBox(near), 1, soft, -rush.side, -innerHeight * gone);
+    dress(rushBox(far), 1, soft, 0, innerHeight * (1 - gone) - rush.caseSpot);
     // A reel's sound goes with it.
-    if (rush.playing) for (const video of rush.playing) video.volume = 1 - left;
+    if (rush.playing) for (const video of rush.playing) video.volume = gone;
+  } else {
+    if (!rush.handed) {
+      if (onFar) runAlong(far, -rush.farSpeed * rushTiming.far / 1000 * left ** 4 / 4);
+      else runAlong(near, rush.nearSpeed * rushTiming.near / 1000 * at ** 3 / 3);
+    }
+    const [from, to] = [nearChrome.spot, farChrome.spot];
+    const own = onFar ? to : from;
+    const zoom = mix(from.height, to.height, gone) / own.height;
+    const x = mix(from.x, to.x, gone);
+    const y = mix(from.y, to.y, gone);
+    const box = rushBox(onFar ? far : near);
+    dress(box, zoom, soft, x - own.x, y - own.y);
+    if (far === meView) {
+      // Beside the words, on phones held sideways, the strip is narrower than the screen: its sides close in
+      // on the way there.
+      const narrow = to.right - to.left < innerWidth - 2;
+      if (narrow) {
+        const half = (own.right - own.left) / 2;
+        const side = edge => half + (edge - x) / zoom;
+        box.style.clipPath = 'inset(-100vh ' + (2 * half - side(mix(innerWidth, to.right, gone))) + 'px -100vh ' + side(mix(0, to.left, gone)) + 'px)';
+      }
+      // Me's words are only there while the strip is clear of them.
+      const { words } = farChrome;
+      const clear = (y - to.height * zoom / 2 - words.bottom) / (to.y - to.height / 2 - words.bottom);
+      if (onFar) meWords.style.opacity = narrow ? clamp((gone - .9) / .09, 0, 1) : clamp((clear - .15) / .75, 0, 1);
+    }
   }
-  // `settled` follows the scale exactly, so they start, move and stop with it, both ways.
+  // The logo and buttons are on the same path, so they start, move and stop with the work, both ways.
   const caughtLeft = (1 - clamp((performance.now() - caught.at) / 250, 0, 1)) ** 3;
-  header.style.translate = '0px ' + (mix(nearChrome.logo, farChrome.logo, settled) + caught.logo * caughtLeft) + 'px';
-  siteNav.style.translate = '0px ' + (mix(nearChrome.nav, farChrome.nav, settled) + caught.nav * caughtLeft) + 'px';
+  header.style.translate = '0px ' + (mix(nearChrome.logo, farChrome.logo, gone) + caught.logo * caughtLeft) + 'px';
+  siteNav.style.translate = '0px ' + (mix(nearChrome.nav, farChrome.nav, gone) + caught.nav * caughtLeft) + 'px';
   // Moving up or down, the work passes in a window between the logo and the buttons, never over
   // them. The window opens and closes with them.
-  if (!rush.upright) return;
-  const edge = side => Math.max(0, mix(nearChrome[side], farChrome[side], settled) - .5);
+  if (!upright) return;
+  const edge = side => Math.max(0, mix(nearChrome[side], farChrome[side], gone) - .5);
   // A project left part way down goes as it stands, without the rest of its page coming in above it.
-  const sheet = onFar && rush.caseSpot ? rush.farSpeed * rushTiming.far / 4000 * clamp(1 - (clock - rushTiming.near) / rushTiming.far, 0, 1) ** 4 : 0;
-  (onFar ? far : near).style.clipPath = 'inset(' + (edge('top') + sheet) + 'px 0 ' + edge('below') + 'px)';
+  const sheet = rush.caseSpot ? innerHeight * (1 - gone) : 0;
+  near.style.clipPath = 'inset(' + edge('top') + 'px 0 ' + edge('below') + 'px)';
+  far.style.clipPath = 'inset(' + (edge('top') + sheet) + 'px 0 ' + edge('below') + 'px)';
 }
 
-function dress(element, zoom, soft, up = 0, side = 0) {
-  const blur = rush.blur * soft ** 2;
-  element.style.transform = (up || side ? 'translate(' + -side + 'px, ' + -up + 'px) ' : '') + 'scale(' + zoom + ')';
+function dress(element, zoom, soft, x = 0, y = 0) {
+  const blur = rush.blur * soft;
+  fringeRush(soft);
+  element.style.transform = 'translate(' + x + 'px, ' + y + 'px) scale(' + zoom + ')';
   // The blur grows with the element, so allow for its size.
   element.style.filter = blur > .1 ? 'blur(' + blur / zoom + 'px)' : '';
 }
@@ -1792,14 +2295,25 @@ function crossCut(onFar) {
   rush.onFar = onFar;
   if (rush.playing) playCaseVideos();
   const view = onFar ? rush.far : rush.near;
-  openEdges(view);
+  const other = onFar ? rush.near : rush.far;
+  if (!rush.upright) openEdges(view);
+  // Between Work and Me the strip coming in goes on bent and spread out just as the other one was.
+  const strips = !rush.upright && rush.near === home && rush.far === meView;
+  const trail = strips && (onFar ? trailOf(slides, slideOffset, geometry) : meStrip.trail());
+  const bent = strips ? (onFar ? bend : meStrip.bend) : Math.sign(rush.rate);
   // The heading view is set by the address, but a move turned round passes back through here.
   showView(true, view);
-  if (view === home) jumpTo(Math.round(rush.stripSpot));
-  if (rush.upright && view === rush.near) keepSide(view);
-  if (view !== home || rush.upright) return;
-  // Already moving at full speed, so already bent.
-  bend = -1;
+  if (rush.upright) {
+    if (view === home) jumpTo(Math.round(rush.stripSpot));
+    return;
+  }
+  rushBox(other).style.clipPath = '';
+  if (view === meView) meStrip.jump(rush.meSpot - rush.farSpeed * rushTiming.far / 4000, bent, trail);
+  if (view !== home) return;
+  jumpTo(Math.round(rush.stripSpot));
+  position = bendFrom = rush.stripSpot + rush.nearSpeed * rushTiming.near / 3000;
+  bend = bent;
+  if (trail) followOn(slides, slideOffset, geometry, trail);
 }
 
 // Once past the cut, a wheel or drag takes over from the glide.
@@ -1813,16 +2327,22 @@ function takeOverRush() {
 }
 
 function endRush() {
-  const { near, far, stripSpot, wallSpot, caseSpot, frame, handed, onFar, playing } = this;
+  const { near, far, stripSpot, wallSpot, meSpot, upright, caseSpot, frame, handed, onFar, playing } = this;
   cancelAnimationFrame(frame);
   rush = undefined;
+  fringeRush(0);
+  document.documentElement.removeAttribute('data-moving');
   for (const video of playing ?? []) video.volume = 1;
+  meWords.style.opacity = '';
   for (const view of [near, far]) {
-    const box = rushBox(view);
+    const box = view === meView && upright ? meSheet : rushBox(view);
     box.style.transform = '';
     box.style.filter = '';
+    box.style.clipPath = '';
     box.removeAttribute('data-rush');
     view.style.clipPath = '';
+    view.removeAttribute('data-along');
+    view.removeAttribute('data-ready');
   }
   wallMargin = 0;
   // Both views come to rest where they were left, unless someone has moved them on.
@@ -1832,6 +2352,10 @@ function endRush() {
     velocity = 0;
     render();
     markActive(destination);
+  }
+  if (far === meView && moved !== meView) {
+    if (meView.hidden) meStrip.jump(meStrip.stopAt(meSpot));
+    else meStrip.go(meStrip.stopAt(meSpot), 0);
   }
   if (far === caseView) {
     caseWall.scrollTop = caseSpot;
@@ -1871,9 +2395,11 @@ function changeView() {
     const card = slides.findIndex(slide => slide.dataset.project === caseShown);
     if (card >= 0) jumpTo(card);
   }
+  // Me always opens on its first card, the clip (user asked).
+  if (changes && selected === meView) meStrip.jump(0);
   const moves = changes && !reduceMotion.matches;
-  // From nearest home to furthest. Me has no work to move.
-  const order = [home, playView, caseView];
+  // From nearest home to furthest.
+  const order = [home, playView, meView, caseView];
   const from = order.indexOf(visibleView);
   const to = order.indexOf(selected);
   if (moves && from >= 0 && to >= 0 && from !== to) startRush(to > from, order[Math.min(from, to)], order[Math.max(from, to)]);
@@ -1920,6 +2446,65 @@ function flashStroke(stroke) {
 }
 document.querySelector('.site-nav').addEventListener('click', event => {
   flashStroke(event.target.closest('.nav-pill')?.querySelector('.nav-stroke'));
+});
+
+// Get in touch copies the email address (user asked). The stroke runs round the button and the tick is
+// drawn, both in the moving gradient; the tick then stays plain for a moment before the words come back.
+const copyMail = document.querySelector('.copy-mail');
+const copyButton = copyMail.querySelector('button');
+const copyStatus = document.querySelector('#copy-status');
+let copiedTimer;
+
+// How wide the button is for each of its words.
+const copyWords = [...copyButton.querySelectorAll('.copy-words > span')];
+const copyWidths = new ResizeObserver(entries => {
+  for (const { target, borderBoxSize } of entries) {
+    const width = borderBoxSize[0].inlineSize;
+    if (width) copyMail.style.setProperty('--width-' + (copyWords.indexOf(target) + 1), width + 'px');
+  }
+});
+for (const words of copyWords) copyWidths.observe(words);
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Browsers that refuse the newer way. The keyboard's place is kept, but a click shows no focus ring.
+    const byKeyboard = copyButton.matches(':focus-visible');
+    const field = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+    field.style.cssText = 'position:fixed;top:0;opacity:0';
+    document.body.append(field);
+    field.select();
+    const copied = document.execCommand('copy');
+    field.remove();
+    if (byKeyboard) copyButton.focus({ preventScroll: true });
+    return copied;
+  }
+}
+
+copyButton.addEventListener('click', async () => {
+  const { email } = copyButton.dataset;
+  // Never says it is copied when it is not: then the mail app opens instead.
+  if (!await copyText(email)) {
+    location.href = 'mailto:' + email;
+    return;
+  }
+  copyMail.setAttribute('data-copied', '');
+  copyStatus.textContent = 'Email address copied: ' + email;
+  flashStroke(copyButton.querySelector('.nav-stroke'));
+  flashStroke(copyButton.querySelector('.tick-colour'));
+  if (!reduceMotion.matches) {
+    copyButton.querySelector('animateTransform').beginElement();
+    for (const path of copyButton.querySelectorAll('.copy-tick path')) {
+      path.animate({ strokeDashoffset: [1.2, 0] }, { duration: 500, delay: 120, easing: 'cubic-bezier(.45, 0, .15, 1)', fill: 'backwards' });
+    }
+  }
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => {
+    copyMail.removeAttribute('data-copied');
+    copyStatus.textContent = '';
+  }, 2400);
 });
 
 // The first time an effect is drawn, the browser has to build the graphics programs for it, and the
@@ -1980,11 +2565,15 @@ async function warmUp() {
         slice.style.transform = 'translateZ(' + -4 * index + 'px) rotateY(' + (index - 6) / 60 + 'rad) scaleX(1.01)';
       });
     }
+    const fringe = rushFringe.cloneNode();
+    stage.append(fringe);
     going = await frames(20, at => {
+      fringeRush(at, fringe);
       soften(box, 1 + at, rushBlur() * Math.max(0, (at - .4) / .6) ** 2);
       shift(at);
     });
     strip.remove();
+    fringe.remove();
   }
 
   if (going) {
@@ -2014,7 +2603,7 @@ async function warmUp() {
     });
     await frames(2, () => soften(rows, 1, 0));
     // Enlarging Play, with the blur along its edges and the fade at the top and bottom.
-    const edges = wallEdges.cloneNode();
+    const edges = wallEdges.cloneNode(true);
     edges.style.visibility = 'visible';
     stage.append(edges);
     for (const name of ['data-loop', 'data-zoomed']) rows.setAttribute(name, '');
@@ -2022,7 +2611,7 @@ async function warmUp() {
     await frames(16, at => {
       soften(rows, 1 + at, 0);
       edges.style.setProperty('--zoomed', at);
-      rows.style.setProperty('--fade', at);
+      rows.style.setProperty('--zoomed', at);
     });
     for (const one of rows.querySelectorAll('video')) {
       one.removeAttribute('src');

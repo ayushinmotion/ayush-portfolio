@@ -1,6 +1,6 @@
-// Tiny copies of the pictures that show first on Work, Play and each project, built into the page: a
+// Tiny copies of the pictures that show first on Work, Play, Me and each project, built into the page: a
 // card or tile shows its own until the real picture has arrived, rather than blinking grey on a reload.
-// Run it after changing a thumbnail, a Play clip or the top of a project; anything without a tiny copy
+// Run it after changing a thumbnail, a Play clip, a photo on Me or the top of a project; anything without a tiny copy
 // is grey for that moment.
 //   MEDIA_COPY="<folder with images/ and videos/>" node scripts/make-tiny-thumbs.mjs
 import { execFile } from 'node:child_process'
@@ -9,6 +9,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import { PROJECTS } from '../src/data/projects.js'
 import { PLAY } from '../src/data/play.js'
+import { ME } from '../src/data/me.js'
 
 const run = promisify(execFile)
 const copies = JSON.parse(readFileSync('src/data/light-media.json', 'utf8'))
@@ -24,6 +25,7 @@ for (const project of PROJECTS) {
   for (const item of project.images.flatMap(item => item.row ?? item).filter(item => item.src).slice(0, 12)) add(picture(item), 24)
 }
 for (const clip of PLAY) add(clip.image ?? copies[`videos/play/${clip.id}.mp4`]?.still ?? `images/play/${clip.id}.webp`, 24)
+for (const { id, still } of ME) add(`images/me/${still ?? id}.webp`, 24)
 const showreel = PROJECTS.find(project => project.slug === 'showreel-2025')
 add(copies[showreel.images.find(image => image.type === 'video')?.src]?.still ?? showreel.coverImage.poster, 24)
 
