@@ -3,11 +3,10 @@ interface Props {
   title?: string
   description?: string
   bodyClass?: string
-  projectSlug?: string
-  singleMedia?: boolean
   ogImage?: string
   lcpImage?: string
-  redesignHome?: boolean
+  /** Other pictures on the first screen. */
+  firstImages?: string[]
 }
 
 const {
@@ -15,26 +14,15 @@ const {
   description =
     'Motion designer based in India, working with designers, creators and creative directors since 2020. Open to global collaborations for motion and identity design projects.',
   bodyClass = '',
-  projectSlug,
-  singleMedia = false,
   ogImage,
   lcpImage,
-  redesignHome = false,
+  firstImages = [],
 } = Astro.props
 
 const mediaBase = (import.meta.env.PUBLIC_MEDIA_URL || '').replace(/\/$/, '')
 const siteOrigin = Astro.site?.origin || 'https://www.mographman.com'
 const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).href
 const ogImageUrl = new URL(ogImage || '/og-image.png', siteOrigin).href
-const isHome = bodyClass.includes('home-page')
-const isProject = Boolean(projectSlug)
-const lcpImageUrl = lcpImage
-  ? lcpImage.startsWith('http') || lcpImage.startsWith('/')
-    ? lcpImage.startsWith('http')
-      ? lcpImage
-      : new URL(lcpImage, siteOrigin).href
-    : `${mediaBase}/${lcpImage}`
-  : ''
 ---
 
 <!DOCTYPE html>
@@ -79,54 +67,27 @@ const lcpImageUrl = lcpImage
       gtag('config', 'G-P09NXT1CVT');
     </script>
 
-    {mediaBase && <link rel="preconnect" href={mediaBase} crossorigin />}
-    {lcpImageUrl && (
-      <link rel="preload" as="image" href={lcpImageUrl} fetchpriority="high" />
+    {mediaBase && <link rel="preconnect" href={mediaBase} />}
+    {lcpImage && (
+      <link rel="preload" as="image" href={lcpImage} fetchpriority="high" />
     )}
+    {firstImages.map(image => <link rel="preload" as="image" href={image} fetchpriority="high" />)}
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="preload"
-      as="style"
-      href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600&display=swap"
-    />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600&display=swap"
-      media="print"
-      onload="this.media='all'"
-    />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;500;600&display=swap"
-      />
-    </noscript>
-
-    <link rel="stylesheet" href={redesignHome ? '/css/homepage.css' : '/css/style.css'} />
-    <script is:inline define:vars={{ mediaBase }}>
-      window.MEDIA_BASE = mediaBase || ''
+    <link rel="preload" as="font" type="font/woff2" href="/brand/chiron-goround-tc.woff2" crossorigin />
+    <link rel="stylesheet" href="/css/homepage.css" />
+    <!--
+      Work is right from the first paint, so opening it doesn't wait for the script. The other views
+      are laid out by it, so there the browser keeps the page before (on a reload, the same picture)
+      until it has run; on a reload Work waits too, which gives its stored pictures time to arrive.
+      Browsers that can't wait show nothing meanwhile: see [data-waiting] in homepage.css.
+    -->
+    <script id="site-script" src="/js/homepage.js" defer blocking="render" is:inline></script>
+    <script is:inline>
+      if (location.hash || location.pathname.startsWith('/projects/')) document.documentElement.setAttribute('data-waiting', '');
+      else if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') document.getElementById('site-script').removeAttribute('blocking');
     </script>
   </head>
-  <body
-    class={bodyClass}
-    data-project-slug={projectSlug}
-    data-path-prefix="/"
-    data-single-media={singleMedia ? '' : undefined}
-  >
+  <body class={bodyClass}>
     <slot />
-
-    {isProject && (
-      <script src="/js/vendor/simple-player.js" defer is:inline></script>
-    )}
-    {isProject && <script src="/js/project-page.js" defer is:inline></script>}
-    {redesignHome
-      ? <script src="/js/homepage.js" defer is:inline></script>
-      : <script src="/js/site.js" defer is:inline></script>}
-    {isHome && <script src="/js/home.js" defer is:inline></script>}
-    {!redesignHome && <script>
-      import '../scripts/smooth-corners.js'
-    </script>}
   </body>
 </html>
