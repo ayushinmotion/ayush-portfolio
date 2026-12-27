@@ -2331,3 +2331,4 @@ All six moves take 1.7s, with a match cut and a short blur at top speed. With re
 - Headless Chrome, 1440 x 900, on the same build: moves between Work, Play and Me at 55 to 61 frames a second, longest single frame 109 ms (first move to Play), no script errors.
 - Live: every page answers, old addresses included; mographman.com leads to www.mographman.com.
 - Not tried on a real phone or tablet, nor in Safari or Firefox.
+- Live `homepage.js`: fetched uncompressed with curl, 4 of 12 downloads stalled part-way; compressed, as browsers ask for it, 0 of 12, and 12 of 12 were quick in the browser. Cause not found, seen from the user's connection only. Give curl a time limit when checking.
