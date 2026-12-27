@@ -990,8 +990,9 @@ function reviveVideo(video, resume, signal) {
   video.addEventListener('emptied', () => clearTimeout(timer));
   video.addEventListener('error', () => {
     // No light copy there, so the full one it is.
-    if (video.error?.code === 4 && video.getAttribute('src') === video.dataset.small) {
+    if (video.error?.code === 4 && isLight(video)) {
       delete video.dataset.small;
+      delete video.dataset.phone;
       video.src = video.dataset.src;
       resume();
       return;
@@ -1009,7 +1010,19 @@ function reviveVideo(video, resume, signal) {
 
 // A video's light copy plays only where it has a pixel for every pixel of the screen, so it looks the
 // same with far less work (user: no loss of quality). Anywhere larger gets the original.
-const lightEnough = video => (video.clientWidth || innerWidth) * (lens.open && wall.contains(video) ? lensMost : 1) * devicePixelRatio <= video.dataset.smallWidth;
+// On phones, Play's clips have copies of two sizes that are more compressed, only as far as it can't be seen.
+const onPhone = matchMedia('(pointer: coarse) and (max-width: 699px), (pointer: coarse) and (max-height: 500px)');
+const pixelsWanted = video => (video.clientWidth || innerWidth) * (lens.open && wall.contains(video) ? lensMost : 1) * devicePixelRatio;
+function lightCopies({ dataset: { phone, small, smallWidth } }) {
+  const copies = onPhone.matches && phone ? phone.split(', ').map(copy => copy.split(' ')).map(([src, width]) => [src, parseInt(width)]) : [];
+  if (small) copies.push([small, Number(smallWidth)]);
+  return copies;
+}
+// The lightest file with enough pixels; two in a hundred too few can't be seen.
+const bestFile = video => lightCopies(video).find(([, width]) => pixelsWanted(video) <= width * 1.02)?.[0] ?? video.dataset.src;
+const isLight = video => video.hasAttribute('src') && video.getAttribute('src') !== video.dataset.src;
+// Whether what plays has too few pixels here.
+const tooSmall = video => isLight(video) && pixelsWanted(video) > 1.02 * (lightCopies(video).find(([src]) => src === video.getAttribute('src'))?.[1] ?? 0);
 function setPoster(video) {
   if (!video.dataset.poster || video.poster) return;
   video.poster = video.dataset.poster;
@@ -1025,15 +1038,15 @@ function dropTiny(picture) {
 document.addEventListener('load', event => {
   if (event.target.matches?.('.clip img, .case-track img')) dropTiny(event.target);
 }, true);
-// After turning a phone or enlarging the window: the original, from the same moment.
+// After turning a phone or enlarging the window: one with enough pixels, from the same moment.
 let sharpenTimer;
 window.addEventListener('resize', () => {
   clearTimeout(sharpenTimer);
   sharpenTimer = setTimeout(() => {
     for (const video of [...wallVideos, ...caseTiles.map(tile => tile.video)]) {
-      if (!video?.dataset.small || video.getAttribute('src') !== video.dataset.small || !video.clientWidth || lightEnough(video)) continue;
+      if (!video?.clientWidth || !tooSmall(video)) continue;
       const { currentTime } = video;
-      video.src = video.dataset.src;
+      video.src = bestFile(video);
       video.currentTime = currentTime;
       video.resume();
     }
@@ -1082,7 +1095,7 @@ function startVideos() {
     }
     video.muted = true;
     video.preload = reduceMotion.matches ? 'metadata' : 'auto';
-    video.src = video.dataset.small && lightEnough(video) ? video.dataset.small : video.dataset.src;
+    video.src = bestFile(video);
     video.resume?.();
   }
 }
@@ -1506,13 +1519,13 @@ function endPinch(time) {
   wallPan.moved = true;
 }
 
-// Enlarged, a light copy has too few pixels. The original loads on top of it and shows once it runs
+// Enlarged, a light copy may have too few pixels. A larger one, or the original, loads on top of it and shows once it runs
 // in step, so nothing blinks. It goes when the clip leaves the screen or the wall is small again.
 function sharpenClips() {
   for (const clip of videoClips) {
     const video = clip.querySelector('video');
     const wanted = clipsInView.has(video) && !reduceMotion.matches
-      && (clip.sharp ? lens.clock > 0 : lens.open && !pinch && lens.clock === lens.rest && video.dataset.small && video.getAttribute('src') === video.dataset.small && !lightEnough(video));
+      && (clip.sharp ? lens.clock > 0 : lens.open && !pinch && lens.clock === lens.rest && tooSmall(video));
     if (wanted && !clip.sharp) sharpenClip(clip, video);
     else if (!wanted && clip.sharp) {
       clip.sharp.remove();
@@ -1538,7 +1551,7 @@ function sharpenClip(clip, video) {
     };
     meet();
   }, { once: true });
-  sharp.src = video.dataset.src;
+  sharp.src = bestFile(video);
   clip.append(sharp);
 }
 
