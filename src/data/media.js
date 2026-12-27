@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import lightMedia from './light-media.json'
+import phonePhotos from './phone-photos.json'
 import { TINY_THUMBS } from './tiny-thumbs.js'
 
 const mediaBase = (import.meta.env.PUBLIC_MEDIA_URL || '').replace(/\/$/, '')
@@ -25,6 +26,14 @@ export function tinyStyle(src, poster) {
   const tiny = /** @type {Record<string, string>} */ (TINY_THUMBS)[copies[src]?.still ?? poster ?? src]
   return tiny && `--tiny: url(${tiny})`
 }
+
+// The addresses of a photo that has a smaller copy for phones (`npm run media:phone`), as a srcset. The widths only
+// say which is which: with PHONE_SIZES, phones take the copy and anything wider the original. A browser too
+// old for AVIF gets the original after all: revivePicture() in homepage.js.
+export function phoneSet(src) {
+  return phonePhotos.includes(src) ? `${mediaSrc(src.replace(/^images\/(.*)\.\w+$/, 'images/phone/$1.avif'))} 1080w, ${mediaSrc(src)} 1920w` : undefined
+}
+export const PHONE_SIZES = '(max-width: 699px) 340px, 1920px'
 
 // A video's addresses. homepage.js picks the light one where it has every pixel the screen can
 // show, and loads neither the video nor its still before it is near.

@@ -16,10 +16,12 @@ process.chdir(root)
 const bucket = process.env.R2_BUCKET || 'ayush-portfolio-media'
 const base = (process.env.PUBLIC_MEDIA_URL || /^PUBLIC_MEDIA_URL=["']?([^"'\r\n]*)/m.exec(fs.existsSync('.env') ? fs.readFileSync('.env', 'utf8') : '')?.[1] || '').replace(/\/$/, '')
 if (!base) throw new Error('PUBLIC_MEDIA_URL is not set')
-const types = { mp4: 'video/mp4', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' }
+const types = { mp4: 'video/mp4', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', avif: 'image/avif', gif: 'image/gif' }
 
 const pages = fs.readdirSync('dist', { recursive: true }).filter(file => file.endsWith('.html')).map(file => fs.readFileSync(path.join('dist', file), 'utf8')).join('\n')
-const used = new Set([...pages.matchAll(/"(?:https?:\/\/[^/"]+)?\/((?:videos|images)\/[^"?]+)"/g)].map(([, key]) => decodeURI(key)))
+// Also the copies for phones, which are listed in a srcset: "address 1080w, address 1920w".
+const single = pages.replace(/"([^"]+ \d+w(?:, [^"]+ \d+w)*)"/g, (_, set) => set.split(', ').map(one => `"${one.replace(/ \d+w$/, '')}"`).join(' '))
+const used = new Set([...single.matchAll(/"(?:https?:\/\/[^/"]+)?\/((?:videos|images)\/[^"?]+)"/g)].map(([, key]) => decodeURI(key)))
 const files = [...used].filter(key => fs.existsSync(key))
 
 async function each(list, workers, work) {

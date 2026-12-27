@@ -164,6 +164,15 @@ const palette = ['teal', 'white', 'red', 'yellow', 'teal']
 const stops = [0, .25, 181.731 / 360, 271.731 / 360, 1]
 let hover = false
 let focus = false
+// The opening of the site, on an empty screen: see the end of this file.
+const page = document.documentElement
+let opening = false
+let revealed
+// How long the disc winds up there, and calms down again after, in milliseconds.
+const windTime = 650
+const calmTime = 500
+// Turns a second at rest; the CSS animation is one turn in 2s.
+const idleTurns = .5
 let mode = 'idle'
 let pose = idlePose
 let playhead = 0
@@ -278,6 +287,7 @@ function paint(current) {
   if (paintedLettering !== current.lettering) {
     const [opacity, spread, centerScale] = current.lettering
     wordmark.style.opacity = opacity
+    wordmark.style.transform = current.fold === undefined ? '' : 'scale(' + current.fold + ')'
     leftLetter.setAttribute('transform', 'translate(' + -spread + ' 0)')
     centerLetter.setAttribute('transform', 'translate(538.5 539) scale(' + centerScale + ') translate(-538.5 -539)')
     rightLetter.setAttribute('transform', 'translate(' + spread + ' 0)')
@@ -399,6 +409,7 @@ function showIdle() {
   brand.removeAttribute('data-playing')
   art.style.removeProperty('transform')
   wordmark.style.opacity = 0
+  wordmark.style.transform = ''
   paintedArtTransform = undefined
   paintedLettering = undefined
   stop()
@@ -416,7 +427,9 @@ function tick(now) {
     return
   }
 
-  const elapsed = lastFrame ? Math.max(0, now - lastFrame) : 0
+  let elapsed = lastFrame ? Math.max(0, now - lastFrame) : 0
+  // While the page loads, frames can be late; it carries on from there rather than skipping ahead.
+  if (opening) elapsed = Math.min(elapsed, 34)
   lastFrame = now
   if (glow < 1) setGlow(Math.min(1, glow + elapsed / glowTime))
 
@@ -424,11 +437,19 @@ function tick(now) {
   const target = mode === 'reveal' ? poseAt(sample(revealTiming, playhead)[0]) : idlePose
   if (transition) {
     transition.elapsed += elapsed
-    const progress = Math.min(transition.elapsed / transition.duration, 1)
-    const fraction = mode === 'return' ? easeOut(progress) : smooth(progress)
+    const { rise } = transition
+    // On opening the site it folds back in step with its rise to the top, as one movement (user asked).
+    const progress = rise ? rise() : Math.min(transition.elapsed / transition.duration, 1)
+    const fraction = rise ? progress : mode === 'return' ? easeOut(progress) : smooth(progress)
     pose = blend(transition.from, target, fraction)
     if (mode === 'return') {
       pose.symbols = tuckIn(transition.from.symbols, transition.from.contour, pose.contour)
+    }
+    if (rise) {
+      // Slow enough to see, so the letters shrink inside the closing ring and never lie over it.
+      const [width, , cutout] = pose.contour
+      pose.fold = clamp((width - 2 * ringThickness) * cutout / (transition.from.contour[0] - 2 * ringThickness))
+      pose.lettering = [smooth(clamp(pose.fold / .3)), 0, 1]
     }
     if (fraction === 1) transition = undefined
   } else {
@@ -444,12 +465,13 @@ function tick(now) {
   if (mode === 'reveal' && playhead === revealEnd) {
     mode = 'hold'
     lastFrame = 0
+    revealed?.()
   }
   schedule()
 }
 
 function update() {
-  const reveal = hover || focus
+  const reveal = hover || focus || opening
   if (reducedMotion.matches) {
     stop()
     if (reveal) {
@@ -542,4 +564,83 @@ if (typeof drawing?.createConicGradient === 'function' && typeof drawing.roundRe
     }
     else if (mode !== 'idle' && !reducedMotion.matches) schedule()
   })
+  openSite().catch(() => page.removeAttribute('data-loading'))
+} else page.removeAttribute('data-loading')
+
+// The site opens with the disc alone in the middle of an empty screen (user asked). It winds up from slow to fast
+// through one turn, and at top speed opens into the reveal: the symbols are decrypted and MGM appears. Once the
+// page is ready it folds back into the disc while rising to its place, in one movement, and the page fades in. `data-loading` is set in BaseLayout.astro and the moves are in homepage.css. Once per visit to
+// the site's address, as the views change in place. Not with reduced motion.
+// Resolves at top speed. The disc then calms down to its idle speed inside the capsule.
+function windUp() {
+  const spin = idle.getAnimations()[0]
+  if (!spin) return
+  const { duration } = spin.effect.getComputedTiming()
+  const start = spin.currentTime ?? 0
+  const left = 1 - idleTurns * windTime / 1000
+  const top = idleTurns + 3 * left / (windTime / 1000)
+  let clock = 0
+  let last = 0
+  let turns = 0
+  spin.pause()
+  return new Promise(atTop => {
+    const step = now => {
+      const elapsed = last ? Math.min(now - last, 34) : 0
+      last = now
+      clock += elapsed
+      if (clock < windTime) turns = idleTurns * clock / 1000 + left * (clock / windTime) ** 3
+      else {
+        atTop()
+        const calm = Math.max(0, 1 - (clock - windTime) / calmTime)
+        turns = Math.max(turns, 1) + mix(idleTurns, top, calm ** 2) * elapsed / 1000
+        if (!calm) {
+          spin.currentTime = start + turns * duration
+          spin.play()
+          return
+        }
+      }
+      spin.currentTime = start + turns * duration
+      requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  })
+}
+
+async function openSite() {
+  if (!page.hasAttribute('data-loading')) return
+  clearTimeout(window.showAnyway)
+  const settled = new Promise(resolve => { revealed = resolve })
+  // The pictures on the first screen, but no longer than this after the letters have appeared.
+  const pictures = [...document.querySelectorAll('main img')].filter(image => {
+    const { left, right, top, bottom, width } = image.getBoundingClientRect()
+    return width && image.currentSrc && right > 0 && left < innerWidth && bottom > 0 && top < innerHeight
+  })
+  const ready = Promise.allSettled([document.fonts.ready, ...pictures.map(image => image.decode())])
+  // The first glow ever drawn holds up the screen, so it is drawn before the disc winds up.
+  brand.setAttribute('data-spinning', '')
+  const asked = performance.now()
+  for (let last = 0, even = 0; even < 3 && performance.now() - asked < 1000;) {
+    const now = await new Promise(requestAnimationFrame)
+    even = last && now - last < 25 ? even + 1 : 0
+    last = now
+  }
+  await windUp()
+  opening = true
+  update()
+  brand.removeAttribute('data-spinning')
+  if (document.hidden) stop()
+  await settled
+  const pause = time => new Promise(resolve => setTimeout(resolve, time))
+  await Promise.all([pause(200), Promise.race([ready, pause(2500)])])
+  opening = false
+  page.setAttribute('data-loading', 'leaving')
+  // How much of its way up the disc has gone, read off the screen, so homepage.css alone sets the easing of both.
+  const header = document.querySelector('.site-header')
+  const below = () => new DOMMatrix(getComputedStyle(header).transform).m42
+  const whole = below()
+  update()
+  if (whole && mode === 'return' && transition) transition.rise = () => clamp(1 - below() / whole)
+  await Promise.allSettled([...document.querySelectorAll('.site-header, .site-nav, main')]
+    .flatMap(element => element.getAnimations()).map(animation => animation.finished))
+  page.removeAttribute('data-loading')
 }

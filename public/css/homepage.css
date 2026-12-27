@@ -79,7 +79,7 @@
 body { margin: 0; }
 /* Opened on Play, Me or a project: homepage.js lays those out, so nothing shows until it has, rather
    than Work or a half-placed page first. After 3s it shows anyway, should the script not arrive. */
-[data-waiting] body { opacity: 0; animation: show-anyway 0s 3s forwards; }
+[data-waiting]:not([data-loading]) body { opacity: 0; animation: show-anyway 0s 3s forwards; }
 @keyframes show-anyway { to { opacity: 1; } }
 body, button, a { -webkit-tap-highlight-color: transparent; }
 a, button { color: inherit; }
@@ -94,6 +94,10 @@ img { display: block; max-width: 100%; }
 .home:is([data-along], [data-ready]) { display: grid !important; }
 .view[hidden][data-ready] { opacity: 0; z-index: -1; }
 :focus-visible { outline: 2px solid #63c0ff; outline-offset: 3px; }
+/* A view's title is focused when the view opens, for screen readers; it is nothing to press. */
+h1[tabindex="-1"]:focus-visible { outline: none; }
+/* Until it is asked for again: see revivePicture() in homepage.js. */
+img[data-failed] { opacity: 0; }
 
 .sr-only {
   position: absolute;
@@ -112,12 +116,28 @@ img { display: block; max-width: 100%; }
   display: grid;
   justify-items: center;
   padding: var(--gutter);
-  translate: 0 var(--logo-drop, calc(var(--frame-top) / 2 - var(--gutter) - var(--header-control-size) / 2));
+  --logo-rest: var(--logo-drop, calc(var(--frame-top) / 2 - var(--gutter) - var(--header-control-size) / 2));
+  translate: 0 var(--logo-rest);
 }
 
 [data-settled] .site-header { transition: translate .22s cubic-bezier(.32, .72, 0, 1); }
 [data-settled] .site-nav { transition: translate .22s cubic-bezier(.32, .72, 0, 1); }
 @media (prefers-reduced-motion: reduce) { [data-settled] .site-header, [data-settled] .site-nav { transition: none; } }
+
+/* The site opens on the logo alone, playing in the middle of the screen (user asked): openSite() in brand-motion.js.
+   Then the disc rises to its place, on the easing of the view changes made 25% tighter (user asked), and the page fades in, coming up very
+   slightly. The rise is a `transform`, so homepage.js can go on placing the logo with `translate`. */
+/* No scrollbar while the page is a little low. */
+[data-loading] { overflow: hidden; }
+[data-loading] :is(.site-header, .site-nav, main) { transition: none; pointer-events: none; }
+/* Not quite 0, so the browser has the page drawn before it fades in; at .001 no pixel changes. */
+[data-loading] :is(.site-nav, main) { opacity: .001; will-change: opacity, transform; }
+[data-loading] .site-header { will-change: transform; }
+[data-loading] .site-header { --to-middle: translateY(calc(50svh - var(--gutter) - var(--header-control-size) / 2 - var(--logo-rest))); transform: var(--to-middle); }
+[data-loading="leaving"] .site-header { transform: none; animation: logo-rise .9s cubic-bezier(.81, 0, .19, 1); }
+[data-loading="leaving"] :is(.site-nav, main) { opacity: 1; animation: page-in .7s .4s cubic-bezier(.22, .7, .3, 1) backwards; }
+@keyframes logo-rise { from { transform: var(--to-middle); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(18px); } }
 
 .brand {
   --brand-spin: 2s;

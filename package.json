@@ -12,6 +12,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "media:light": "node scripts/make-light-media.mjs",
+    "media:phone": "node scripts/make-phone-photos.mjs",
     "media:upload": "astro build && node scripts/upload-new-media.mjs"
   },
   "dependencies": {
