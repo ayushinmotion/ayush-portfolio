@@ -82,7 +82,7 @@ Read this section first. The dated entries below are history, and later entries 
 - Filling the other projects from Behance: the user directs each one. Done: Animated reels, Showreel 2025, Dropbox, Space, Karan showreel, Berger Paints, Adrush, Livsain, Trisecure, M11 Studio and Karan showreel (the last six in full, in Behance's order). On Karan showreel the goal of the project comes right after About Client, and Behance's closing "Book a call" and follow links are left out (user, 2026-12-25); do not put them back. No project has a "View full project here" link to Behance (user, 2026-12-25). None waiting. All listed on https://www.behance.net/themographman.
 - Animated reels: on Behance, reels 6 and 7 have the same description ("prioritize excellence, success will follow"), probably a copy-paste slip. Ask the user for the right one. Behance says the year is 2022 and the tools Illustrator and After Effects; the site says 2022-2023, After Effects and Premiere Pro (left as is).
 - Not yet confirmed by the user: the new Animated reels page.
-- The media address (`PUBLIC_MEDIA_URL`) is R2's `r2.dev` one, which Cloudflare slows down under load and does not cache; it recommends a custom domain for a live site. Worth doing before Play goes live, as it loads many clips. Not raised with the user before 2026-12-24.
+- Moving the media from R2's `r2.dev` address (rate-limited, for development only) to `media.mographman.com`: **prepared on 2026-12-27, not switched**. See that entry for the steps left. The user wants to stay on Cloudflare's free plan.
 - Is Berger Paints client work? It is marked Case Study and is still on home and all projects.
 - The first move from Work to Play is much smoother but not perfect: about 50 frames a second with one pause of .1 to .15s, against 60 and none from the second move on (2026-12-26, headless Chrome). Only tried in Chrome on one computer.
 - The merge of 2026-12-22 into `main` was never published by Vercel; the cause is unknown. The one of 2026-12-27 was, at once.
@@ -2332,3 +2332,12 @@ All six moves take 1.7s, with a match cut and a short blur at top speed. With re
 - Live: every page answers, old addresses included; mographman.com leads to www.mographman.com.
 - Not tried on a real phone or tablet, nor in Safari or Firefox.
 - Live `homepage.js`: fetched uncompressed with curl, 4 of 12 downloads stalled part-way; compressed, as browsers ask for it, 0 of 12, and 12 of 12 were quick in the browser. Cause not found, seen from the user's connection only. Give curl a time limit when checking.
+
+## 2026-12-27 · Media address: Cloudflare prepared, nothing switched
+
+- A custom address for R2 needs the domain's DNS at Cloudflare, in the account that holds the bucket (`media.` alone needs their Business plan). `mographman.com` is added there on the Free plan (user) and is "pending". The domain stays registered at Squarespace.
+- All 12 records of Squarespace are in Cloudflare with the same values: A, `www`, `_domainconnect`, five Google MX, two Google and two Vercel TXT. All are "DNS only"; Cloudflare had set three to "Proxied". Keep them so: the site goes straight to Vercel. Two extras were turned off when adding it: changing robots.txt and sharing site insights.
+- Verified: both Cloudflare nameservers answer the same as the current ones for all 12 records. For the public nothing changed: old nameservers, DNSSEC on, site up.
+- Steps left, each with the user's yes: 1. DNSSEC off at Squarespace, then wait a day (with it on, the switch can take site and email down). 2. Compare the records again, then nameservers at Squarespace to `asa.ns.cloudflare.com` and `damon.ns.cloudflare.com` (up to 48 hours). 3. Check site and email both ways; DNSSEC on again through Cloudflare. 4. R2 bucket, Settings, Custom Domains: `media.mographman.com`. 5. Check all files there, then `PUBLIC_MEDIA_URL` in Vercel and `.env`, preview, publish. Keep `r2.dev` on while a rollback may be needed.
+- Until the switch, a DNS change at Squarespace must be made in Cloudflare as well.
+- The domain has no SPF or DMARC record, and no DKIM was found; Cloudflare recommends SPF and DMARC against fake mail in its name. Not added: not asked for.
