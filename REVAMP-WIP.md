@@ -11,7 +11,7 @@ Read this section first. The dated entries below are history, and later entries 
 - Site code: `F:\website revamp codex\ayush-portfolio-review` (Astro; GitHub, Vercel, media on Cloudflare R2).
 - Run locally: start the `mographman` config in `F:\mographman webiste revamp\.claude\launch.json` (port 4321). The gitignored `.env` holds `PUBLIC_MEDIA_URL`.
 - Standing rule: everything must work on desktop, tablet and phone. Check all three sizes only for big changes that can affect the responsive layout or other elements, not for small ones such as a thumbnail swap (user, 2026-12-26).
-- Branch `revamp/design-pass-02`, pushed to GitHub with all work up to and including 2026-12-25. The work of 2026-12-26 is committed on it but not pushed, and its new media is not to be taken as uploaded unless its entry says so. Not merged into `main` or published: **mographman.com is still the old site and must stay as it is until the user says to publish** (user, 2026-12-25). GitHub, R2 and Vercel are to be kept in step with this folder (user, 2026-12-25): R2 first, then the push. Vercel builds a preview of each push.
+- **Published: mographman.com is the new site since 2026-12-27** (user), from `main` (merge `9483c27`, pull request 3). Vercel publishes every push to `main` and makes a private preview of every push to another branch. Work goes on `revamp/design-pass-02`; publish only when the user says so. GitHub, R2 and Vercel are to be kept in step with this folder (user, 2026-12-25): R2 first (`npm run media:upload`), then the push.
 
 ### What the site does now
 
@@ -74,9 +74,9 @@ Read this section first. The dated entries below are history, and later entries 
 
 ### Open items
 
-- Me: the crops and order of the photos are not yet confirmed by the user, nor is the move to it. More GIFs or videos may come. `images/me/` is not on R2 yet: `npm run media:upload` before the push. Mist, balcony and blue-green are small files (769 to 1130px wide) and look a little soft on sharp screens; better originals would help.
-- R2 is up to date (2026-12-25): all 575 files the new site uses are online. The bucket `ayush-portfolio-media` belongs to the user's ayushinmotion Cloudflare account (not ayushsharma00765 or themographman). 618 files, 399 MB; the free plan has 10 GB, 1 million writes and 10 million reads a month, and **must not be exceeded** (user).
-- **No duplicates or leftovers in R2** (user, 2026-12-25). Everything there is used by the live or the new site. 43 files (30.6 MB) are used only by the live site: remove them after the new site is published, not before, and ask first.
+- Me: the crops and order of the photos are not yet confirmed by the user, nor is the move to it. More GIFs or videos may come. `images/me/` is on R2 (2026-12-27). Mist, balcony and blue-green are small files (769 to 1130px wide) and look a little soft on sharp screens; better originals would help.
+- R2 is up to date (2026-12-27): all 620 files the site uses are online. The bucket `ayush-portfolio-media` belongs to the user's ayushinmotion Cloudflare account (not ayushsharma00765 or themographman). 618 files, 399 MB on 2026-12-25, 57 added since; the free plan has 10 GB, 1 million writes and 10 million reads a month, and **must not be exceeded** (user).
+- **No duplicates or leftovers in R2** (user, 2026-12-25). Everything there is used by the live or the new site. 43 files (30.6 MB) are used only by the live site: the new site is published now, so they can go, but ask first, and keep them while the user may still want to roll back.
 - Not yet confirmed by the user: the down-scrolling project page, its upright move, the 16:9 thumbnails.
 - Sharper artwork wanted from the user: the Space wallet (only an 808 x 632 picture was found, enlarged 2.3 times), the Livsain cover (only an 808 x 632 copy was found, so it is a little soft) and the MPL logo animation (made from the Behance GIF).
 - Filling the other projects from Behance: the user directs each one. Done: Animated reels, Showreel 2025, Dropbox, Space, Karan showreel, Berger Paints, Adrush, Livsain, Trisecure, M11 Studio and Karan showreel (the last six in full, in Behance's order). On Karan showreel the goal of the project comes right after About Client, and Behance's closing "Book a call" and follow links are left out (user, 2026-12-25); do not put them back. No project has a "View full project here" link to Behance (user, 2026-12-25). None waiting. All listed on https://www.behance.net/themographman.
@@ -85,7 +85,8 @@ Read this section first. The dated entries below are history, and later entries 
 - The media address (`PUBLIC_MEDIA_URL`) is R2's `r2.dev` one, which Cloudflare slows down under load and does not cache; it recommends a custom domain for a live site. Worth doing before Play goes live, as it loads many clips. Not raised with the user before 2026-12-24.
 - Is Berger Paints client work? It is marked Case Study and is still on home and all projects.
 - The first move from Work to Play is much smoother but not perfect: about 50 frames a second with one pause of .1 to .15s, against 60 and none from the second move on (2026-12-26, headless Chrome). Only tried in Chrome on one computer.
-- Publish to mographman.com.
+- The merge of 2026-12-22 into `main` was never published by Vercel; the cause is unknown. The one of 2026-12-27 was, at once.
+- In the Claude app's browser pane the view changes crawl (about 2 frames a second); the same build runs at 55 to 61 in headless Chrome. Measure there, not in the pane.
 - Approved on screen (2026-12-23): delayed follow, grain, glows, return to home without jerk, tablet spacing.
 - Play clips the user may want to drop: the MTV logo clip that swears, and one of the two near-identical Garden Atelier clips. No answer yet.
 - Not yet confirmed by the user, from 2026-12-24: the bottom buttons no longer jumping, the spacing pass, the category menu making room, and the logo disc's spin.
@@ -2316,3 +2317,17 @@ All six moves take 1.7s, with a match cut and a short blur at top speed. With re
 - Also: turning back part-way, the wheel taking over, a project left part-way down, a project opened from a side card, back and forward, reduced motion. No script errors, build passes.
 - Open: the first time Play or a project opens after loading the page, single frames can still take 0.1 to 0.2s while its media loads; after that moves run at 60 frames a second but for an odd frame. Not tried on a real phone or tablet, nor in Safari or Firefox.
 - Local only: not committed, pushed or uploaded. Copies from before: `F:\mographman webiste revamp\backups\*-before-seamless-moves-2026-12-27.*`.
+
+## 2026-12-27 · Published to mographman.com
+
+### Release
+
+- The user asked to publish. 57 media files uploaded to R2 (none replaced or deleted), work committed (`454b961`), pushed, and merged into `main` through pull request 3 (`9483c27`). Vercel published it within a minute. No change to the domain or DNS: the domain is registered at Squarespace and points at Vercel.
+- To go back: Vercel, Deployments, Instant Rollback. The old site's media is still on R2.
+
+### Verification
+
+- Preview: all 14 pages and the files they name load; Work, Play, Me and a project at 1440 x 900, Work and Me at 375 x 812, Work at 768 x 1024. No console errors.
+- Headless Chrome, 1440 x 900, on the same build: moves between Work, Play and Me at 55 to 61 frames a second, longest single frame 109 ms (first move to Play), no script errors.
+- Live: every page answers, old addresses included; mographman.com leads to www.mographman.com.
+- Not tried on a real phone or tablet, nor in Safari or Firefox.
