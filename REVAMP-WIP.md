@@ -11,7 +11,7 @@ Read this section first. The dated entries below are history, and later entries 
 - Site code: `F:\website revamp codex\ayush-portfolio-review` (Astro; GitHub, Vercel, media on Cloudflare R2).
 - Run locally: start the `mographman` config in `F:\mographman webiste revamp\.claude\launch.json` (port 4321). The gitignored `.env` holds `PUBLIC_MEDIA_URL`.
 - Standing rule: everything must work on desktop, tablet and phone. Check all three sizes only for big changes that can affect the responsive layout or other elements, not for small ones such as a thumbnail swap (user, 2026-12-26).
-- **Published: mographman.com is the new site since 2026-12-27** (user), from `main` (latest: merge `c2f9858`, pull request 9, 2026-12-28). Vercel publishes every push to `main` and makes a private preview of every push to another branch. Work goes on `revamp/design-pass-02`; publish only when the user says so. GitHub, R2 and Vercel are to be kept in step with this folder (user, 2026-12-25): R2 first (`npm run media:upload`), then the push.
+- **Published: mographman.com is the new site since 2026-12-27** (user), from `main` (latest: merge `62c3a90`, pull request 10, 2026-12-28). Vercel publishes every push to `main` and makes a private preview of every push to another branch. Work goes on `revamp/design-pass-02`; publish only when the user says so. GitHub, R2 and Vercel are to be kept in step with this folder (user, 2026-12-25): R2 first (`npm run media:upload`), then the push.
 
 ### What the site does now
 
@@ -91,7 +91,7 @@ Read this section first. The dated entries below are history, and later entries 
 - Filling the other projects from Behance: the user directs each one. Done: Animated reels, Showreel 2025, Dropbox, Space, Karan showreel, Berger Paints, Adrush, Livsain, Trisecure, M11 Studio and Karan showreel (the last six in full, in Behance's order). On Karan showreel the goal of the project comes right after About Client, and Behance's closing "Book a call" and follow links are left out (user, 2026-12-25); do not put them back. No project has a "View full project here" link to Behance (user, 2026-12-25). None waiting. All listed on https://www.behance.net/themographman.
 - Animated reels: on Behance, reels 6 and 7 have the same description ("prioritize excellence, success will follow"), probably a copy-paste slip. Ask the user for the right one. Behance says the year is 2022 and the tools Illustrator and After Effects; the site says 2022-2023, After Effects and Premiere Pro (left as is).
 - Not yet confirmed by the user: the new Animated reels page.
-- Moving the media from R2's `r2.dev` address (rate-limited, for development only) to `media.mographman.com`: **the address works since 2026-12-28 (nameservers at Cloudflare since 23:11 India time, DNSSEC off); the published site still uses `r2.dev`, the switch waits for the user's review**. DNS records are now edited at Cloudflare, not Squarespace. See the last entry for the steps left. The user wants to stay on Cloudflare's free plan.
+- The media comes from `https://media.mographman.com` (R2 bucket `ayush-portfolio-media` behind Cloudflare), **published on 2026-12-28** through `PUBLIC_MEDIA_URL` in Vercel (type Config) and `.env`. DNS records are edited at Cloudflare, not Squarespace. `r2.dev` stays on for a rollback. **Open: DNSSEC on again through Cloudflare, not before 2026-12-30 23:11 (India time); the user tests email both ways.** The user wants to stay on Cloudflare's free plan.
 - Is Berger Paints client work? It is marked Case Study and is still on home and all projects.
 - The first move from Work to Play is much smoother but not perfect: about 50 frames a second with one pause of .1 to .15s, against 60 and none from the second move on (2026-12-26, headless Chrome). Only tried in Chrome on one computer.
 - The merge of 2026-12-22 into `main` was never published by Vercel; the cause is unknown. The one of 2026-12-27 was, at once.
@@ -2558,3 +2558,12 @@ All six moves take 1.7s, with a match cut and a short blur at top speed. With re
 - Headless Chrome, 390 x 844, 768 x 1024, 1440 x 900: opened on Work, Play, Me and a project, moves between them, reduced motion: all pictures and clips on screen there. At 1440 the long run stopped twice part-way (right after going back to Work from Play, and on the next Play), cause not found; the remaining steps passed apart, and Play, Work and reopening passed 3 of 3 here and 3 of 3 on the live site, equally fast.
 - Not tried on a real phone, nor in Safari or Firefox. Email not tested by the user yet.
 - Next, on the user's yes: `PUBLIC_MEDIA_URL` in Vercel and `.env`, publish, check live. DNSSEC through Cloudflare after 48 hours.
+
+## 2026-12-28 · Published: media from media.mographman.com
+
+- On the user's yes. Vercel no longer takes new values for a "Secret" whose name starts with `PUBLIC_`, nor lets its type change, so both `PUBLIC_MEDIA_URL` entries (Preview, Production) were deleted and added again as "Config" with the new address. `.env` has it too. Pull request 10, merged into `main` as `62c3a90`; no site code changed.
+- Preview first: 702 files named at the new address, none at `r2.dev`. Live: the same on every page the home page links to.
+- Live, Lighthouse here: mobile 93 and 96 (92 and 93 the night before), desktop 97 (96). Largest picture on mobile 3.0 and 2.6s (3.0 and 3.3).
+- Live in headless Chrome, 390 x 844, 768 x 1024, 1440 x 900, the whole run each time: Work, Play, Me, a project, moves between them, reduced motion: all pictures and clips on screen there. Only on a phone, on the first move to Play, 2 of 7 clips were still on their way after 2.6s.
+- Not tried on a real phone, nor in Safari or Firefox.
+- To go back: `PUBLIC_MEDIA_URL` in Vercel to `https://pub-0b1762c31a494027813dae8191e5ff1a.r2.dev` and redeploy, or at once with Vercel, Deployments, Instant Rollback.
