@@ -91,7 +91,7 @@ Read this section first. The dated entries below are history, and later entries 
 - Filling the other projects from Behance: the user directs each one. Done: Animated reels, Showreel 2025, Dropbox, Space, Karan showreel, Berger Paints, Adrush, Livsain, Trisecure, M11 Studio and Karan showreel (the last six in full, in Behance's order). On Karan showreel the goal of the project comes right after About Client, and Behance's closing "Book a call" and follow links are left out (user, 2026-12-25); do not put them back. No project has a "View full project here" link to Behance (user, 2026-12-25). None waiting. All listed on https://www.behance.net/themographman.
 - Animated reels: on Behance, reels 6 and 7 have the same description ("prioritize excellence, success will follow"), probably a copy-paste slip. Ask the user for the right one. Behance says the year is 2022 and the tools Illustrator and After Effects; the site says 2022-2023, After Effects and Premiere Pro (left as is).
 - Not yet confirmed by the user: the new Animated reels page.
-- Moving the media from R2's `r2.dev` address (rate-limited, for development only) to `media.mographman.com`: **prepared on 2026-12-27, DNSSEC off at Squarespace since 21:38 that day (India time), nameservers not switched**. Not before 2026-12-28 21:40, and only once no DNS service rejects the domain any more. See the last entries for the steps left. The user wants to stay on Cloudflare's free plan.
+- Moving the media from R2's `r2.dev` address (rate-limited, for development only) to `media.mographman.com`: **nameservers switched to Cloudflare on 2026-12-28 at 23:11 (India time), DNSSEC off; the media address itself is not made yet**. DNS records are now edited at Cloudflare, not Squarespace. See the last entry for the steps left. The user wants to stay on Cloudflare's free plan.
 - Is Berger Paints client work? It is marked Case Study and is still on home and all projects.
 - The first move from Work to Play is much smoother but not perfect: about 50 frames a second with one pause of .1 to .15s, against 60 and none from the second move on (2026-12-26, headless Chrome). Only tried in Chrome on one computer.
 - The merge of 2026-12-22 into `main` was never published by Vercel; the cause is unknown. The one of 2026-12-27 was, at once.
@@ -2541,3 +2541,10 @@ All six moves take 1.7s, with a match cut and a short blur at top speed. With re
 - On the user's yes, the entry before: pull request 9, merged into `main` as `c2f9858`. No new media.
 - Live in headless Chrome, 1440 x 900, 768 x 1024, 390 x 844: Play opens after 4.8 to 5.7s, 47 pieces, both pictures gone, the clip The last pour still there, clips playing, no picture broken, no script errors. The app's own browser pane stayed on the logo, as it drew one frame a second; not a fault of the site.
 - To go back: Vercel, Deployments, Instant Rollback.
+
+## 2026-12-28 · Media address: nameservers switched to Cloudflare
+
+- At 22:50, 24 hours after DNSSEC went off, the check passed again. The user saved `asa.ns.cloudflare.com` and `damon.ns.cloudflare.com` at Squarespace at 23:11; the .com registry had them within a minute.
+- At 23:12, 10 public DNS services: 5 use the new nameservers, 5 still the old ones; site, mail (5 Google MX) and TXT right at all 10. Site up. The rest can take up to 48 hours. Email itself not tested: the user has to send one each way.
+- To go back: Squarespace's own nameservers on the same page. Leave the records there as they are for now.
+- Steps left, each with the user's yes: 1. `media.mographman.com` on the R2 bucket. 2. All files checked there, then `PUBLIC_MEDIA_URL` in Vercel and `.env`, the user reviews, publish; `r2.dev` stays on for a rollback. 3. DNSSEC on again through Cloudflare, once the switch has spread (after 48 hours).
