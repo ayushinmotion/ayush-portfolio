@@ -8,6 +8,7 @@ Read this section first. The dated entries below are history, and later entries 
 
 ### Project
 
+- Social video about the redesign (2026-12-30; not part of the site): comp `MGM Post` in `C:\Work\Personal\MGM\MGM loader.aep`, preview `C:\Work\Personal\MGM\renders\MGM Post v4.mp4` (15 seconds, matches the comp). User wants it built only from editable layers in that comp. Waiting for the user's review; see the last dated entry.
 - Site code: `F:\website revamp codex\ayush-portfolio-review` (Astro; GitHub, Vercel, media on Cloudflare R2).
 - Run locally: start the `mographman` config in `F:\mographman webiste revamp\.claude\launch.json` (port 4321). The gitignored `.env` holds `PUBLIC_MEDIA_URL`.
 - Standing rule: everything must work on desktop, tablet and phone. Check all three sizes only for big changes that can affect the responsive layout or other elements, not for small ones such as a thumbnail swap (user, 2026-12-26).
@@ -91,7 +92,7 @@ Read this section first. The dated entries below are history, and later entries 
 - Filling the other projects from Behance: the user directs each one. Done: Animated reels, Showreel 2025, Dropbox, Space, Karan showreel, Berger Paints, Adrush, Livsain, Trisecure, M11 Studio and Karan showreel (the last six in full, in Behance's order). On Karan showreel the goal of the project comes right after About Client, and Behance's closing "Book a call" and follow links are left out (user, 2026-12-25); do not put them back. No project has a "View full project here" link to Behance (user, 2026-12-25). None waiting. All listed on https://www.behance.net/themographman.
 - Animated reels: on Behance, reels 6 and 7 have the same description ("prioritize excellence, success will follow"), probably a copy-paste slip. Ask the user for the right one. Behance says the year is 2022 and the tools Illustrator and After Effects; the site says 2022-2023, After Effects and Premiere Pro (left as is).
 - Not yet confirmed by the user: the new Animated reels page.
-- The media comes from `https://media.mographman.com` (R2 bucket `ayush-portfolio-media` behind Cloudflare), **published on 2026-12-28** through `PUBLIC_MEDIA_URL` in Vercel (type Config) and `.env`. DNS records are edited at Cloudflare, not Squarespace. `r2.dev` stays on for a rollback. **Open: DNSSEC on again through Cloudflare, not before 2026-12-30 23:11 (India time); the user tests email both ways.** The user wants to stay on Cloudflare's free plan.
+- The media comes from `https://media.mographman.com` (R2 bucket `ayush-portfolio-media` behind Cloudflare), **published on 2026-12-28** through `PUBLIC_MEDIA_URL` in Vercel (type Config) and `.env`. DNS records are edited at Cloudflare, not Squarespace. `r2.dev` stays on for a rollback. **DNSSEC on since 2026-12-30 23:36 (India time): keys at Cloudflare, DS record at Squarespace. To ever turn it off, remove the DS record at Squarespace first and wait a day before turning it off at Cloudflare.** Email and phones tested by the user on 2026-12-31: both fine. The user wants to stay on Cloudflare's free plan.
 - Is Berger Paints client work? It is marked Case Study and is still on home and all projects.
 - The first move from Work to Play is much smoother but not perfect: about 50 frames a second with one pause of .1 to .15s, against 60 and none from the second move on (2026-12-26, headless Chrome). Only tried in Chrome on one computer.
 - The merge of 2026-12-22 into `main` was never published by Vercel; the cause is unknown. The one of 2026-12-27 was, at once.
@@ -2567,3 +2568,70 @@ All six moves take 1.7s, with a match cut and a short blur at top speed. With re
 - Live in headless Chrome, 390 x 844, 768 x 1024, 1440 x 900, the whole run each time: Work, Play, Me, a project, moves between them, reduced motion: all pictures and clips on screen there. Only on a phone, on the first move to Play, 2 of 7 clips were still on their way after 2.6s.
 - Not tried on a real phone, nor in Safari or Firefox.
 - To go back: `PUBLIC_MEDIA_URL` in Vercel to `https://pub-0b1762c31a494027813dae8191e5ff1a.r2.dev` and redeploy, or at once with Vercel, Deployments, Instant Rollback.
+
+## 2026-12-30 · Social video: "MGM Post" in After Effects
+
+- Built by script in the user's open project, from storyboard frames 9, 14, 12, 11, 13, 16, 15, 17 in Figma. 27 layers, no precomps, 1080 x 1080, 24 fps, work area 13.0s. No site code changed.
+- Music: the user's screen recording from its first sound, 17 dB louder: `C:\Work\Personal\MGM\audio\mgm-post-music.wav`. The recording holds only 13.06s, so the video ends on the bar line at 13.0s and loops there, not at 14 or 15s.
+- Grid 5 x 9 (storyboard 4 x 8; user: odd counts, a key in the exact middle). Six keys, one per vocal sound (A to F, F in the middle). Beat drop 9.30s: MGM keys become wheels; 10.23 one wheel; 10.70 capsule; 11.63 mographman.com.
+- Between 7 and 9s the music repeats one sound, so there the presses go to keys not yet revealed: each press shows one more MGM.
+- Each key's `Lit`, `Press` and `Spin` controls sit on its "pad + controls" layer; ring, symbols and size follow. Markers on the music layer name every hit.
+- Checked in the render: 33 presses, at most 37 ms from their sound, 11 ms on average; key frames of every scene looked at. Not checked by ear, nor posted anywhere.
+- Figma connector hit the plan's call limit: only frames 14 and 16 were seen as pictures, the others through their layout data.
+- Copy of the project from before: `C:\Work\Personal\MGM\backup\MGM loader (before MGM Post).aep`.
+- Open: the user's review. Rights for the song on social media are the user's to check.
+
+## 2026-12-30 · Social video: second version, after the user's review
+
+- The story (user): the presses are guesses at a password; each MGM is a key cracked; with all six in, the beat changes and the discs play.
+- The other keys stay at full strength while the MGM keys are circles; they go at the cut to the single wheel (user).
+- Key presses use the website's click effect (`flashStroke()`, `#nav-glow`; user): on in 40 ms, 90% at .32s, gone at 1s, one turn a second, a new press starts it over. Two glow layers a key, `near` and `wide`. A key with MGM keeps its ring (`Stay lit`), only the glow fades.
+- Each MGM press first scrambles the symbols for a third of a second, then MGM appears (user: short, a little noticeable). The last is in at 9.0s.
+- MGM keys turn into circles one after another in random order, C E B F A D, 2 frames apart, the first on the beat at 9.30s, all done by 9.96s (user).
+- No scale pulses or overshoot from the circles to the end (user). Circles, single wheel and capsule turn at half the first version's speed (user).
+- 39 layers, all editable. Render checked by frames; 33 presses at most 37 ms from their sound. Not checked by ear.
+- Preview `C:\Work\Personal\MGM\renders\MGM Post v2.mp4`; the first version of the project is `backup\MGM loader (MGM Post v1).aep`.
+- Open: the user's review.
+
+## 2026-12-30 · Social video: third version
+
+- Replaces the jump cut (user): the five outer circles go only up, down, left or right into the middle one, order C E B A D, 2 frames apart. Each takes 9 frames; the last arrives on the kick at 10.25s. The middle circle grows a little at each arrival, then to 92 px; it is the single wheel from there, at the same angle.
+- Unlit buttons blink twice and vanish one by one in random order, 9.33s to 10.2s (user). The grid is now one group per key with its own opacity keys, no longer repeaters; the cover layer is gone.
+- Key glow is the website's `#nav-glow`: four blurs of the coloured stroke, added at .7 exposure, scaled from the 39 px button to the 80 px key, then 25% wider (user). Layers `KEYS website glow 1` to `4b`, all fed by the comp `MGM Post key strokes (glow source)`.
+- Tried and dropped: Deep Glow 2 (user). A gradient layer style is painted after effects, so the halo got its own off-centre gradient. Blurring a nested comp of coloured strokes avoids that.
+- 31 layers. Render checked by frames; 33 presses at most 37 ms from their sound. Not checked by ear, nor side by side with the live website.
+- Preview `C:\Work\Personal\MGM\renders\MGM Post v3.mp4`; the second version of the project is `backup\MGM loader (MGM Post v2).aep`.
+- Open: the user's review.
+
+## 2026-12-30 · Social video: 15-second version
+
+- In this session, work only in `C:\Work\Personal\MGM\MGM loader.aep` and keep these notes; touch no other files (user).
+- Exactly 15s, 360 frames (user). The recording is silent after about 13s, so one bar is repeated, joined at 12.08s and 13.94s, with a .12s fade at the end. The comp uses `audio\mgm-post-music-15s.wav`: keep it.
+- Unlit buttons open maze paths; the circles turn through them and never pass over a button still showing (user). Last arrival on the kick at 11.63s.
+- No motion blur anywhere (user). Circles stretch along their direction only while fast, then snap back; each move starts fast and lands slowly (user). `Stretch` slider on each key's pad layer.
+- Circles blend into the centre one, no visible overlap and not liquid (user): layer `CIRCLES merge`, slider `Merge softness`, fed by the comp `MGM Post circles (merge source)`.
+- The address decodes with straight cuts, no scaling or fading (user). Complete at 13.1s, held to the end.
+- 32 layers. Checked: no circle touches a visible button or another moving circle in any frame; 33 presses at most 37 ms from their sound. Not checked by ear, above all the two music joins.
+- No video exported of this version. The project before it is `backup\MGM loader (MGM Post v3).aep`.
+- After Effects warns when a script arrives while another runs: send one at a time.
+- Open: the user's review, then the export.
+
+## 2026-12-30 · Social video: press and gradient speed
+
+- The gradient turns at one speed, 20.2 degrees a frame, from the centre circle through the capsule and mographman.com to the last frame (user). It used to drop to about 2.
+- Key presses shrink 12%, was 7% (user). Down on the hit, held about 2 frames, released without a bounce; `Press depth %` slider on each key's pad layer.
+- Test render checked: 33 presses still at most 37 ms from their sound. No video exported.
+- Opening presses (before MGM) scramble their symbols for up to 16 frames while the key is lit, about every 2 frames, at least two symbols changing each time (user: decoding more prominent there). A new press on the same key starts it again. The MGM keys keep their short 8-frame decode: a longer one with letters cutting in one by one was tried and undone (user).
+- Exported at the user's request: `C:\Work\Personal\MGM\renders\MGM Post v4.mp4`, 1080x1080, 24 fps, 15s. Before it, fixed the first key starting already pressed in frame 0. Sound lines up with the music file to 0 ms.
+- Open: the user listens to the music joins at 12.1s and 13.9s, then posts it.
+
+## 2026-12-30 · DNSSEC on through Cloudflare
+
+- 48 hours after the nameserver switch, all 10 DNS services checked used the new nameservers. The user enabled DNSSEC at Cloudflare; both nameservers sign every record, and the DS worked out from their key matches Cloudflare's own (key tag 2371, algorithm 13, digest type 2).
+- The user saved the DS record at Squarespace at about 23:36; the .com registry has the same values.
+- It went in about 20 minutes sooner than advised, so Cloudflare's public DNS failed a few lookups (site, media, mail, TXT) while it remembered unsigned answers. From 23:39, 12 services, 288 lookups a round, three rounds in a row: none failed. Cloudflare and Google report the site and media addresses as verified. Site, a project page and a media file load.
+- Not checked: internet providers' own DNS; email itself (only its records).
+
+## 2026-12-31 · Email and phones tested by the user
+
+- After the move to Cloudflare, the new media address and DNSSEC, the user reports that email and the site on phones both work. Phone models and browsers not named. Nothing is open on the domain or media move.
