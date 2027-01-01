@@ -685,7 +685,7 @@ img[data-failed] { opacity: 0; }
 .about-strip .slice { background: #3a3a3a; }
 .about-strip[data-dragging] .slide { cursor: grabbing; }
 /* Get in touch copies the email address (user asked): the words in it change to a prompt on hover
-   and to "Copied" on a click, with the buttons' gradient stroke, and a tick drawn in the same gradient and glow. */
+   and to "Email copied" on a click, with the buttons' gradient stroke, and a tick drawn in the same gradient and glow. */
 /* In the bar, right after Me (user asked). It keeps the width of its first words, stroke and padding included, and the button
    grows or shrinks to the right, so the other buttons stand still. */
 .copy-mail { position: relative; width: calc(var(--width-1) + 2 * var(--pill-padding) + 5px); }
@@ -721,6 +721,14 @@ img[data-failed] { opacity: 0; }
 .copy-mail:not([data-copied]) .nav-pill:focus-visible .copy-words { width: var(--width-2); }
 .copy-mail:not([data-copied]) .nav-pill:focus-visible .copy-words > :first-child { translate: 0 -100%; }
 .copy-mail:not([data-copied]) .nav-pill:focus-visible .copy-words > :nth-child(2) { translate: 0; visibility: visible; transition-delay: 0s; }
+/* "Email copied" and the tick are wider than "Get in touch", and a phone has no room for that beside the other
+   buttons: there both are a little smaller, so the button stays on the screen. */
+@media (max-width: 429px) {
+  .copy-mail { --tick: 17px; }
+  .copy-words > :last-child { font-size: .84em; }
+  .copy-tick { height: 14px; }
+  .copy-tick svg { width: 14px; height: 14px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .copy-tick, .copy-words, .copy-words > span { transition: none; }
 }
