@@ -18,7 +18,7 @@ Read this section first. The dated entries below are history, and later entries 
 
 - Always dark. No theme button. The Astro dev toolbar is off.
 - Logo, top center: on hover or keyboard focus, seven symbols scramble, drop to three, then become MGM (1230 ms). On touch, a tap plays it and folds back after 0.9s; holding keeps it open. Glow filter `#logo-glow`, exposure 0.10, only while hovered (or tapped, or keyboard focused) or while the disc spins with a view change (`data-spinning`); none at rest. The disc's glow is a second copy (`.brand-idle::after`) that fades in and out; on hover `brand-motion.js` fades the filter's `k3`. **It has a quiet sound** (user, 2026-12-27): MGM in real Morse (seven signs, as many as the symbols), off key at first and settling as symbols drop, then a reveal: a low tone rises an octave and opens into a warm chord as the letters appear, a note for each; low, warm beeps with rounded edges to match the round logo, with clear silence between them so they read as code (user) (`playReveal()` in `brand-motion.js`, made live, no files; `soundVolume`, `homePitch`). Browsers keep it silent until the first click, tap or key on the page. None with reduced motion.
-- Favicon (user, 2027-01-02): the logo's gradient disc, no longer "as". On a computer it turns in the tab with the logo (`src/scripts/spinning-favicon.js`: 24 pictures swapped 12 times a second, starting 4s after loading); still on touch screens, with reduced motion, while the tab is hidden and during view changes. The files come from `scripts/make-favicons.mjs`; raise `?v=` in `BaseLayout.astro` when they change.
+- Favicon (user, 2027-01-02): the logo's gradient disc, **standing still**. It turned in the tab for a short while; the user saw it lag in Brave and wants no animation, so do not bring it back. The files come from `scripts/make-favicons.mjs`; raise `?v=` in `BaseLayout.astro` when they change.
 - Sizes (2026-12-23): logo and buttons are 25% larger than before (buttons 39px, 55px on touch). The space above and below the work is `--band` (button height + 28px); use it, never fixed paddings.
 - Spacing: every gap between cards, thumbnails, clips, buttons and social links is `--gutter` (10px), and the logo and buttons sit midway between the work and the screen edge on every view (`centreChrome()`). On Me the logo is in the same band as on a project, and the buttons stand exactly midway between the strip and the bottom of the screen (user, 2026-12-27; worked out in `centreChrome()`, `--below` is gone). Nothing may overlap, at rest or in motion (user, 2026-12-24).
 - The user reviews every change on the local copy before it goes live (2026-12-27).
@@ -2654,3 +2654,10 @@ All six moves take 1.7s, with a match cut and a short blur at top speed. With re
 
 - Published at the user's request on 2027-01-02, with no new media for R2.
 - Open: the picture shown when the site is shared (`og-image.png`) is still the old cream one.
+
+## 2027-01-02 · Favicon stands still
+
+- Every page: the turning favicon is out (user: it lagged in Brave; only the still gradient disc). `src/scripts/spinning-favicon.js` is deleted; the icon files are unchanged.
+- Verification: the live site was tried in Edge and as an Android phone (emulated): "Email copied" shows and stays on the screen, no script errors. Firefox, Safari and a real phone not tried: neither browser is installed on this computer.
+- Checked in the build: no script changes the icon any more, and its four links are as before.
+- Release: published at the user's request on 2027-01-02, with no new media for R2.
